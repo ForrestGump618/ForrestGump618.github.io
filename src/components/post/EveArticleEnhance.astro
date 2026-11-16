@@ -1,0 +1,526 @@
+---
+/**
+ * Eve 文章增强层：产品文案的版式块与入场动效。
+ *
+ * 只在 eve 这篇文章上渲染（见 src/pages/posts/[...slug].astro）。
+ * 正文来自 Markdown 渲染，因此样式统一用 `is:global` 注入，选择器全部以
+ * `.body.md` 为前缀，避免外溢到其他页面。
+ *
+ * 动效策略：
+ * - 容器默认完全可见，脚本确认可以播放后才加 `.eve-anim`，
+ *   因此禁用脚本、禁用动效或老浏览器下都是静态且可读的。
+ * - 元素进入视口时加 `.is-revealed`，位移过渡由 CSS 负责。
+ */
+---
+
+<script>
+  const CONTAINERS = "[data-eve-spec], [data-eve-index], [data-eve-flow]";
+  const ANIM_CLASS = "eve-anim";
+  const REVEAL_CLASS = "is-revealed";
+
+  function setupEveMotion(): void {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(CONTAINERS));
+    if (nodes.length === 0) return;
+
+    const canObserve = typeof IntersectionObserver !== "undefined";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!canObserve || reduceMotion) {
+      for (const node of nodes) node.classList.add(REVEAL_CLASS);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add(REVEAL_CLASS);
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px", threshold: 0.1 },
+    );
+
+    for (const node of nodes) {
+      if (node.classList.contains(REVEAL_CLASS)) continue;
+      node.classList.add(ANIM_CLASS);
+      observer.observe(node);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupEveMotion, { once: true });
+  } else {
+    setupEveMotion();
+  }
+</script>
+
+<style is:global>
+  /* ============================================================
+     导语与章节节奏：首段放大，h2 之间留出翻页感
+     ============================================================ */
+  .body.md .post-content > p:first-of-type {
+    font-size: 1.12rem;
+    line-height: 1.85;
+    letter-spacing: 0.005em;
+    color: color-mix(in oklab, var(--text-color, #23211d) 94%, transparent);
+  }
+
+  .body.md .post-content > h2 {
+    margin-top: 3.2em;
+    padding-bottom: 0.55em;
+    border-bottom-color: color-mix(in oklab, var(--text-color, #23211d) 14%, transparent);
+  }
+
+  .body.md .post-content > h2:first-of-type {
+    margin-top: 2.2em;
+  }
+
+  /* ============================================================
+     截图：发丝描边 + 极浅投影，让浅底截图不再浮在纸面上
+     ============================================================ */
+  .body.md .md-figure img {
+    border-radius: 8px;
+    outline: 1px solid color-mix(in oklab, var(--text-color, #23211d) 10%, transparent);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 3%),
+      0 10px 28px -18px rgb(0 0 0 / 22%);
+  }
+
+  .body.md .md-figure image-zoom {
+    display: block;
+    border-radius: 8px;
+    transition:
+      transform var(--dur-3, 320ms) var(--ease-out, ease),
+      filter var(--dur-3, 320ms) var(--ease-out, ease);
+  }
+
+  @media (hover: hover) {
+    .body.md .md-figure image-zoom:hover {
+      transform: translateY(-2px);
+      filter: saturate(1.03);
+    }
+  }
+
+  .body.md .md-figure figcaption {
+    margin-top: 0.85em;
+    padding-left: 0.05rem;
+  }
+
+  /* 折叠块标题的悬停反馈，与索引、规格条的动效语言保持一致 */
+  .body.md details:not(.mdx-collapse) > summary {
+    transition: color var(--dur-2, 200ms) var(--ease-out, ease);
+  }
+
+  .body.md details:not(.mdx-collapse) > summary:hover {
+    color: var(--primary-color, #7c3b52);
+  }
+
+  /* ============================================================
+     规格条：版本 / 发布 / 平台 / 体积 / 许可 / 下载
+     用一条发丝线切出的横向表列，替代徽章墙。
+     ============================================================ */
+  .body.md .eve-spec {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    margin: 1.85em 0 1.7em;
+    padding: 0.15rem 0 0.2rem;
+    border-top: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+  }
+
+  @media (min-width: 30rem) {
+    .body.md .eve-spec {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .body.md .eve-spec__row {
+    margin: 0;
+    padding: 0.95rem 0 1rem;
+  }
+
+  .body.md .eve-spec dt {
+    margin: 0 0 0.4em;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    color: var(--text-color-subtle, #8a857c);
+  }
+
+  .body.md .eve-spec dd {
+    margin: 0;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-color, #23211d);
+  }
+
+  .body.md .eve-spec__row--link dd a {
+    display: inline-block;
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in oklab, currentColor 32%, transparent);
+    transition:
+      border-color var(--dur-2, 200ms) var(--ease-out, ease),
+      color var(--dur-2, 200ms) var(--ease-out, ease);
+  }
+
+  .body.md .eve-spec__row--link dd a:hover {
+    border-bottom-color: currentColor;
+  }
+
+  .body.md .eve-spec .exturl .i-ri-external-link-line {
+    display: none;
+  }
+
+  /* ============================================================
+     校验值：64 位哈希单独成块，不跟着正文排成毛毛字
+     ============================================================ */
+  .body.md .eve-checksum {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.85rem;
+    margin: 1.1em 0 0;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+    border-radius: var(--radius-sm, 4px);
+    background: var(--surface-subtle, #f4f2ee);
+    font-family: var(--font-sans, system-ui, sans-serif);
+  }
+
+  .body.md .eve-checksum span {
+    flex: 0 0 auto;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: var(--text-color-subtle, #8a857c);
+  }
+
+  .body.md .eve-checksum code {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.76rem;
+    line-height: 1.7;
+    letter-spacing: 0.01em;
+    overflow-wrap: anywhere;
+    color: var(--text-color-muted, #6b675f);
+  }
+
+  /* ============================================================
+     能力索引：两列编号列表，正文的小目录
+     ============================================================ */
+  .body.md .eve-index {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0;
+    margin: 1.9em 0 2.5em;
+    border-top: 1px solid color-mix(in oklab, var(--text-color, #23211d) 12%, transparent);
+  }
+
+  .body.md .eve-index__item {
+    position: relative;
+    display: flex;
+    gap: 0.7rem;
+    align-items: baseline;
+    padding: 0.8rem 1rem 0.85rem 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--text-color, #23211d) 12%, transparent);
+    text-decoration: none;
+    color: inherit;
+    transition: background-color var(--dur-2, 200ms) var(--ease-out, ease);
+  }
+
+  .body.md .eve-index__item:hover,
+  .body.md .eve-index__item:focus-visible {
+    background-color: color-mix(in oklab, var(--text-color, #23211d) 3%, transparent);
+  }
+
+  .body.md .eve-index__item::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px 0;
+    height: 1px;
+    background: var(--primary-color, #7c3b52);
+    opacity: 0.45;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--dur-3, 320ms) var(--ease-out, ease);
+  }
+
+  .body.md .eve-index__item:hover::after,
+  .body.md .eve-index__item:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .body.md .eve-index__no {
+    flex: 0 0 auto;
+    padding-top: 0.1em;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-color-subtle, #8a857c);
+    transition: color var(--dur-2, 200ms) var(--ease-out, ease);
+  }
+
+  .body.md .eve-index__item:hover .eve-index__no {
+    color: var(--primary-color, #7c3b52);
+  }
+
+  .body.md .eve-index__text {
+    display: block;
+    min-width: 0;
+  }
+
+  .body.md .eve-index__title {
+    display: block;
+    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text-color, #23211d);
+  }
+
+  .body.md .eve-index__desc {
+    display: block;
+    margin-top: 0.15em;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.78rem;
+    line-height: 1.65;
+    color: var(--text-color-subtle, #8a857c);
+  }
+
+  /* ============================================================
+     任务流转：竖向导轨
+     每一站是「圆点 + 标题 + 说明」，站与站之间由发丝线连起来。
+     ============================================================ */
+  .body.md .eve-flow {
+    margin: 2.2em 0 2.3em;
+    padding: 0;
+    text-align: left;
+  }
+
+  .body.md .eve-flow__track {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .body.md .eve-flow__step {
+    position: relative;
+    display: grid;
+    gap: 0.1rem 1.5rem;
+    margin: 0;
+    padding: 0 0 1.6rem 1.45rem;
+    list-style: none;
+  }
+
+  .body.md .eve-flow__step:last-child {
+    padding-bottom: 0.2rem;
+  }
+
+  /* 导轨用 ::after：post.css 里有 `.body.md li::before { content: none !important }`
+     清理原生列表标记，::before 会被一并吃掉。 */
+  .body.md .eve-flow__step::after {
+    content: "";
+    position: absolute;
+    top: 0.55rem;
+    bottom: 0.15rem;
+    left: 3px;
+    z-index: 0;
+    width: 1px;
+    background: color-mix(in oklab, var(--primary-color, #7c3b52) 26%, transparent);
+    transform: scaleY(0);
+    transform-origin: center top;
+    transition: transform var(--dur-4, 480ms) var(--ease-out, ease);
+    transition-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  .body.md .eve-flow__step:last-child::after {
+    content: none;
+  }
+
+  .body.md .eve-flow__dot {
+    position: absolute;
+    top: 0.42rem;
+    left: 0;
+    z-index: 1;
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius-full, 999px);
+    background: var(--primary-color, #7c3b52);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary-color, #7c3b52) 12%, transparent);
+    opacity: 0;
+    transform: scale(0.4);
+    transition:
+      opacity var(--dur-2, 200ms) linear,
+      transform var(--dur-3, 320ms) var(--ease-out, ease);
+    transition-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  .body.md .eve-flow__dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 1px solid color-mix(in oklab, var(--primary-color, #7c3b52) 40%, transparent);
+    opacity: 0;
+  }
+
+  .body.md .eve-flow__title {
+    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--text-color, #23211d);
+  }
+
+  .body.md .eve-flow__note {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--text-color-subtle, #8a857c);
+  }
+
+  @media (min-width: 34rem) {
+    .body.md .eve-flow__step {
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .body.md .eve-flow__caption {
+    margin: 1.6rem 0 0;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.8rem;
+    font-style: normal;
+    line-height: 1.7;
+    color: var(--text-color-subtle, #8a857c);
+  }
+
+  /* ---------- 入场：只在脚本加上 .eve-anim 之后才隐藏内容 ---------- */
+  .body.md .eve-spec.eve-anim .eve-spec__row,
+  .body.md .eve-index.eve-anim .eve-index__item {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity var(--dur-4, 480ms) var(--ease-out, ease),
+      transform var(--dur-4, 480ms) var(--ease-out, ease);
+    transition-delay: calc(var(--i, 0) * 55ms);
+  }
+
+  .body.md .eve-spec.eve-anim.is-revealed .eve-spec__row,
+  .body.md .eve-index.eve-anim.is-revealed .eve-index__item {
+    opacity: 1;
+    transform: none;
+  }
+
+  .body.md .eve-flow.eve-anim.is-revealed .eve-flow__dot {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .body.md .eve-flow.eve-anim.is-revealed .eve-flow__dot::after {
+    animation: eve-dot-pulse 1100ms var(--ease-out, ease) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  .body.md .eve-flow.eve-anim.is-revealed .eve-flow__step::after {
+    transform: scaleY(1);
+  }
+
+  @keyframes eve-dot-pulse {
+    0% {
+      opacity: 0.55;
+      transform: scale(0.9);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+  }
+
+  /* 逐项延迟：索引与导轨都是线性顺序，用 nth-child 代替内联变量 */
+  .body.md .eve-spec__row:nth-child(1),
+  .body.md .eve-index__item:nth-child(1),
+  .body.md .eve-flow__step:nth-child(1) {
+    --i: 0;
+  }
+
+  .body.md .eve-spec__row:nth-child(2),
+  .body.md .eve-index__item:nth-child(2),
+  .body.md .eve-flow__step:nth-child(2) {
+    --i: 1;
+  }
+
+  .body.md .eve-spec__row:nth-child(3),
+  .body.md .eve-index__item:nth-child(3),
+  .body.md .eve-flow__step:nth-child(3) {
+    --i: 2;
+  }
+
+  .body.md .eve-spec__row:nth-child(4),
+  .body.md .eve-index__item:nth-child(4),
+  .body.md .eve-flow__step:nth-child(4) {
+    --i: 3;
+  }
+
+  .body.md .eve-spec__row:nth-child(5),
+  .body.md .eve-index__item:nth-child(5),
+  .body.md .eve-flow__step:nth-child(5) {
+    --i: 4;
+  }
+
+  .body.md .eve-spec__row:nth-child(6),
+  .body.md .eve-index__item:nth-child(6),
+  .body.md .eve-flow__step:nth-child(6) {
+    --i: 5;
+  }
+
+  .body.md .eve-index__item:nth-child(7) {
+    --i: 6;
+  }
+
+  .body.md .eve-index__item:nth-child(8) {
+    --i: 7;
+  }
+
+  .body.md .eve-index__item:nth-child(9) {
+    --i: 8;
+  }
+
+  .body.md .eve-index__item:nth-child(10) {
+    --i: 9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* 关掉动效时必须一次性给出终态：脚本在 reduce 下不会加 .eve-anim，
+       因此这里同时覆盖「有 .eve-anim」和「没有 .eve-anim」两种情形。 */
+    .body.md .eve-spec .eve-spec__row,
+    .body.md .eve-index .eve-index__item,
+    .body.md .eve-flow .eve-flow__dot,
+    .body.md .eve-spec.eve-anim .eve-spec__row,
+    .body.md .eve-index.eve-anim .eve-index__item,
+    .body.md .eve-flow.eve-anim .eve-flow__dot {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .body.md .eve-flow__step::after {
+      transform: scaleY(1);
+      transition: none;
+    }
+
+    .body.md .eve-flow.eve-anim.is-revealed .eve-flow__dot::after {
+      animation: none;
+    }
+  }
+</style>

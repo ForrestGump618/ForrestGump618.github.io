@@ -428,58 +428,6 @@
   border-radius: var(--radius-sm, 4px);
 }
 
-.body.md .eve-badges,
-.body.md .eve-quick-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.65rem;
-  margin: 1.25rem 0 1.75rem;
-}
-
-.body.md .eve-badges a,
-.body.md .eve-quick-links a {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-.body.md .eve-badges img {
-  display: block;
-  width: auto;
-  margin: 0;
-  border-radius: 999px;
-}
-
-.body.md .eve-quick-links a {
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-  border-radius: 999px;
-  color: var(--text-color);
-  font-size: 0.82rem;
-  line-height: 1.4;
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease;
-}
-
-.body.md .eve-quick-links a:hover {
-  border-color: var(--text-color-muted);
-  background: var(--grey-1);
-  transform: translateY(-1px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .body.md .eve-quick-links a {
-    transition: none;
-  }
-
-  .body.md .eve-quick-links a:hover {
-    transform: none;
-  }
-}
-
 .body.md .md-figure {
   margin: 2.25em 0;
   text-align: left;
@@ -912,4 +860,123 @@
   margin: clamp(2.5rem, 5vw, 4rem) auto 0;
   padding-top: clamp(1.5rem, 3vw, 2rem);
   border-top: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+}
+
+/* ============================================================
+   动效：首屏入场、正文滚动入场、折叠块展开
+   ------------------------------------------------------------
+   全部动画只在 prefers-reduced-motion: no-preference 下生效。
+   正文入场用原生 scroll-driven animation（view() 时间轴），
+   不额外绑脚本；不支持的浏览器直接呈现最终状态，
+   内容始终可见、可选中、可被读屏读取。
+   ============================================================ */
+
+@keyframes md-head-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes md-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 标题区：进入页面播一次，按眉题 → 标题 → 元信息依次落下 */
+  .post-head__eyebrow {
+    animation: md-head-in var(--dur-4, 480ms) var(--ease-out, ease) both;
+  }
+
+  .post-head__title {
+    animation: md-head-in var(--dur-4, 480ms) var(--ease-out, ease) 70ms both;
+  }
+
+  .post-head__meta {
+    animation: md-head-in var(--dur-4, 480ms) var(--ease-out, ease) 140ms both;
+  }
+
+  /* 正文块：随滚动进入视口时轻微上浮，读到哪里亮到哪里 */
+  @supports (animation-timeline: view()) {
+    .body.md
+      .post-content
+      > :is(
+        h2,
+        h3,
+        figure,
+        .table-container,
+        .code-block,
+        .code-group,
+        blockquote,
+        details,
+        pre
+      ):not([data-eve-flow]) {
+      animation: md-rise-in var(--dur-4, 480ms) linear both;
+      animation-timeline: view();
+      animation-range: entry 8% entry 36%;
+    }
+  }
+}
+
+/* 折叠块：默认三角换成会转的细箭头 */
+.body.md details:not(.mdx-collapse) > summary {
+  position: relative;
+  padding-left: 1.15em;
+  list-style: none;
+}
+
+.body.md details:not(.mdx-collapse) > summary::-webkit-details-marker {
+  display: none;
+}
+
+.body.md details:not(.mdx-collapse) > summary::marker {
+  content: "";
+}
+
+.body.md details:not(.mdx-collapse) > summary::before {
+  content: "";
+  position: absolute;
+  top: 0.56em;
+  left: 0.14em;
+  width: 0.46em;
+  height: 0.46em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-2, 200ms) var(--ease-out, ease);
+}
+
+.body.md details[open]:not(.mdx-collapse) > summary::before {
+  transform: rotate(45deg);
+}
+
+/* 折叠块高度过渡：Chrome 131+ 的 ::details-content，旧浏览器直接跳变 */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .body.md details::details-content {
+      block-size: 0;
+      overflow: hidden;
+      interpolate-size: allow-keywords;
+      transition:
+        block-size var(--dur-3, 320ms) var(--ease-out, ease),
+        content-visibility var(--dur-3, 320ms) allow-discrete;
+    }
+
+    .body.md details[open]::details-content {
+      block-size: auto;
+    }
+  }
 }

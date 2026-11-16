@@ -10,6 +10,7 @@ import PostNav from "@/components/post/PostNav.astro";
 import AiSummaryCard from "@/components/post/AiSummaryCard.astro";
 import ArticleToc from "@/components/post/ArticleToc.astro";
 import ReadingProgress from "@/components/post/ReadingProgress.astro";
+import EveArticleEnhance from "@/components/post/EveArticleEnhance.astro";
 import WalineComments from "@/components/post/WalineComments.svelte";
 import CoverMedia from "@/components/media/CoverMedia.astro";
 import { avatar } from "@/components/Images.astro";
@@ -377,6 +378,9 @@ const seoImage = cover.Image ?? cover.src ?? undefined;
 
         {!isEncrypted && <ArticleToc toc={toc} variant="desktop" />}
       </div>
+
+      {/* Eve 版本说明的版式块与入场动效，只在这一篇文章上加载 */}
+      {!isEncrypted && post.id === "eve" && <EveArticleEnhance />}
 
       {relatedPosts.length > 0 && (
         <section class="related" aria-labelledby="related-heading">
