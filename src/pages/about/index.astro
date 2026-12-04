@@ -79,26 +79,31 @@ const walineConfig = commentsConfig.waline || {};
       <link itemprop="mainEntityOfPage" href={permalink} />
 
       <header class="post-head">
-        <p class="post-head__eyebrow">关于本站</p>
+        <div class="post-head__top">
+          <p class="post-head__eyebrow">关于本站</p>
+          <p class="post-head__serial">
+            REC · {formatDateShort(publishDate).replace(/[./]/g, "-")}
+          </p>
+        </div>
+
         <h1 class="post-head__title" itemprop="headline">{title}</h1>
-        <p class="post-head__meta">
-          <time
-            datetime={publishDate.toISOString()}
-            itemprop="datePublished"
-          >
-            {formatDateLong(publishDate)}
-          </time>
-          {
-            updatedDate && (
-              <>
-                <span class="post-head__dot" aria-hidden="true">
-                  ·
-                </span>
-                <span>更新于 {formatDateShort(updatedDate)}</span>
-              </>
-            )
-          }
-        </p>
+
+        <dl class="spec post-head__spec">
+          <div class="spec__row">
+            <dt>发布</dt>
+            <dd>
+              <time datetime={publishDate.toISOString()} itemprop="datePublished">
+                {formatDateLong(publishDate)}
+              </time>
+            </dd>
+          </div>
+          {updatedDate && (
+            <div class="spec__row">
+              <dt>更新</dt>
+              <dd>{formatDateShort(updatedDate)}</dd>
+            </div>
+          )}
+        </dl>
       </header>
 
       <div class="article-body">

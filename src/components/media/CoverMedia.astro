@@ -170,16 +170,13 @@ const tonesStyle = isTypographic
   .cover-media--card.cover-media--fit .cover-media__frame {
     aspect-ratio: 16 / 9;
     padding: clamp(0.5rem, 1.6vw, 1rem);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    overflow: hidden;
   }
 
   .cover-media--card.cover-media--fit .cover-media__img {
-    height: auto;
-    max-height: 100%;
-    width: auto;
-    max-width: 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
   .cover-media--hero.cover-media--fit .cover-media__frame {

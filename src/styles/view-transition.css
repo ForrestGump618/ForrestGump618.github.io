@@ -1,50 +1,55 @@
-/* 页面导航过渡 */
+/*
+ * View Transitions
+ * ------------------------------------------------------------
+ * 两种场景共用同一套伪元素，因此按 html[data-vt] 区分：
+ * - 页面导航（cross-document）：短促的位移淡入，不做整屏闪烁
+ * - 主题切换（same-document）：圆形揭示，由 toolkit/ui/theme.ts 注入 clip-path 动画
+ */
+
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
   }
 }
 
-/* ============================================
-   主题切换淡入淡出动画
-   ============================================ */
-
-/* 淡入淡出过渡动画 */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.5s;
-  animation-timing-function: ease-in-out;
-}
-
+/* ---------- 页面导航 ---------- */
 ::view-transition-old(root) {
-  animation-name: theme-fade-out;
+  animation: vt-page-out 240ms var(--ease-out) both;
 }
 
 ::view-transition-new(root) {
-  animation-name: theme-fade-in;
+  animation: vt-page-in 320ms var(--ease-out) both;
 }
 
-@keyframes theme-fade-out {
-  from {
-    opacity: 1;
-  }
+@keyframes vt-page-out {
   to {
     opacity: 0;
   }
 }
 
-@keyframes theme-fade-in {
+@keyframes vt-page-in {
   from {
     opacity: 0;
-  }
-  to {
-    opacity: 1;
+    transform: translateY(6px);
   }
 }
 
-/* ============================================
-   减少动画偏好支持
-   ============================================ */
+/* ---------- 主题切换：圆形揭示 ---------- */
+html[data-vt="theme"]::view-transition-old(root),
+html[data-vt="theme"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-vt="theme"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-vt="theme"]::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* ---------- 减少动画偏好 ---------- */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {

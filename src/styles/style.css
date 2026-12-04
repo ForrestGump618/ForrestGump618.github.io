@@ -50,6 +50,18 @@ body {
   }
 }
 
+/* 纸感颗粒：固定层 + 极低不透明度，只改变质感，不影响可读性与性能 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-behind);
+  pointer-events: none;
+  background-image: var(--grain-image);
+  background-size: 160px 160px;
+  opacity: var(--grain-opacity);
+}
+
 h1,
 h2,
 h3,

@@ -65,47 +65,50 @@ const content = (moment.body || "").trim();
 <style>
   .moment {
     position: relative;
-    padding: 0 0 2rem 1.75rem;
+    padding: 0 0 2.25rem 2rem;
   }
 
+  /* 时间线：竖向发丝线 + 环形标记 */
   .moment::before {
     content: "";
     position: absolute;
     left: 0;
-    top: 0.5rem;
-    width: 5px;
-    height: 5px;
+    top: 0.45rem;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--primary-color, #7c3b52);
+    border: 1px solid var(--signal);
+    background: var(--surface-page);
   }
 
   .moment:not(:last-child)::after {
     content: "";
     position: absolute;
-    left: 2px;
-    top: 1.15rem;
+    left: 3px;
+    top: 1.25rem;
     bottom: 0.4rem;
     width: 1px;
-    background: var(--hairline, rgb(0 0 0 / 8%));
+    background: var(--grid-line-strong);
   }
 
   .moment__head {
-    margin: 0 0 0.55rem;
+    margin: 0 0 0.6rem;
   }
 
   .moment__head time {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
-    letter-spacing: 0.02em;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
     font-variant-numeric: tabular-nums;
-    color: var(--text-color-subtle, #8a857c);
   }
 
   .moment__text {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.96rem;
-    line-height: 1.85;
-    color: var(--text-color, #23211d);
+    max-width: 38rem;
+    font-size: 1rem;
+    line-height: 1.9;
+    color: var(--text-color);
     word-break: break-word;
     white-space: pre-wrap;
   }
@@ -119,7 +122,7 @@ const content = (moment.body || "").trim();
   }
 
   .moment__text :global(a) {
-    color: var(--link-color, var(--primary-color, #7c3b52));
+    color: var(--link-color);
     text-decoration: underline;
     text-underline-offset: 0.16em;
   }

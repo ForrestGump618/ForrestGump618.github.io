@@ -100,6 +100,7 @@ const entries = flatten(categoryTree)
   .toSorted((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh"));
 
 const totalPosts = publishedPosts.length;
+const maxCount = Math.max(1, ...entries.map((entry) => entry.count));
 ---
 
 <Layout
@@ -117,9 +118,14 @@ const totalPosts = publishedPosts.length;
                   <span class="cat-card__name">{entry.name}</span>
                   <span class="cat-card__meta">
                     <span class="cat-card__count">{entry.count}</span>
-                    <span class="cat-card__unit">篇文章</span>
+                    <span class="cat-card__unit">篇</span>
                   </span>
                 </span>
+                <span
+                  class="meter cat-card__meter"
+                  style={`--meter-value: ${(entry.count / maxCount).toFixed(3)}`}
+                  aria-hidden="true"
+                />
               </a>
               {entry.recent.length > 0 && (
                 <ul class="cat-card__posts">
@@ -148,41 +154,32 @@ const totalPosts = publishedPosts.length;
     padding-top: clamp(1rem, 3vw, 2rem);
   }
 
+  /* 分类索引：发丝线分栏，不用卡片 */
   .cat-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 1rem;
+    grid-template-columns: 1fr;
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--border-color);
   }
 
   .cat-card {
     display: flex;
     flex-direction: column;
-    padding: 1.35rem 1.5rem 1rem;
-    border: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    border-radius: var(--radius-md, 6px);
-    background: var(--surface-raised, #fff);
-    transition:
-      border-color 0.18s ease,
-      box-shadow 0.18s ease;
+    padding: 1.15rem 0.25rem 1.25rem;
+    border-bottom: 1px solid var(--grid-line);
   }
 
-  .cat-card:hover {
-    border-color: var(--line-color, rgb(0 0 0 / 14%));
-    box-shadow: var(--shadow-card-base, 0 1px 2px rgb(0 0 0 / 4%));
-  }
-
-  .cat-card[data-depth="1"] {
-    background: var(--surface-subtle, #f7f5f1);
+  .cat-card[data-depth="1"] .cat-card__name,
+  .cat-card[data-depth="2"] .cat-card__name {
+    padding-left: 1rem;
+    font-size: 1.05rem;
   }
 
   .cat-card__link {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
+    display: block;
     border: 0;
     text-decoration: none;
     color: inherit;
@@ -205,63 +202,69 @@ const totalPosts = publishedPosts.length;
   }
 
   .cat-card__name {
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: 1.28rem;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 1.22rem;
+    font-weight: var(--weight-semibold);
     line-height: 1.4;
-    color: var(--text-color, #23211d);
-    transition: color 0.18s ease;
+    color: var(--ink);
+    transition: color var(--dur-2) var(--ease-out);
   }
 
   .cat-card__link:hover .cat-card__name {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .cat-card__count {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.82rem;
+    color: var(--signal);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
-    color: var(--primary-color, #7c3b52);
+    letter-spacing: var(--tracking-mono);
   }
 
   .cat-card__unit {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-mono);
     white-space: nowrap;
   }
 
+  .cat-card__meter {
+    margin: 0.6rem 0 0;
+  }
+
   .cat-card__posts {
-    margin: 1rem 0 0;
-    padding: 0.85rem 0 0;
+    margin: 0.85rem 0 0;
+    padding: 0;
     list-style: none;
-    border-top: 1px solid var(--hairline, rgb(0 0 0 / 8%));
   }
 
   .cat-card__posts li + li {
-    margin-top: 0.45rem;
+    margin-top: 0.3rem;
   }
 
   .cat-card__posts a {
     display: flex;
     gap: 0.6rem;
     border: 0;
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.78rem;
     line-height: 1.6;
-    color: var(--text-color-muted, #6b675f);
+    color: var(--text-color-muted);
     text-decoration: none;
   }
 
   .cat-card__posts a:hover span {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .cat-card__posts time {
     flex-shrink: 0;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
-    color: var(--text-color-subtle, #8a857c);
+    letter-spacing: var(--tracking-mono);
   }
 
   .cat-card__posts span {
@@ -269,12 +272,19 @@ const totalPosts = publishedPosts.length;
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
-    transition: color 0.18s ease;
+    transition: color var(--dur-2) var(--ease-out);
   }
 
   .empty-state {
     padding: 3rem;
     text-align: center;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
+  }
+
+  @media (min-width: 760px) {
+    .cat-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 3rem;
+    }
   }
 </style>

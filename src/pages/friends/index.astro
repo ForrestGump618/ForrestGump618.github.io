@@ -33,30 +33,33 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
 <Layout pageTitle={pageTitle} eyebrow="Friends" description={pageDescription}>
   <div class="wrap friends">
     <section class="friends__section">
-      <h2 class="friends__title">友链规则</h2>
-      <div class="friends__rules">
-        <FriendRules />
-      </div>
-    </section>
-
-    <section class="friends__section">
-      <h2 class="friends__title">友链配置示例</h2>
-      <p class="friends__hint">
-        添加本站时，请将下面内容追加到自己的 links 配置中。
-      </p>
-      <code-block>
-        <Code
-          code={friendsJson}
-          lang="json"
-          themes={codeThemes}
-          class="friends__code"
-        />
-      </code-block>
-    </section>
-
-    <section class="friends__section">
       <h2 class="friends__title">友链列表</h2>
       <FriendLinks links={friendLinks} />
+    </section>
+
+    <section class="friends__section">
+      <details class="friends__details">
+        <summary class="friends__summary">交换友链的规则与配置示例</summary>
+        <div class="friends__details-body">
+          <h3 class="friends__subtitle">友链规则</h3>
+          <div class="friends__rules">
+            <FriendRules />
+          </div>
+
+          <h3 class="friends__subtitle">友链配置示例</h3>
+          <p class="friends__hint">
+            添加本站时，请将下面内容追加到自己的 links 配置中。
+          </p>
+          <code-block>
+            <Code
+              code={friendsJson}
+              lang="json"
+              themes={codeThemes}
+              class="friends__code"
+            />
+          </code-block>
+        </div>
+      </details>
     </section>
 
     {
@@ -81,32 +84,75 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
 
 <style>
   .friends__section {
-    margin-bottom: 2.25rem;
+    margin-bottom: 2.5rem;
   }
 
   .friends__title {
     margin: 0 0 0.9rem;
     padding-bottom: 0.55rem;
-    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    font-family: var(--font-serif, serif);
-    font-size: 1.02rem;
-    font-weight: 600;
-    color: var(--text-color, #23211d);
+    border-bottom: 1px solid var(--border-color);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: var(--weight-semibold);
+    color: var(--ink);
+  }
+
+  .friends__subtitle {
+    margin: 1.5rem 0 0.75rem;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-kicker);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-kicker);
+    text-transform: uppercase;
+  }
+
+  .friends__details {
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.9rem 0;
+  }
+
+  .friends__summary {
+    cursor: pointer;
+    color: var(--text-color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-kicker);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-kicker);
+    text-transform: uppercase;
+    list-style: none;
+  }
+
+  .friends__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .friends__summary::after {
+    content: "＋";
+    float: right;
+    color: var(--text-color-subtle);
+  }
+
+  .friends__details[open] .friends__summary::after {
+    content: "－";
+  }
+
+  .friends__details-body {
+    padding-top: 0.5rem;
   }
 
   .friends__hint {
     margin: 0 0 0.9rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.88rem;
     line-height: 1.7;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
   }
 
   .friends__rules {
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.9rem;
     line-height: 1.8;
-    color: var(--text-color, #23211d);
+    color: var(--text-color);
   }
 
   .friends__rules :global(p) {
@@ -123,15 +169,15 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
   }
 
   .friends__rules :global(li::marker) {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .friends__rules :global(strong) {
-    color: var(--text-color, #23211d);
+    color: var(--text-color);
   }
 
   .friends__rules :global(a) {
-    color: var(--link-color, var(--primary-color, #7c3b52));
+    color: var(--link-color);
   }
 
   .friends__code :global(pre) {

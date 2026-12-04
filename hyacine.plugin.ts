@@ -1,7 +1,6 @@
 import { defineConfig } from "@hyacine/core/config";
 
 import SiteUpTime from "@hyacine/site-uptime";
-import MouseFirework from "@hyacine/mouse-firework";
 
 export default defineConfig({
   injectPoints: {
@@ -26,15 +25,8 @@ export default defineConfig({
     SiteUpTime({
       siteCreatedAt: "2022-08-01T00:00:00Z",
     }),
-    MouseFirework({
-      colors: [
-        "rgba(255,182,185,.9)",
-        "rgba(250,227,217,.9)",
-        "rgba(187,222,214,.9)",
-        "rgba(138,198,209,.9)",
-      ],
-      count: 30,
-      radius: 16,
-    }),
+    // 鼠标烟花插件已移除：它注入的 mouse-firework 模块在当前依赖组合下
+    // 无法提供 default 导出，导致全站每个页面都抛出一个未捕获的模块错误。
+    // 同时「点击放烟花」与本站的仪器式视觉语言不一致。
   ],
 });

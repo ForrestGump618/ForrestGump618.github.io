@@ -20,9 +20,11 @@ import themeConfig from "@/theme.config.ts";
 
 import "@vtbag/element-crossing?url";
 import "@/styles/view-transition.css";
+import "@/styles/fonts.css";
 import "@/styles/palette.css";
 import "@/styles/tokens.css";
 import "@/styles/style.css";
+import "@/styles/instrument.css";
 import "@/styles/mdx-components.css";
 import "@/styles/icons.css";
 
@@ -101,6 +103,91 @@ const inferredEyebrow = sectionLabels[pathname] ?? (pathname.startsWith("/archiv
 const pageEyebrow = eyebrow ?? inferredEyebrow;
 const showPageHeader = !indexPage && !hidePageHeader && Boolean(pageTitle);
 
+/** 命令面板的静态命令：导航入口 + 站内动作 */
+const paletteCommands = (() => {
+  const entries: { href: string; label: string; hint: string; keywords: string }[] = [];
+
+  for (const item of navLinks) {
+    if (item.href) {
+      entries.push({
+        href: item.href,
+        label: item.text,
+        hint: "页面",
+        keywords: item.text,
+      });
+    }
+
+    for (const sub of item.dropbox?.items ?? []) {
+      entries.push({
+        href: sub.href,
+        label: sub.text,
+        hint: item.text,
+        keywords: `${item.text} ${sub.text}`,
+      });
+    }
+  }
+
+  const seen = new Set<string>();
+  const nav = entries
+    .filter((entry) => {
+      if (seen.has(entry.href)) return false;
+      seen.add(entry.href);
+      return true;
+    })
+    .map((entry) => ({
+      id: `nav-${entry.href}`,
+      label: entry.label,
+      hint: entry.hint,
+      group: "导航" as const,
+      href: entry.href,
+      keywords: entry.keywords,
+    }));
+
+  return [
+    ...nav,
+    {
+      id: "act-theme",
+      label: "切换深色 / 浅色主题",
+      hint: "主题",
+      group: "动作" as const,
+      action: "theme" as const,
+      keywords: "theme dark light 主题 深色 浅色 夜间",
+    },
+    {
+      id: "act-random",
+      label: "随机一篇",
+      hint: "漫游",
+      group: "动作" as const,
+      href: "/random/",
+      keywords: "random 随机 漫游",
+    },
+    {
+      id: "act-copy",
+      label: "复制当前页面链接",
+      hint: "剪贴板",
+      group: "动作" as const,
+      action: "copy" as const,
+      keywords: "copy link 复制 链接 分享",
+    },
+    {
+      id: "act-top",
+      label: "回到顶部",
+      hint: "滚动",
+      group: "动作" as const,
+      action: "top" as const,
+      keywords: "top 顶部 回到",
+    },
+    {
+      id: "act-rss",
+      label: "订阅 RSS",
+      hint: "Feed",
+      group: "动作" as const,
+      href: "/rss.xml",
+      keywords: "rss feed 订阅",
+    },
+  ];
+})();
+
 // 文档标题：首页用站点名 + 副标题，内页追加站点名
 const brandTitle = themeConfig.brand?.title ?? siteName ?? "Echo";
 const brandSubtitle = themeConfig.brand?.subtitle ?? "";
@@ -119,6 +206,20 @@ const documentTitle = pageTitle
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
+    <link
+      rel="preload"
+      href="/fonts/instrument-serif-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/jetbrains-mono-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     <!-- 首屏关键样式：在外部样式表到达前固定导航高度，避免导航先展开后收起造成 CLS -->
     <style is:inline>
@@ -195,7 +296,7 @@ const documentTitle = pageTitle
       navLinks={navLinks}
       clickToggleCallback={() => void 0}
     />
-    <SearchPage client:idle selector="#search" />
+    <SearchPage client:idle selector="#search" commands={paletteCommands} />
     <Icons />
 
     <div id="container">
@@ -300,6 +401,36 @@ const documentTitle = pageTitle
 
         document.addEventListener("visibilitychange", onVisibilityChange);
       }
+    </script>
+
+    <!-- 彩蛋：在任意页面依次键入 e-c-h-o，全站波形会共振一次 -->
+    <script>
+      let echoBuffer = "";
+
+      window.addEventListener("keydown", (event) => {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+        const target = event.target;
+        if (
+          target instanceof HTMLElement &&
+          (target.isContentEditable ||
+            target instanceof HTMLInputElement ||
+            target instanceof HTMLTextAreaElement)
+        ) {
+          return;
+        }
+
+        echoBuffer = (echoBuffer + event.key.toLowerCase()).slice(-4);
+        if (echoBuffer !== "echo") return;
+
+        echoBuffer = "";
+        window.dispatchEvent(new CustomEvent("echo:pulse"));
+        console.info(
+          "%cEcho%c 把学习留下痕迹，把问题问得更好。",
+          "font-weight: 600",
+          "color: #8a857c",
+        );
+      });
     </script>
 
     <!-- 文章代码复制与图片灯箱依赖这两个自定义元素，必须保留 -->

@@ -1,0 +1,247 @@
+/*
+ * 仪器母题 · Instrument motifs
+ * ------------------------------------------------------------
+ * 「Echo 记录仪」的视觉词汇，全部以可复用类的形式提供，页面与组件按需组合：
+ * - .kicker      眉题：等宽、全大写、宽字距，可带编号
+ * - .index-num   序号：展示衬线大号数字
+ * - .readout     读数：等宽 + tabular-nums，用于统计与元信息
+ * - .ruler       标尺：等距刻度线，替代千篇一律的分隔线
+ * - .spec        标本标签：键值对齐的元信息表
+ * - .meter       计量条：把「数量」画成一根可比较的线
+ * - .section-head 区块页头：编号 + 眉题 + 标题 + 右侧入口
+ *
+ * 所有颜色都走语义变量（--signal / --data / --ink / --grid-line），
+ * 不允许在这里写死色值。
+ */
+
+/* ---------- 眉题 ---------- */
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-kicker);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-kicker);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.kicker__num {
+  color: var(--signal);
+  font-variant-numeric: tabular-nums;
+}
+
+.kicker::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: 1.5rem;
+  height: 1px;
+  background: var(--grid-line-strong);
+}
+
+/* ---------- 序号 ---------- */
+.index-num {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: var(--weight-normal);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "lnum" 1;
+}
+
+/* ---------- 读数 ---------- */
+.readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.readout b,
+.readout strong {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- 标尺 ---------- */
+.ruler {
+  position: relative;
+  height: var(--tick-size);
+  background-image:
+    linear-gradient(to right, var(--tick-color-strong) 1px, transparent 1px),
+    linear-gradient(to right, var(--tick-color) 1px, transparent 1px);
+  background-size:
+    calc(var(--tick-size) * 5) 100%,
+    var(--tick-size) 45%;
+  background-repeat: repeat-x;
+  background-position: left top;
+  border-top: 1px solid var(--border-color);
+}
+
+.ruler--tall {
+  height: calc(var(--tick-size) * 1.5);
+}
+
+/* ---------- 标本标签 ---------- */
+.spec {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--border-color);
+  font-size: var(--text-xs);
+}
+
+.spec__row {
+  display: contents;
+}
+
+.spec dt,
+.spec dd {
+  margin: 0;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.spec dt {
+  padding-right: 1.25rem;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.spec dd {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- 计量条 ---------- */
+.meter {
+  position: relative;
+  display: block;
+  height: 2px;
+  background: var(--grid-line-strong);
+  overflow: hidden;
+}
+
+.meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--signal);
+  transform: scaleX(var(--meter-value, 0));
+  transform-origin: left center;
+  transition: transform var(--dur-4) var(--ease-out);
+}
+
+.meter--data::after {
+  background: var(--data);
+}
+
+/* ---------- 区块页头 ---------- */
+.section-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.section-head__num {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  line-height: 0.85;
+  color: var(--signal);
+  font-variant-numeric: tabular-nums;
+}
+
+.section-head__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.section-head__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.section-head__more {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.section-head__more:hover {
+  color: var(--signal);
+}
+
+.section-head__more span {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.section-head__more:hover span {
+  transform: translateX(3px);
+}
+
+@media (max-width: 640px) {
+  .section-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .section-head__more {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* ---------- 竖向栏线（编辑式网格） ---------- */
+.grid-lines {
+  position: relative;
+}
+
+.grid-lines::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--grid-line) 0,
+    var(--grid-line) 1px,
+    transparent 1px,
+    transparent calc(100% / 6)
+  );
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  opacity: 0.6;
+}

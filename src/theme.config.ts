@@ -38,13 +38,8 @@ export default defineConfig({
       icon: "i-ri-home-line",
     },
     {
-      text: "关于",
-      href: "/about/",
-      icon: "i-ri-user-3-line",
-    },
-    {
       text: "文章",
-      href: "/random/",
+      href: "/archives/",
       icon: "i-ri-quill-pen-fill",
       dropbox: {
         enable: true,
@@ -64,13 +59,13 @@ export default defineConfig({
             text: "归档",
             icon: "i-ri-archive-line",
           },
+          {
+            href: "/random/",
+            text: "随机一篇",
+            icon: "i-ri-shuffle-line",
+          },
         ],
       },
-    },
-    {
-      text: "友链",
-      href: "/friends/",
-      icon: "i-ri-link",
     },
     {
       text: "动态",
@@ -78,24 +73,45 @@ export default defineConfig({
       icon: "i-ri-chat-quote-line",
     },
     {
-      text: "留言板",
-      href: "/guestbook/",
-      icon: "i-ri-message-2-line",
+      text: "友链",
+      href: "/friends/",
+      icon: "i-ri-link",
     },
     {
-      text: "收藏",
-      href: "/stars/",
-      icon: "i-ri-star-line",
+      text: "关于",
+      href: "/about/",
+      icon: "i-ri-user-3-line",
     },
     {
-      text: "推免信息",
-      href: "/summer/",
-      icon: "i-ri-sun-line",
-    },
-    {
-      text: "统计",
-      href: "/statistics/",
-      icon: "i-ri-bar-chart-box-line",
+      // 无链接的父级：只作为下拉触发器（详见 NavBar）
+      text: "更多",
+      href: "",
+      icon: "i-ri-more-line",
+      dropbox: {
+        enable: true,
+        items: [
+          {
+            href: "/guestbook/",
+            text: "留言板",
+            icon: "i-ri-message-2-line",
+          },
+          {
+            href: "/stars/",
+            text: "收藏",
+            icon: "i-ri-star-line",
+          },
+          {
+            href: "/statistics/",
+            text: "统计",
+            icon: "i-ri-bar-chart-box-line",
+          },
+          {
+            href: "/summer/",
+            text: "推免信息",
+            icon: "i-ri-sun-line",
+          },
+        ],
+      },
     },
   ],
 

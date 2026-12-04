@@ -49,9 +49,28 @@ const maxCount = Math.max(1, ...tags.map((tag) => tag.count));
   description={`Echo 的 ${totalTags} 个标签，按使用频次排列。`}
 >
   <div class="wrap tags-page">
-    <p class="tags-summary">
-      {t("common.total")} <strong>{totalTags}</strong> 个标签，覆盖 {publishedPosts.length} 篇文章。
-    </p>
+    <div class="tags-summary">
+      <p class="readout">
+        <b>{totalTags}</b> 个标签 · 覆盖 <b>{publishedPosts.length}</b> 篇
+      </p>
+    </div>
+
+    {/* 频次分布：把「标签 × 使用次数」画成一根根柱子，像一张极简的 Manhattan 图 */}
+    <figure class="tag-spectrum" aria-label="标签使用频次分布">
+      <div class="tag-spectrum__bars">
+        {tags.map((tag) => (
+          <span
+            class="tag-spectrum__bar"
+            style={`--tag-value: ${(tag.count / maxCount).toFixed(3)}`}
+            title={`${tag.name} · ${tag.count}`}
+          />
+        ))}
+      </div>
+      <figcaption>
+        <span class="readout">频次分布</span>
+        <span class="readout">峰值 <b>{maxCount}</b></span>
+      </figcaption>
+    </figure>
 
     <ul class="tag-list">
       {
@@ -81,23 +100,59 @@ const maxCount = Math.max(1, ...tags.map((tag) => tag.count));
 
   .tags-summary {
     margin: 0 0 1.75rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.82rem;
-    color: var(--text-color-subtle, #8a857c);
   }
 
-  .tags-summary strong {
-    font-weight: 600;
-    color: var(--text-color, #23211d);
+  .tags-summary .ruler {
+    margin-top: 0.75rem;
   }
 
+  /* ---------- 频次分布 ---------- */
+  .tag-spectrum {
+    margin: 0 0 2.5rem;
+  }
+
+  .tag-spectrum__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 4.5rem;
+    padding-bottom: 2px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .tag-spectrum__bar {
+    flex: 1 1 0;
+    min-width: 2px;
+    height: calc(var(--tag-value, 0) * 100%);
+    min-height: 2px;
+    background: color-mix(in oklab, var(--signal) 55%, transparent);
+    transition: background var(--dur-2) var(--ease-out);
+  }
+
+  .tag-spectrum__bar:hover {
+    background: var(--signal);
+  }
+
+  .tag-spectrum figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  /* ---------- 标签索引 ---------- */
   .tag-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-    gap: 0.75rem;
+    grid-template-columns: 1fr;
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .tag-list__item {
+    border-bottom: 1px solid var(--grid-line);
   }
 
   .tag-list__link {
@@ -106,37 +161,36 @@ const maxCount = Math.max(1, ...tags.map((tag) => tag.count));
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 0.1rem 0.75rem;
-    padding: 1rem 1.15rem 1.1rem;
-    overflow: hidden;
-    border: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    border-radius: var(--radius-sm, 4px);
-    background: var(--surface-raised, #fff);
+    padding: 0.85rem 0.25rem 0.95rem;
     text-decoration: none;
     color: inherit;
-    transition:
-      border-color 0.18s ease,
-      background-color 0.18s ease;
+    transition: background var(--dur-2) var(--ease-out);
   }
 
   .tag-list__link:hover {
-    border-color: color-mix(in oklab, var(--primary-color, #7c3b52) 35%, transparent);
-    background: var(--surface-subtle, #faf8f4);
+    background: color-mix(in oklab, var(--surface-subtle) 60%, transparent);
   }
 
   .tag-list__name {
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
+    font-family: var(--font-display);
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     line-height: 1.5;
-    color: var(--text-color, #23211d);
+    color: var(--ink);
     overflow-wrap: break-word;
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  .tag-list__link:hover .tag-list__name {
+    color: var(--signal);
   }
 
   .tag-list__count {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
+    color: var(--signal);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
-    color: var(--primary-color, #7c3b52);
+    letter-spacing: var(--tracking-mono);
   }
 
   .tag-list__bar {
@@ -144,26 +198,39 @@ const maxCount = Math.max(1, ...tags.map((tag) => tag.count));
     display: block;
     height: 2px;
     margin-top: 0.35rem;
-    background: var(--hairline, rgb(0 0 0 / 8%));
+    background: var(--grid-line-strong);
   }
 
   .tag-list__bar > span {
     display: block;
     width: var(--tag-weight, 0%);
     height: 100%;
-    background: color-mix(in oklab, var(--primary-color, #7c3b52) 55%, transparent);
+    background: var(--signal);
   }
 
   .tag-list__latest {
     grid-column: 1 / -1;
     margin-top: 0.3rem;
     overflow: hidden;
-    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--text-color-subtle);
     font-size: 0.72rem;
     line-height: 1.6;
-    color: var(--text-color-subtle, #8a857c);
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
+  }
+
+  @media (min-width: 700px) {
+    .tag-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 3rem;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .tag-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 2.5rem;
+    }
   }
 </style>

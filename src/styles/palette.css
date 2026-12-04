@@ -391,6 +391,80 @@
   --note-hover: oklch(0.91 0.06 25);
 }
 
+/* ============================================================
+ * Echo 记录仪 · 信号色 / 数据色 / 分类色 / 纸感纹理
+ * ------------------------------------------------------------
+ * 在既有中性色与梅子红之上补三层语义：
+ * - --signal：波形、当前项、链接（梅子红，全站唯一的主强调色）
+ * - --data：数据与科学语境的次强调色（青瓷），只出现在图表、读数、标签刻度
+ * - --cat-*：分类色，Okabe-Ito 色盲安全色板（科研图表的通行标准）
+ * ============================================================ */
+
+:root {
+  --signal: var(--color-pink);
+  --signal-soft: color-mix(in oklab, var(--color-pink) 10%, transparent);
+  --signal-line: color-mix(in oklab, var(--color-pink) 42%, transparent);
+
+  --data: oklch(0.5 0.055 200);
+  --data-soft: color-mix(in oklab, var(--data) 10%, transparent);
+  --data-line: color-mix(in oklab, var(--data) 40%, transparent);
+
+  --amber: oklch(0.68 0.11 72);
+  --amber-soft: color-mix(in oklab, var(--amber) 14%, transparent);
+
+  --paper: var(--grey-1);
+  --paper-raised: var(--grey-0);
+  --ink: var(--grey-7);
+  --ink-muted: var(--grey-5);
+  --grid-line: color-mix(in oklab, var(--grey-7) 6%, transparent);
+  --grid-line-strong: color-mix(in oklab, var(--grey-7) 12%, transparent);
+
+  /* Okabe-Ito 色盲安全分类色（浅色模式略降饱和以贴合纸面） */
+  --cat-0: oklch(0.7 0.12 70);
+  --cat-1: oklch(0.68 0.09 230);
+  --cat-2: oklch(0.56 0.1 165);
+  --cat-3: oklch(0.82 0.13 105);
+  --cat-4: oklch(0.52 0.12 250);
+  --cat-5: oklch(0.6 0.15 45);
+  --cat-6: oklch(0.64 0.1 350);
+  --cat-7: oklch(0.62 0.01 90);
+
+  /* 纸感颗粒：预渲染成 160px 瓦片，避免实时滤镜开销 */
+  --grain-opacity: 0.04;
+  --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="dark"] {
+  --signal: var(--color-pink);
+  --signal-soft: color-mix(in oklab, var(--color-pink) 14%, transparent);
+  --signal-line: color-mix(in oklab, var(--color-pink) 46%, transparent);
+
+  --data: oklch(0.76 0.055 200);
+  --data-soft: color-mix(in oklab, var(--data) 14%, transparent);
+  --data-line: color-mix(in oklab, var(--data) 42%, transparent);
+
+  --amber: oklch(0.8 0.1 75);
+  --amber-soft: color-mix(in oklab, var(--amber) 16%, transparent);
+
+  --paper: var(--grey-1);
+  --paper-raised: var(--grey-2);
+  --ink: var(--grey-7);
+  --ink-muted: var(--grey-5);
+  --grid-line: color-mix(in oklab, var(--grey-9) 7%, transparent);
+  --grid-line-strong: color-mix(in oklab, var(--grey-9) 14%, transparent);
+
+  --cat-0: oklch(0.78 0.12 70);
+  --cat-1: oklch(0.76 0.09 230);
+  --cat-2: oklch(0.72 0.1 165);
+  --cat-3: oklch(0.88 0.13 105);
+  --cat-4: oklch(0.7 0.11 250);
+  --cat-5: oklch(0.72 0.14 45);
+  --cat-6: oklch(0.76 0.1 350);
+  --cat-7: oklch(0.75 0.01 90);
+
+  --grain-opacity: 0.055;
+}
+
 /* 行内语义色（历史用法：<span class="blue">…</span>） */
 .red {
   color: var(--color-red);

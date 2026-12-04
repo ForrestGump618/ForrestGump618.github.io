@@ -1,7 +1,9 @@
 ---
 /**
  * 内页页头：统一的编辑式标题区（分类 / 标签 / 归档 / 关于 / 留言板等）。
- * 文章页使用自己的 PostHeader，不复用本组件。
+ * 文章页使用自己的标题区，不复用本组件。
+ *
+ * 版式：眉题（等宽全大写）→ 展示级标题 → 说明 → 右侧读数，底部以标尺收口。
  */
 interface Props {
   title: string;
@@ -18,14 +20,19 @@ const { title, eyebrow, description, meta = [], aside } = Astro.props;
 <header class="page-header">
   <div class="page-header__row">
     <div class="page-header__main">
-      {eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>}
+      {eyebrow && (
+        <p class="kicker">
+          <span class="kicker__num" aria-hidden="true">§</span>
+          {eyebrow}
+        </p>
+      )}
       <h1 class="page-header__title">{title}</h1>
       {description && <p class="page-header__description">{description}</p>}
       {meta.length > 0 && (
         <p class="page-header__meta">
           {meta.map((item, index) => (
             <span>
-              {index > 0 && <span class="page-header__dot" aria-hidden="true">·</span>}
+              {index > 0 && <span class="page-header__dot" aria-hidden="true">/</span>}
               {item}
             </span>
           ))}
@@ -34,12 +41,12 @@ const { title, eyebrow, description, meta = [], aside } = Astro.props;
     </div>
     {aside && <p class="page-header__aside">{aside}</p>}
   </div>
+  <div class="ruler" aria-hidden="true"></div>
 </header>
 
 <style>
   .page-header {
-    padding: clamp(2.5rem, 7vw, 4.75rem) 0 clamp(1.5rem, 3.5vw, 2.5rem);
-    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+    padding: clamp(2.5rem, 7vw, 4.75rem) 0 0;
   }
 
   .page-header__row {
@@ -47,61 +54,63 @@ const { title, eyebrow, description, meta = [], aside } = Astro.props;
     align-items: flex-end;
     justify-content: space-between;
     gap: 1.5rem;
+    padding-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
   }
 
   .page-header__main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
     max-width: 46rem;
-  }
-
-  .page-header__eyebrow {
-    margin: 0 0 0.9rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--primary-color, #7c3b52);
   }
 
   .page-header__title {
     margin: 0;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: clamp(1.8rem, 3.6vw, 2.7rem);
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.4vw, 3.1rem);
+    font-weight: var(--weight-semibold);
+    line-height: 1.18;
+    letter-spacing: -0.015em;
     text-wrap: balance;
-    color: var(--text-color, #23211d);
+    color: var(--ink);
   }
 
   .page-header__description {
-    margin: 0.9rem 0 0;
+    margin: 0;
     max-width: 38rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.95rem;
     line-height: 1.8;
-    color: var(--text-color-muted, #55524c);
+    color: var(--text-color-muted);
+    text-wrap: pretty;
   }
 
   .page-header__meta {
-    margin: 1.1rem 0 0;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.78rem;
-    letter-spacing: 0.02em;
-    color: var(--text-color-subtle, #8a857c);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    margin: 0;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
   }
 
   .page-header__dot {
-    margin: 0 0.5rem;
+    margin-right: 0.5rem;
+    opacity: 0.5;
   }
 
   .page-header__aside {
     margin: 0;
     flex-shrink: 0;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: 0.95rem;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
   }
 
   @media (max-width: 640px) {

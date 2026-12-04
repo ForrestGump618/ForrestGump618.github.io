@@ -1,10 +1,16 @@
 ---
 /**
- * 首页 Hero：编辑式个人介绍。
- * 视觉中心是文字与排版，而非大图；头像作为个人标识小尺度出现。
+ * 首页 Hero：站点签名区。
+ *
+ * 版式自上而下：
+ * 1. 眉题行：左侧「记录仪」眉题，右侧一行读数
+ * 2. 展示级标题（两行，衬线）
+ * 3. 左：导语 + 社交；右：头像标本卡 + 读数表
+ * 4. 通栏回声波形（可交互），作为 Hero 与内容区之间的「活」分隔
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
+import EchoWave from "@/components/instrument/EchoWave.svelte";
 
 interface Props {
   title: string;
@@ -40,128 +46,142 @@ const {
 const latestDate = latest
   ? new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", year: "numeric" }).format(latest.date)
   : null;
+
+const currentYear = new Date().getFullYear();
+const pad = (value: number) => String(value).padStart(3, "0");
 ---
 
 <section class="hero" aria-labelledby="hero-title">
-  <div class="hero__main">
-    <p class="hero__eyebrow">
-      <span class="hero__eyebrow-line" aria-hidden="true"></span>
+  <div class="hero__head">
+    <p class="kicker">
+      <span class="kicker__num">{pad(stats.posts)}</span>
       {subtitle}
     </p>
-
-    <h1 class="hero__title" id="hero-title">
-      把学习留下痕迹，<br />
-      把问题问得更好。
-    </h1>
-
-    <p class="hero__lead">{description}</p>
-
-    <div class="hero__meta">
-      <span class="hero__author">{author}</span>
-      {social.map((link) => (
-        <a class="hero__social" href={link.href} rel="me noopener" target="_blank">{link.label}</a>
-      ))}
-      <a class="hero__social" href="/about/">关于我</a>
-    </div>
-
-    {latest && (
-      <p class="hero__latest">
-        <span class="hero__latest-label">最近更新</span>
-        <a href={latest.href}>{latest.title}</a>
-        <span class="hero__latest-date">{latestDate}</span>
-      </p>
-    )}
+    <p class="readout hero__readout">
+      <b>{stats.since}</b>—<b>{currentYear}</b>
+      <span>记录中</span>
+    </p>
   </div>
 
-  <aside class="hero__aside" aria-label="站点信息">
-    {avatar && (
-      <div class="hero__portrait">
-        <Image
-          src={avatar}
-          alt={`${author} 的头像`}
-          widths={[96, 160, 240]}
-          sizes="(max-width: 900px) 5rem, 7.5rem"
-          loading="eager"
-          decoding="async"
-        />
-      </div>
-    )}
+  <h1 class="hero__title" id="hero-title">
+    把学习留下痕迹，<br />
+    把问题问得更好。
+  </h1>
 
-    <dl class="hero__stats">
-      <div class="hero__stat">
-        <dt>笔记</dt>
-        <dd>{stats.posts}</dd>
-      </div>
-      <div class="hero__stat">
-        <dt>分类</dt>
-        <dd>{stats.categories}</dd>
-      </div>
-      <div class="hero__stat">
-        <dt>标签</dt>
-        <dd>{stats.tags}</dd>
-      </div>
-      <div class="hero__stat">
-        <dt>始于</dt>
-        <dd>{stats.since}</dd>
-      </div>
-    </dl>
+  <div class="hero__body">
+    <div class="hero__main">
+      <p class="hero__lead">{description}</p>
 
-    <p class="hero__signature">
-      {title} — {subtitle}
+      <div class="hero__meta">
+        <span class="hero__author">{author}</span>
+        {social.map((link) => (
+          <a class="hero__social" href={link.href} rel="me noopener" target="_blank">{link.label}</a>
+        ))}
+        <a class="hero__social" href="/about/">关于我</a>
+      </div>
+
+      {latest && (
+        <p class="hero__latest">
+          <span class="hero__latest-label">最近更新</span>
+          <a href={latest.href}>{latest.title}</a>
+          <span class="hero__latest-date">{latestDate}</span>
+        </p>
+      )}
+    </div>
+
+    <aside class="hero__aside" aria-label="站点信息">
+      {avatar && (
+        <figure class="hero__portrait">
+          <Image
+            src={avatar}
+            alt={`${author} 的头像`}
+            widths={[96, 160, 240]}
+            sizes="(max-width: 900px) 4.5rem, 5.5rem"
+            loading="eager"
+            decoding="async"
+          />
+          <figcaption>{author}</figcaption>
+        </figure>
+      )}
+
+      <dl class="spec hero__spec">
+        <div class="spec__row">
+          <dt>笔记</dt>
+          <dd>{stats.posts}</dd>
+        </div>
+        <div class="spec__row">
+          <dt>分类</dt>
+          <dd>{stats.categories}</dd>
+        </div>
+        <div class="spec__row">
+          <dt>标签</dt>
+          <dd>{stats.tags}</dd>
+        </div>
+        <div class="spec__row">
+          <dt>始于</dt>
+          <dd>{stats.since}</dd>
+        </div>
+      </dl>
+    </aside>
+  </div>
+
+  <div class="hero__wave">
+    <div class="hero__wave-track">
+      <EchoWave client:visible height={96} />
+    </div>
+    <p class="hero__wave-caption">
+      <span class="readout">ECHO · 波形</span>
+      <span class="hero__wave-hint">移动指针以激起回声</span>
     </p>
-  </aside>
+  </div>
 </section>
 
 <style>
   .hero {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: clamp(2rem, 6vw, 4.5rem);
-    padding: clamp(3rem, 9vw, 6.5rem) 0 clamp(2.25rem, 5vw, 3.5rem);
+    padding: clamp(2.25rem, 6vw, 4.5rem) 0 0;
   }
 
-  .hero__main {
-    max-width: 44rem;
-  }
-
-  .hero__eyebrow {
+  .hero__head {
     display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin: 0 0 1.5rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--text-color-muted, #6b675f);
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
   }
 
-  .hero__eyebrow-line {
-    display: inline-block;
-    width: 1.75rem;
-    height: 1px;
-    background: color-mix(in oklab, var(--primary-color, #7c3b52) 60%, transparent);
+  .hero__readout {
+    flex-shrink: 0;
   }
 
   .hero__title {
-    margin: 0 0 1.35rem;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: clamp(2.15rem, 4.6vw, 3.6rem);
-    font-weight: 600;
-    line-height: 1.22;
-    letter-spacing: -0.012em;
+    margin: 0 0 clamp(2rem, 5vw, 3.25rem);
+    max-width: 18em;
+    font-family: var(--font-display);
+    font-size: clamp(2.35rem, 1.35rem + 4.4vw, 4.35rem);
+    font-weight: var(--weight-semibold);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
     text-wrap: balance;
-    color: var(--text-color, #23211d);
+    color: var(--ink);
+  }
+
+  .hero__body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    align-items: start;
+  }
+
+  .hero__main {
+    max-width: 36rem;
   }
 
   .hero__lead {
     margin: 0 0 1.75rem;
-    max-width: 34rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: clamp(1rem, 1.35vw, 1.12rem);
-    line-height: 1.8;
-    color: var(--text-color-muted, #55524c);
+    font-size: clamp(1rem, 1.35vw, 1.14rem);
+    line-height: 1.85;
+    color: var(--text-color-muted);
+    text-wrap: pretty;
   }
 
   .hero__meta {
@@ -170,19 +190,18 @@ const latestDate = latest
     align-items: center;
     gap: 0.35rem 1.1rem;
     margin-bottom: 1.9rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.82rem;
   }
 
   .hero__author {
-    font-weight: 600;
-    color: var(--text-color, #23211d);
+    font-weight: var(--weight-semibold);
+    color: var(--ink);
     letter-spacing: 0.02em;
   }
 
   .hero__social {
     position: relative;
-    color: var(--text-color-muted, #6b675f);
+    color: var(--text-color-muted);
     text-decoration: none;
   }
 
@@ -195,15 +214,15 @@ const latestDate = latest
     height: 1px;
     background: currentColor;
     opacity: 0.35;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--dur-2) var(--ease-out);
   }
 
   .hero__social:hover {
-    color: var(--text-color, #23211d);
+    color: var(--signal);
   }
 
   .hero__social:hover::after {
-    opacity: 0.8;
+    opacity: 0.9;
   }
 
   .hero__latest {
@@ -213,122 +232,133 @@ const latestDate = latest
     gap: 0.35rem 0.75rem;
     margin: 0;
     padding-top: 1.35rem;
-    border-top: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    font-family: var(--font-sans, system-ui, sans-serif);
+    border-top: 1px solid var(--border-color);
     font-size: 0.85rem;
     line-height: 1.7;
   }
 
   .hero__latest-label {
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.16em;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-kicker);
     text-transform: uppercase;
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .hero__latest a {
-    color: var(--text-color, #23211d);
+    color: var(--ink);
     text-decoration: none;
-    border-bottom: 1px solid color-mix(in oklab, var(--text-color, #23211d) 22%, transparent);
-    transition: border-color 0.2s ease;
+    border-bottom: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
+    transition: border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
   }
 
   .hero__latest a:hover {
-    border-bottom-color: var(--text-color, #23211d);
+    color: var(--signal);
+    border-bottom-color: var(--signal);
   }
 
   .hero__latest-date {
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
     font-variant-numeric: tabular-nums;
   }
 
+  /* ---------- 右侧标本卡 ---------- */
   .hero__aside {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.6rem;
-    align-self: end;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.25rem 1.5rem;
+    align-items: start;
   }
 
   .hero__portrait {
-    width: clamp(4.5rem, 12vw, 7.5rem);
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 50%;
-    background: var(--surface-subtle, #f2f0ec);
-    border: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
   }
 
   .hero__portrait :global(img) {
-    display: block;
-    width: 100%;
-    height: 100%;
+    width: clamp(4.5rem, 11vw, 5.5rem);
+    height: clamp(4.5rem, 11vw, 5.5rem);
+    border-radius: 50%;
     object-fit: cover;
+    border: 1px solid var(--border-color);
+    background: var(--surface-subtle);
   }
 
-  .hero__stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, auto));
-    gap: 1.6rem;
-    margin: 0;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    width: 100%;
-  }
-
-  .hero__stat {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-  }
-
-  .hero__stat dt {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.66rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
+  .hero__portrait figcaption {
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
-    color: var(--text-color-subtle, #8a857c);
+    white-space: nowrap;
   }
 
-  .hero__stat dd {
-    margin: 0;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: 1.28rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-color, #23211d);
+  .hero__spec {
+    border-top: 1px solid var(--border-color);
   }
 
-  .hero__signature {
-    margin: 0;
-    font-family: var(--font-kai, var(--font-serif, Georgia, serif));
-    font-size: 0.85rem;
-    letter-spacing: 0.06em;
-    color: var(--text-color-muted, #6b675f);
+  /* ---------- 波形带 ---------- */
+  .hero__wave {
+    position: relative;
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  /* 心电图纸：极淡的方格，让波形像画在记录纸上 */
+  .hero__wave-track {
+    position: relative;
+  }
+
+  .hero__wave-track::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 1.5rem 1.5rem;
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  }
+
+  .hero__wave-caption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0.35rem 0 0;
+  }
+
+  .hero__wave-hint {
+    color: var(--text-color-subtle);
+    font-size: 0.72rem;
   }
 
   @media (min-width: 900px) {
-    .hero {
-      grid-template-columns: minmax(0, 1.55fr) minmax(14rem, 0.45fr);
-      align-items: end;
+    .hero__body {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
     }
 
     .hero__aside {
-      align-items: flex-end;
-      text-align: right;
-      padding-bottom: 0.35rem;
+      justify-self: end;
+      width: min(100%, 20rem);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .hero__aside {
+      grid-template-columns: 1fr;
     }
 
-    .hero__stats {
-      grid-template-columns: repeat(2, minmax(0, auto));
-      justify-content: end;
-      gap: 1.1rem 2rem;
-      width: auto;
-    }
-
-    .hero__stat {
-      align-items: flex-end;
+    .hero__portrait {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.85rem;
     }
   }
 </style>

@@ -1,7 +1,7 @@
 ---
 /**
- * 全站页脚：细版编辑式页脚。
- * 左侧为站点署名与建站年份，中间为知识入口，右侧为写作统计。
+ * 全站页脚：仪器式的版权页（colophon）。
+ * 顶部以标尺收口，左侧为站点署名与波形符号，中间为知识入口，右侧为写作读数。
  */
 import { getCollection } from "astro:content";
 import themeConfig from "@/theme.config.ts";
@@ -56,6 +56,7 @@ const entries = [
   { href: "/categories/", label: "分类" },
   { href: "/tags/", label: "标签" },
   { href: "/archives/", label: "归档" },
+  { href: "/moments/", label: "动态" },
   { href: "/about/", label: "关于" },
   { href: "/rss.xml", label: "RSS" },
 ];
@@ -74,9 +75,21 @@ const showIcp = Boolean(icp?.enable && icp.icpnumber);
 ---
 
 <footer class="site-footer">
+  <div class="ruler ruler--tall" aria-hidden="true"></div>
   <div class="site-footer__inner">
     <div class="site-footer__brand">
-      <p class="site-footer__name">{siteName}</p>
+      <p class="site-footer__name">
+        <svg class="site-footer__wave" viewBox="0 0 28 16" aria-hidden="true" focusable="false">
+          <path
+            d="M1 8h6l2-5 3 10 3-13 3 11 2-3h7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+        {siteName}
+      </p>
       <p class="site-footer__note">
         {author ? `${author} · ` : ""}Learn, record, and keep asking better questions.
       </p>
@@ -93,10 +106,9 @@ const showIcp = Boolean(icp?.enable && icp.icpnumber);
 
     <div class="site-footer__stats">
       {config.count !== false && (
-        <p>
-          <span class="site-footer__stat">{posts.length}</span> 篇笔记 ·{" "}
-          <span class="site-footer__stat">{totalWords.toLocaleString("zh-CN")}</span> 字 · 约{" "}
-          <span class="site-footer__stat">{readingTimeLabel}</span>
+        <p class="readout">
+          <b>{posts.length}</b> 篇 · <b>{totalWords.toLocaleString("zh-CN")}</b> 字 · 约{" "}
+          <b>{readingTimeLabel}</b>
         </p>
       )}
       <p class="site-footer__meta">
@@ -122,35 +134,46 @@ const showIcp = Boolean(icp?.enable && icp.icpnumber);
 <style>
   .site-footer {
     margin-top: var(--rhythm-section, 5rem);
-    border-top: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    background: var(--surface-subtle, #f4f2ee);
+    background: var(--surface-subtle);
+  }
+
+  .site-footer .ruler {
+    border-top: 1px solid var(--border-color);
   }
 
   .site-footer__inner {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.5rem;
-    max-width: var(--container-wide, 84rem);
+    max-width: var(--container-wide);
     margin: 0 auto;
-    padding: clamp(2rem, 5vw, 3.25rem) var(--gutter, clamp(1.25rem, 4vw, 2.75rem));
+    padding: clamp(2rem, 5vw, 3.25rem) var(--gutter) clamp(2.5rem, 5vw, 3.5rem);
   }
 
   .site-footer__name {
-    margin: 0 0 0.35rem;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: 1.05rem;
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 0.45rem;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: var(--weight-semibold);
     letter-spacing: 0.01em;
-    color: var(--text-color, #23211d);
+    color: var(--ink);
+  }
+
+  .site-footer__wave {
+    width: 1.6rem;
+    height: 0.95rem;
+    color: var(--signal);
   }
 
   .site-footer__note {
     margin: 0;
     max-width: 26rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.78rem;
     line-height: 1.7;
-    color: var(--text-color-muted, #6b675f);
+    color: var(--text-color-muted);
   }
 
   .site-footer__nav {
@@ -161,39 +184,32 @@ const showIcp = Boolean(icp?.enable && icp.icpnumber);
   }
 
   .site-footer__nav a {
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.8rem;
-    letter-spacing: 0.02em;
-    color: var(--text-color-muted, #6b675f);
+    color: var(--text-color-muted);
     text-decoration: none;
+    transition: color var(--dur-2) var(--ease-out);
   }
 
   .site-footer__nav a:hover {
-    color: var(--text-color, #23211d);
+    color: var(--signal);
   }
 
   .site-footer__stats {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
+    gap: 0.4rem;
     font-size: 0.75rem;
     line-height: 1.7;
-    color: var(--text-color-muted, #6b675f);
+    color: var(--text-color-muted);
   }
 
   .site-footer__stats p {
     margin: 0;
   }
 
-  .site-footer__stat {
-    font-variant-numeric: tabular-nums;
-    color: var(--text-color, #23211d);
-  }
-
   .site-footer__meta {
     font-size: 0.72rem;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
   }
 
   .site-footer__meta a {
@@ -202,7 +218,7 @@ const showIcp = Boolean(icp?.enable && icp.icpnumber);
   }
 
   .site-footer__meta a:hover {
-    color: var(--text-color, #23211d);
+    color: var(--signal);
   }
 
   @media (min-width: 768px) {

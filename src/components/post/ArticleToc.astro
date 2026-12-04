@@ -32,7 +32,10 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
         </details>
       ) : (
         <nav class="toc__nav" aria-label="本文目录">
-          <p class="toc__title">目录</p>
+          <p class="toc__title">
+            <span>目录</span>
+            <span class="toc__count">{items.length}</span>
+          </p>
           <ol class="toc__list">
             {items.map((item) => (
               <li class:list={["toc__item", `toc__item--h${Math.min(item.level, 3)}`]}>
@@ -115,19 +118,19 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
   }
 
   .toc__details {
-    border-top: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
     padding: 0.85rem 0;
   }
 
   .toc__summary {
     cursor: pointer;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.16em;
+    color: var(--text-color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-kicker);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-kicker);
     text-transform: uppercase;
-    color: var(--text-color-muted, #6b675f);
     list-style: none;
   }
 
@@ -152,17 +155,26 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-left: 1.15rem;
-    border-left: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+    border-left: 1px solid var(--border-color);
   }
 
   .toc__title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
     margin: 0 0 0.9rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-kicker);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-kicker);
     text-transform: uppercase;
-    color: var(--text-color-subtle, #8a857c);
+  }
+
+  .toc__count {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-mono);
   }
 
   .toc__list {
@@ -172,33 +184,52 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
     display: flex;
     flex-direction: column;
     gap: 0.1rem;
+    counter-reset: toc-h2;
+  }
+
+  .toc__item--h2 {
+    counter-increment: toc-h2;
   }
 
   .toc__item a {
     display: block;
     padding: 0.22rem 0;
     border: 0;
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.8rem;
     line-height: 1.55;
-    color: var(--text-color-muted, #6b675f);
+    color: var(--text-color-muted);
     text-decoration: none;
     transition: color 0.18s ease;
   }
 
+  .toc__item--h2 > a::before {
+    content: counter(toc-h2, decimal-leading-zero);
+    margin-right: 0.6em;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.72em;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-mono);
+    transition: color 0.18s ease;
+  }
+
   .toc__item--h3 a {
-    padding-left: 0.85rem;
+    padding-left: 1.9rem;
     font-size: 0.76rem;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
   }
 
   .toc__item a:hover,
   .toc__item a.is-active {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .toc__item a.is-active {
     font-weight: 500;
+  }
+
+  .toc__item--h2 > a.is-active::before {
+    color: var(--signal);
   }
 
   @media (min-width: 1100px) {

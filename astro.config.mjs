@@ -52,7 +52,6 @@ const mdxAutoImports = [
   "@/components/mdx/Tab.astro",
 ];
 
-import PlayformInline from "@playform/inline";
 import { installProcessWarningFilter } from "./src/toolkit/suppressWatcherWarning";
 import themeConfig from "./src/theme.config.ts";
 
@@ -85,9 +84,11 @@ export default defineConfig({
     sitemap(),
     hyacinePlugin(),
     mdx(),
-    PlayformInline({
-      Logger: 0,
-    }),
+    // 注意：这里曾经接入 @playform/inline（beasties 关键 CSS 内联）。
+    // 它会把 @media 规则搬进 <head> 的内联 <style>，而把同选择器的基础规则留在
+    // 后加载的外部样式表里 —— 由于内联样式在文档顺序上更早，媒体查询规则会被
+    // 外部样式表的基础规则覆盖，导致生产环境丢失 700px / 900px / 1100px 断点
+    // （桌面端目录、列表多栏、图表三栏全部失效）。CSS 体积很小，直接走常规打包即可。
   ],
 
   vite: {

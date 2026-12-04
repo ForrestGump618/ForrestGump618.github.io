@@ -113,6 +113,9 @@
 .i-ri-price-tag-3-line {
   --un-icon: url("data:image/svg+xml;utf8,%3Csvg viewBox='0 0 24 24' width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' %3E%3Cpath fill='currentColor' d='M10.904 2.1l9.9 1.415l1.413 9.9l-9.192 9.192a1 1 0 0 1-1.414 0l-9.9-9.9a1 1 0 0 1 0-1.414zm.276 2.122l-7.071 7.071l8.486 8.485l7.778-7.778l-1.202-8.414zm2.648 4.95a2 2 0 1 1 0-4a2 2 0 0 1 0 4'/%3E%3C/svg%3E");
 }
+.i-ri-arrow-right-up-line {
+  --un-icon: url("data:image/svg+xml;utf8,%3Csvg viewBox='0 0 24 24' width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' %3E%3Cpath fill='currentColor' d='m16.004 9.414l-8.607 8.607l-1.414-1.414L14.59 8H7.003V6h11v11h-2z'/%3E%3C/svg%3E");
+}
 
 /* 通用图标遮罩样式 */
 .i-ri-home-line,
@@ -148,7 +151,8 @@
 .i-ri-arrow-up-line,
 .i-ri-arrow-down-line,
 .i-ri-arrow-drop-down-fill,
-.i-ri-price-tag-3-line {
+.i-ri-price-tag-3-line,
+.i-ri-arrow-right-up-line {
   -webkit-mask: var(--un-icon) no-repeat;
   -webkit-mask: var(--un-icon) no-repeat;
   mask: var(--un-icon) no-repeat;

@@ -1,18 +1,29 @@
 ---
+/**
+ * 我的收藏：按类别整理的外部站点索引。
+ * 版式沿用「索引表」：分类序号 + 发丝线分栏 + 条目（名称 / 说明 / 外链箭头）。
+ */
 import Layout from "@/layouts/Layout.astro";
 import { starCategories } from "@/data/stars";
 
 const description = "收集了一些有用的网站和工具，按类别整理如下。";
+const pad = (value: number) => String(value).padStart(2, "0");
 ---
 
 <Layout pageTitle="我的收藏" eyebrow="Bookmarks" description={description}>
-  <div class="wrap">
+  <div class="wrap stars">
     {
-      starCategories.map((category) => (
+      starCategories.map((category, index) => (
         <section class="stars-section">
-          <h2 class="stars-section__title" id={category.key}>
-            {category.label}
-          </h2>
+          <div class="section-head">
+            <span class="section-head__num" aria-hidden="true">{pad(index + 1)}</span>
+            <div class="section-head__body">
+              <p class="kicker">Category</p>
+              <h2 class="section-head__title" id={category.key}>{category.label}</h2>
+            </div>
+            <span class="section-head__more">{category.items.length} 项</span>
+          </div>
+
           <ul class="stars-grid">
             {category.items.map((item) => (
               <li>
@@ -24,6 +35,7 @@ const description = "收集了一些有用的网站和工具，按类别整理�
                 >
                   <span class="star-card__name">{item.nickname}</span>
                   <span class="star-card__desc">{item.content}</span>
+                  <span class="star-card__arrow" aria-hidden="true">↗</span>
                 </a>
               </li>
             ))}
@@ -36,74 +48,87 @@ const description = "收集了一些有用的网站和工具，按类别整理�
 
 <style>
   .stars-section {
-    margin-bottom: 2.5rem;
-  }
-
-  .stars-section__title {
-    margin: 0 0 0.9rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    font-family: var(--font-serif, serif);
-    font-size: 1.02rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    color: var(--text-color, #23211d);
+    margin-bottom: clamp(2.5rem, 5vw, 3.5rem);
   }
 
   .stars-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: 0.55rem;
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .stars-grid > li {
+    border-bottom: 1px solid var(--grid-line);
   }
 
   .star-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
     height: 100%;
-    padding: 0.7rem 0.85rem;
-    border: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    border-radius: var(--radius-sm, 4px);
+    padding: 0.85rem 1.75rem 0.9rem 0.25rem;
     color: inherit;
     text-decoration: none;
-    transition:
-      border-color 0.2s var(--ease-out, ease),
-      background-color 0.2s var(--ease-out, ease);
+    transition: background var(--dur-2) var(--ease-out);
   }
 
   .star-card:hover {
-    border-color: var(--border-color, rgb(0 0 0 / 16%));
-    background: var(--surface-subtle, #f4f2ee);
+    background: color-mix(in oklab, var(--surface-subtle) 60%, transparent);
   }
 
   .star-card__name {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--text-color, #23211d);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: var(--weight-semibold);
+    color: var(--ink);
+    transition: color var(--dur-2) var(--ease-out);
   }
 
   .star-card:hover .star-card__name {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .star-card__desc {
-    font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.76rem;
     line-height: 1.6;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
 
+  .star-card__arrow {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.35rem;
+    color: var(--text-color-subtle);
+    font-size: 0.8rem;
+    transition:
+      transform var(--dur-2) var(--ease-out),
+      color var(--dur-2) var(--ease-out);
+  }
+
+  .star-card:hover .star-card__arrow {
+    transform: translate(2px, -2px);
+    color: var(--signal);
+  }
+
+  @media (min-width: 900px) {
+    .stars-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 2.5rem;
+    }
+  }
+
   @media (max-width: 567px) {
     .stars-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr;
     }
   }
 </style>

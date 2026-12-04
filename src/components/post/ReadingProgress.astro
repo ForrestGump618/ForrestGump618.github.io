@@ -1,7 +1,13 @@
 ---
 /**
- * 阅读进度：顶部 2px 发丝条 + 右下角克制的返回顶部按钮。
- * 只在文章页渲染；不遮挡正文，不使用大面积悬浮面板。
+ * 阅读进度：顶部发丝进度条 + 右下角「读数器」。
+ *
+ * 读数器把进度画成一段心电轨迹：读完的部分被描实，未读的部分只是虚影；
+ * 点击即回到顶部。相比单纯的进度条，它让「读到哪了」变成一个可读的信号。
+ *
+ * 契约（E2E 依赖，勿改）：
+ * - [data-reading-progress-bar] 通过 transform: scaleX() 表达进度
+ * - button[data-back-to-top] 在长文滚动后可见，点击回到顶部
  */
 ---
 
@@ -9,8 +15,21 @@
   <span class="reading-progress__bar" data-reading-progress-bar></span>
 </div>
 
-<button class="back-to-top" type="button" data-back-to-top aria-label="返回顶部">
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+<button class="reader" type="button" data-back-to-top aria-label="返回顶部">
+  <svg class="reader__ecg" viewBox="0 0 120 26" aria-hidden="true" focusable="false">
+    <path
+      class="reader__ghost"
+      pathLength="1"
+      d="M2 14h14l2-3 2 6 3-12 3 15 3-9 2 3h14l2-3 2 6 3-12 3 15 3-9 2 3h14l2-3 2 6 3-12 3 15 3-9 2 3h16"
+    />
+    <path
+      class="reader__trace"
+      pathLength="1"
+      d="M2 14h14l2-3 2 6 3-12 3 15 3-9 2 3h14l2-3 2 6 3-12 3 15 3-9 2 3h14l2-3 2 6 3-12 3 15 3-9 2 3h16"
+    />
+  </svg>
+  <span class="reader__pct" data-reading-percent>0%</span>
+  <svg class="reader__arrow" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
     <path
       d="M12 19V5M5.5 11.5 12 5l6.5 6.5"
       fill="none"
@@ -24,6 +43,7 @@
 <script>
   const progressBar = document.querySelector<HTMLElement>("[data-reading-progress-bar]");
   const backToTop = document.querySelector<HTMLButtonElement>("[data-back-to-top]");
+  const percentLabel = document.querySelector<HTMLElement>("[data-reading-percent]");
   const article = document.querySelector<HTMLElement>(".post-content");
 
   if (progressBar && article) {
@@ -37,6 +57,10 @@
       const ratio = total > 0 ? Math.min(1, Math.max(0, scrolled / total)) : 0;
 
       progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      backToTop?.style.setProperty("--progress", ratio.toFixed(4));
+      if (percentLabel) {
+        percentLabel.textContent = `${Math.round(ratio * 100)}%`;
+      }
     };
 
     const onScroll = () => {
@@ -77,51 +101,94 @@
   .reading-progress__bar {
     display: block;
     height: 100%;
-    background: var(--primary-color, #7c3b52);
+    background: var(--signal);
     transform: scaleX(0);
     transform-origin: 0 50%;
-    opacity: 0.75;
+    opacity: 0.8;
   }
 
-  .back-to-top {
+  /* ---------- 读数器 ---------- */
+  .reader {
     position: fixed;
     right: 1.25rem;
     bottom: 1.5rem;
     z-index: var(--z-dropdown, 50);
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 2.4rem;
+    gap: 0.6rem;
     height: 2.4rem;
-    padding: 0;
-    border: 1px solid var(--line-color, rgb(0 0 0 / 12%));
-    border-radius: 50%;
-    background: var(--surface-raised, #fff);
-    color: var(--text-color-muted, #6b675f);
+    padding: 0 0.7rem 0 0.55rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    background: var(--surface-raised);
+    color: var(--text-color-muted);
     cursor: pointer;
     opacity: 0;
     visibility: hidden;
     transform: translateY(0.4rem);
     transition:
-      opacity 0.24s ease,
-      transform 0.24s ease,
-      visibility 0.24s;
-    box-shadow: var(--shadow-xs, 0 1px 2px rgb(0 0 0 / 6%));
+      opacity var(--dur-3) var(--ease-out),
+      transform var(--dur-3) var(--ease-out),
+      visibility var(--dur-3),
+      border-color var(--dur-2) var(--ease-out),
+      color var(--dur-2) var(--ease-out);
+    box-shadow: var(--shadow-sm);
+    --progress: 0;
   }
 
-  .back-to-top.is-visible {
+  .reader.is-visible {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
   }
 
-  .back-to-top:hover {
-    color: var(--primary-color, #7c3b52);
-    border-color: color-mix(in oklab, var(--primary-color, #7c3b52) 40%, transparent);
+  .reader:hover {
+    color: var(--signal);
+    border-color: var(--signal-line);
+  }
+
+  .reader__ecg {
+    width: 4.5rem;
+    height: 1.1rem;
+    overflow: visible;
+  }
+
+  .reader__ecg path {
+    fill: none;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .reader__ghost {
+    stroke: var(--grid-line-strong);
+    stroke-dasharray: 0.02 0.02;
+  }
+
+  .reader__trace {
+    stroke: var(--signal);
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--progress));
+    transition: stroke-dashoffset 120ms linear;
+  }
+
+  .reader__pct {
+    min-width: 2.6em;
+    color: var(--text-color);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-mono);
+    text-align: right;
+  }
+
+  .reader__arrow {
+    flex-shrink: 0;
   }
 
   @media (min-width: 1100px) {
-    .back-to-top {
+    .reader {
       right: 2rem;
       bottom: 2rem;
     }

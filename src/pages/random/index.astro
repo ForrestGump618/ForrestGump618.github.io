@@ -1,4 +1,9 @@
 ---
+/**
+ * 随机一篇：一个几乎不可见的跳板页。
+ * 有 JS 时立即跳转到随机文章；无 JS 时给出提示与回首页入口。
+ * 页面本身也关闭 view transition，避免「跳转被打断」的控制台报错。
+ */
 import Layout from "@/layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { t } from "@/i18n";
@@ -18,6 +23,11 @@ const msgNoScript = t("random.noScript");
 <Layout pageTitle={pageTitle} hidePageHeader={true}>
   <Fragment slot="head">
     <meta name="robots" content="noindex, nofollow" />
+    <style is:inline>
+      @view-transition {
+        navigation: none;
+      }
+    </style>
   </Fragment>
 
   <div
@@ -25,19 +35,19 @@ const msgNoScript = t("random.noScript");
     data-post-urls={JSON.stringify(postUrls)}
     data-msg-no-post={msgNoPost}
   >
-    <div class="random-card" id="random-card">
-      <div class="icon-wrap" id="icon-wrap">
-        <span class="icon-spin" id="icon-spin">
-          <i class="i-ri-shuffle-line"></i>
-        </span>
-      </div>
-      <p class="msg" id="msg">{msgRedirecting}</p>
-      <a class="home-link hidden" id="home-link" href="/">{msgBackHome}</a>
+    <div class="random" id="random-card">
+      <p class="kicker">
+        <span class="kicker__num">∞</span>
+        Random
+      </p>
+      <p class="random__msg" id="msg">{msgRedirecting}</p>
+      <span class="meter random__meter" aria-hidden="true"></span>
+      <a class="btn home-link hidden" id="home-link" href="/">{msgBackHome}</a>
 
       <noscript>
-        <div class="noscript-tip">
+        <div class="random__noscript">
           <p>{msgNoScript}</p>
-          <a class="home-link" href="/">{msgBackHome}</a>
+          <a class="btn" href="/">{msgBackHome}</a>
         </div>
       </noscript>
     </div>
@@ -82,18 +92,10 @@ const msgNoScript = t("random.noScript");
   }
 
   function showNoPost() {
-    const iconSpin = document.querySelector("#icon-spin");
     const msg = document.querySelector("#msg");
     const card = document.querySelector("#random-card");
     const homeLink = document.querySelector("#home-link");
 
-    if (iconSpin) {
-      (iconSpin as HTMLElement).style.animation = "none";
-      const icon = iconSpin.querySelector("i");
-      if (icon) {
-        icon.className = "i-ri-inbox-line";
-      }
-    }
     if (msg) {
       msg.textContent = msgNoPost;
     }
@@ -120,116 +122,62 @@ const msgNoScript = t("random.noScript");
 </script>
 
 <style>
-  .wrap {
+  .random-page {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 16rem;
-    padding: 2rem 1.5rem;
+    min-height: 18rem;
+    padding: 2rem var(--gutter);
   }
 
-  .random-card {
+  .random {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    padding: 2.5rem 3rem;
-    border-radius: 1rem;
-    background: linear-gradient(135deg, var(--grey-0), var(--grey-1));
-    border: 1px solid var(--grey-2);
-    box-shadow: 0 0.6rem 1.5rem var(--box-bg-shadow);
-    max-width: 22rem;
+    align-items: flex-start;
+    gap: 0.9rem;
+    width: min(100%, 22rem);
+  }
+
+  .random__msg {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    line-height: 1.5;
+  }
+
+  .random__meter {
     width: 100%;
   }
 
-  .icon-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 4rem;
-    height: 4rem;
-    border-radius: 50%;
-    background: linear-gradient(
-      135deg,
-      var(--color-blue),
-      var(--color-purple, var(--color-blue))
-    );
-    box-shadow: 0 0.25rem 0.75rem
-      color-mix(in srgb, var(--color-blue) 35%, transparent);
+  .random__meter::after {
+    animation: random-sweep 700ms var(--ease-out) both;
   }
 
-  .icon-spin {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: spin 1.2s linear infinite;
-    font-size: 1.75rem;
-    color: oklch(1 0 0);
-  }
-
-  @keyframes spin {
+  @keyframes random-sweep {
     from {
-      transform: rotate(0deg);
+      transform: scaleX(0);
     }
     to {
-      transform: rotate(360deg);
+      transform: scaleX(1);
     }
   }
 
-  .msg {
-    margin: 0;
-    font-size: 1rem;
-    color: var(--grey-6);
-    text-align: center;
-  }
-
-  .home-link {
-    margin-top: 0.25rem;
-    padding: 0.45rem 1.25rem;
-    border: 1px solid var(--grey-3);
-    border-radius: 2rem;
-    color: var(--grey-6);
-    font-size: 0.875rem;
-    text-decoration: none;
-    transition:
-      border-color 0.2s,
-      color 0.2s,
-      background 0.2s;
-  }
-
-  .home-link:hover {
-    border-color: var(--color-blue);
-    color: var(--color-blue);
-    background: color-mix(in srgb, var(--color-blue) 8%, transparent);
+  .random.no-post .random__meter {
+    display: none;
   }
 
   .home-link.hidden {
     display: none;
   }
 
-  .noscript-tip {
-    margin-top: 0.5rem;
+  .random__noscript {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.75rem;
-  }
-
-  .noscript-tip p {
-    margin: 0;
-    color: var(--grey-6);
-    text-align: center;
+    color: var(--text-color-muted);
+    font-size: 0.9rem;
     line-height: 1.7;
-  }
-
-  .random-card.no-post .icon-wrap {
-    background: var(--grey-2);
-    box-shadow: none;
-  }
-
-  @media (max-width: 480px) {
-    .random-card {
-      padding: 2rem 1.5rem;
-    }
   }
 </style>

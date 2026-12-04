@@ -3,6 +3,12 @@
  * ------------------------------------------------------------
  * 全站唯一的设计尺度来源。组件里不要再写魔法数字，优先引用这里的变量。
  * 命名保持 kebab-case，尺寸统一 rem（1rem = 16px）。
+ *
+ * 设计方向「Echo 记录仪」：科学期刊的等级 + 仪器的克制 + 波形的生命感。
+ * 因此尺度体系里多了三样东西：
+ * - --font-display：西文与数字的展示衬线（Instrument Serif），中文回退系统宋体
+ * - --font-mono：读数、编号、眉题（JetBrains Mono），中文回退系统黑体
+ * - --tick-*：刻度与发丝线，供「仪器母题」使用
  */
 
 :root {
@@ -12,15 +18,22 @@
     -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", "Helvetica Neue",
     Arial, sans-serif;
-  /* 标题：衬线，构建编辑式层次；中文回退到系统宋体 */
+
+  /* 标题：西文与数字用 Instrument Serif，中文回退系统宋体 */
   --font-serif:
-    "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif SC",
-    "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    "Instrument Serif", "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia,
+    "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+
+  /* 展示级标题：与 --font-serif 同族，但字重与字距按大字号重新调校 */
+  --font-display: var(--font-serif);
+
   /* 手写体只用于个人化点缀（引文、格言、签名），不承担正文 */
   --font-kai: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", var(--font-serif);
+
+  /* 读数 / 编号 / 代码：拉丁等宽 + 中文黑体回退，避免中文等宽字体缺失时的抖动 */
   --font-mono:
-    "Maple Mono", ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Menlo,
-    Consolas, monospace;
+    "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Code", "Maple Mono", Menlo,
+    Consolas, "PingFang SC", "Microsoft YaHei", monospace;
 
   --text-display: clamp(2.35rem, 1.55rem + 3.4vw, 4rem);
   --text-h1: clamp(1.85rem, 1.4rem + 1.9vw, 2.6rem);
@@ -32,6 +45,8 @@
   --text-sm: 0.9375rem;
   --text-xs: 0.8125rem;
   --text-2xs: 0.75rem;
+  /* 眉题 / 读数：等宽、全大写、宽字距 */
+  --text-kicker: 0.6875rem;
 
   --leading-tight: 1.2;
   --leading-snug: 1.42;
@@ -42,6 +57,8 @@
   --tracking-normal: 0;
   --tracking-wide: 0.06em;
   --tracking-wider: 0.14em;
+  --tracking-mono: 0.08em;
+  --tracking-kicker: 0.22em;
 
   --weight-normal: 400;
   --weight-medium: 500;
@@ -82,10 +99,13 @@
   /* ---------- Motion ---------- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* 带回弹的出场，用于面板与浮层 */
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 120ms;
   --dur-2: 200ms;
   --dur-3: 320ms;
   --dur-4: 480ms;
+  --dur-5: 720ms;
 
   /* ---------- 版心 ---------- */
   --container: 72rem;
@@ -95,6 +115,16 @@
   --aside-width: 15rem;
   --gutter: clamp(1.25rem, 0.6rem + 3.2vw, 2.75rem);
   --nav-height: 4rem;
+
+  /* ---------- 仪器母题 ---------- */
+  /* 刻度线：每 8px 一根细线，每 5 根加粗，用于标尺与网格 */
+  --tick-size: 0.5rem;
+  --tick-color: color-mix(in oklab, var(--text-color) 16%, transparent);
+  --tick-color-strong: color-mix(in oklab, var(--text-color) 32%, transparent);
+  --hairline: 1px solid var(--border-color);
+  /* 波形默认线宽与辉光 */
+  --wave-width: 1.5px;
+  --wave-glow: 0 0 0.5rem color-mix(in oklab, var(--primary-color) 24%, transparent);
 }
 
 :root[data-theme="dark"] {
@@ -110,5 +140,6 @@
     --dur-2: 0ms;
     --dur-3: 0ms;
     --dur-4: 0ms;
+    --dur-5: 0ms;
   }
 }

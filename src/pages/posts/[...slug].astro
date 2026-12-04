@@ -285,39 +285,53 @@ const seoImage = cover.Image ?? cover.src ?? undefined;
       </span>
 
       <header class="post-head">
-        {post.data.categories && post.data.categories.length > 0 && (
-          <p class="post-head__eyebrow">
-            {post.data.categories.map((category) => (
-              <a href={`/categories/${encodeURIComponent(category)}/`}>{category}</a>
-            ))}
+        <div class="post-head__top">
+          {post.data.categories && post.data.categories.length > 0 && (
+            <p class="post-head__eyebrow">
+              {post.data.categories.map((category) => (
+                <a href={`/categories/${encodeURIComponent(category)}/`}>{category}</a>
+              ))}
+            </p>
+          )}
+          <p class="post-head__serial">
+            REC · {formatDateShort(new Date(post.data.date)).replace(/[./]/g, "-")}
           </p>
-        )}
+        </div>
 
         <h1 class="post-head__title" itemprop="headline">{post.data.title}</h1>
 
-        <p class="post-head__meta">
-          <time datetime={new Date(post.data.date).toISOString()} itemprop="datePublished">
-            {formatDateLong(new Date(post.data.date))}
-          </time>
+        {post.data.description && (
+          <p class="post-head__standfirst">{post.data.description}</p>
+        )}
+
+        <dl class="spec post-head__spec">
+          <div class="spec__row">
+            <dt>发布</dt>
+            <dd>
+              <time datetime={new Date(post.data.date).toISOString()} itemprop="datePublished">
+                {formatDateLong(new Date(post.data.date))}
+              </time>
+            </dd>
+          </div>
           {post.data.updated && (
-            <>
-              <span class="post-head__dot" aria-hidden="true">·</span>
-              <span>更新于 {formatDateShort(new Date(post.data.updated))}</span>
-            </>
-          )}
-          {stats.readTime > 0 && (
-            <>
-              <span class="post-head__dot" aria-hidden="true">·</span>
-              <span>约 {stats.readTime} 分钟</span>
-            </>
+            <div class="spec__row">
+              <dt>更新</dt>
+              <dd>{formatDateShort(new Date(post.data.updated))}</dd>
+            </div>
           )}
           {stats.wordCount > 0 && (
-            <>
-              <span class="post-head__dot" aria-hidden="true">·</span>
-              <span>{stats.wordCount.toLocaleString("zh-CN")} 字</span>
-            </>
+            <div class="spec__row">
+              <dt>字数</dt>
+              <dd>{stats.wordCount.toLocaleString("zh-CN")}</dd>
+            </div>
           )}
-        </p>
+          {stats.readTime > 0 && (
+            <div class="spec__row">
+              <dt>阅读</dt>
+              <dd>约 {stats.readTime} 分钟</dd>
+            </div>
+          )}
+        </dl>
       </header>
 
       {hasHeroImage && (

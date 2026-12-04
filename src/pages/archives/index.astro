@@ -82,9 +82,11 @@ const archiveYears = years.map((year) => {
   description={`Echo 全部 ${totalPosts} 篇文章的时间归档，跨 ${years.length} 个年份。`}
 >
   <div class="wrap archive-page">
-    <p class="archive-summary">
-      {t("common.total")} <strong>{totalPosts}</strong> 篇文章，跨 {years.length} 年。
-    </p>
+    <div class="archive-summary">
+      <p class="readout">
+        <b>{totalPosts}</b> 篇 · <b>{years.length}</b> 年
+      </p>
+    </div>
 
     {
       archiveYears.map((yearEntry) => (
@@ -131,18 +133,14 @@ const archiveYears = years.map((year) => {
 
   .archive-summary {
     margin: 0 0 2.5rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.82rem;
-    color: var(--text-color-subtle, #8a857c);
   }
 
-  .archive-summary strong {
-    font-weight: 600;
-    color: var(--text-color, #23211d);
+  .archive-summary .ruler {
+    margin-top: 0.75rem;
   }
 
   .archive-year + .archive-year {
-    margin-top: 3rem;
+    margin-top: 3.5rem;
   }
 
   .archive-year__head {
@@ -150,31 +148,36 @@ const archiveYears = years.map((year) => {
     align-items: baseline;
     gap: 0.85rem;
     padding-bottom: 0.85rem;
-    border-bottom: 1px solid var(--line-color, rgb(0 0 0 / 14%));
+    border-bottom: 1px solid var(--border-color);
   }
 
   .archive-year__head h2 {
     margin: 0;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: clamp(1.6rem, 3vw, 2rem);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3.2vw, 2.2rem);
+    font-weight: var(--weight-semibold);
     line-height: 1.2;
+    letter-spacing: -0.01em;
   }
 
   .archive-year__head a {
     border: 0;
     text-decoration: none;
-    color: var(--text-color, #23211d);
+    color: var(--ink);
+    transition: color var(--dur-2) var(--ease-out);
   }
 
   .archive-year__head a:hover {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .archive-year__count {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
   }
 
   .archive-month {
@@ -183,12 +186,12 @@ const archiveYears = years.map((year) => {
 
   .archive-month__title {
     margin: 0 0 0.65rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.16em;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-kicker);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-kicker);
     text-transform: uppercase;
-    color: var(--text-color-subtle, #8a857c);
   }
 
   .archive-month__title a {
@@ -198,14 +201,13 @@ const archiveYears = years.map((year) => {
   }
 
   .archive-month__title a:hover {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .archive-month__count {
     margin-left: 0.45rem;
     font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
+    letter-spacing: var(--tracking-mono);
   }
 
   .archive-list {
@@ -219,37 +221,45 @@ const archiveYears = years.map((year) => {
     grid-template-columns: 3.4rem minmax(0, 1fr) auto;
     gap: 0.9rem;
     align-items: baseline;
-    padding: 0.55rem 0.1rem;
+    padding: 0.6rem 0.1rem;
     border: 0;
-    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 8%));
+    border-bottom: 1px solid var(--grid-line);
     text-decoration: none;
     color: inherit;
+    transition: background var(--dur-2) var(--ease-out);
+  }
+
+  .archive-item:hover {
+    background: color-mix(in oklab, var(--surface-subtle) 60%, transparent);
   }
 
   .archive-item time {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
-    color: var(--text-color-subtle, #8a857c);
+    letter-spacing: var(--tracking-mono);
   }
 
   .archive-item__title {
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
+    font-family: var(--font-display);
     font-size: 0.98rem;
     line-height: 1.55;
-    color: var(--text-color, #23211d);
+    color: var(--ink);
     overflow-wrap: break-word;
-    transition: color 0.18s ease;
+    transition: color var(--dur-2) var(--ease-out);
   }
 
   .archive-item:hover .archive-item__title {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .archive-item__cat {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.7rem;
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
     white-space: nowrap;
   }
 

@@ -1,22 +1,22 @@
 ---
+/**
+ * 404：一台没有信号的心电监护。
+ *
+ * 页面的核心玩笑是「这一页没有心跳」——波形被拉成一条直线。
+ * 点「除颤」会先打出一段电击波形，再把访客送回首页（无 JS 时退化为普通链接）。
+ */
 import Layout from "@/layouts/Layout.astro";
 import { getCollection } from "astro:content";
-import { toCategoryHref } from "@/toolkit/posts/url";
+import { toCategoryHref, toPostHref } from "@/toolkit/posts/url";
 
 const posts = await getCollection("posts");
 const published = posts.filter((post) => !post.data.draft);
-const categoryCount = new Set(published.flatMap((post) => post.data.categories ?? [])).size;
-const tagCount = new Set(published.flatMap((post) => post.data.tags ?? [])).size;
 const recentPosts = published
   .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 5)
   .map((post) => ({
     title: post.data.title,
-    href: `/posts/${post.id}/`,
-    category: post.data.categories?.[0],
-    categoryHref: post.data.categories?.[0]
-      ? toCategoryHref(post.data.categories[0])
-      : undefined,
+    href: toPostHref(post.id),
   }));
 
 const categoryNames = [...new Set(published.flatMap((post) => post.data.categories ?? []))]
@@ -24,21 +24,43 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
   .map((name) => ({ name, href: toCategoryHref(name) }));
 ---
 
-<Layout pageTitle="页面不存在" description="你访问的页面不存在，可能已被移动或删除。">
+<Layout pageTitle="页面不存在" hidePageHeader={true} description="你访问的页面不存在，可能已被移动或删除。">
   <Fragment slot="head">
     <meta name="robots" content="noindex" />
   </Fragment>
 
   <div class="wrap">
     <div class="notfound">
-      <p class="notfound__code" aria-hidden="true">404</p>
-      <h1 class="notfound__title">这一页没有留下记录</h1>
+      <p class="kicker">
+        <span class="kicker__num">404</span>
+        Asystole · 无信号
+      </p>
+
+      <h1 class="notfound__title">这一页没有心跳</h1>
+
+      <div class="flatline" data-flatline>
+        <svg viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="flatline__base" pathLength="1" d="M0 45 H600" />
+          <path
+            class="flatline__shock"
+            pathLength="1"
+            d="M0 45 H300 l5 -34 7 68 8 -46 6 22 4 -10 H600"
+          />
+        </svg>
+        <p class="flatline__readout">
+          <span class="readout">HR <b>0</b> bpm</span>
+          <span class="readout">SpO₂ <b>—</b></span>
+        </p>
+      </div>
+
       <p class="notfound__desc">
         你访问的地址可能已经被移动、重命名，或者从来没有存在过。可以从下面的入口重新出发。
       </p>
+
       <div class="notfound__actions">
-        <a class="btn btn-solid" href="/">回到首页</a>
+        <a class="btn btn-solid" href="/" data-shock>除颤 · 回到首页</a>
         <a class="btn" href="/archives/">浏览归档</a>
+        <a class="btn" href="/random/">随机一篇</a>
       </div>
 
       {
@@ -74,38 +96,117 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
   </div>
 </Layout>
 
+<script>
+  const shockButton = document.querySelector<HTMLElement>("[data-shock]");
+  const flatline = document.querySelector<HTMLElement>("[data-flatline]");
+
+  shockButton?.addEventListener("click", (event) => {
+    if (!flatline) return;
+    // 允许无 JS 时作为普通链接工作；有 JS 时先播放电击波形再跳转
+    event.preventDefault();
+    flatline.classList.add("is-shocked");
+    window.setTimeout(() => {
+      window.location.href = "/";
+    }, 620);
+  });
+</script>
+
 <style>
   .notfound {
-    max-width: 40rem;
-    padding: 1rem 0 3rem;
-  }
-
-  .notfound__code {
-    margin: 0 0 0.6rem;
-    font-family: var(--font-serif, serif);
-    font-size: clamp(3.2rem, 9vw, 5.4rem);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--border-color, rgb(0 0 0 / 16%));
-    font-variant-numeric: tabular-nums;
+    max-width: 44rem;
+    padding: clamp(2rem, 6vw, 4rem) 0 3rem;
   }
 
   .notfound__title {
-    margin: 0 0 0.7rem;
-    font-family: var(--font-serif, serif);
-    font-size: clamp(1.5rem, 3.4vw, 2rem);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--text-color, #23211d);
+    margin: 1.1rem 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 4.4vw, 3rem);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  /* ---------- 直线 ---------- */
+  .flatline {
+    margin: clamp(1.5rem, 4vw, 2.5rem) 0;
+    padding: 0.75rem 0 0.5rem;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .flatline svg {
+    display: block;
+    width: 100%;
+    height: 5.5rem;
+    overflow: visible;
+  }
+
+  .flatline path {
+    fill: none;
+    stroke-width: 1.5px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .flatline__base {
+    stroke: var(--signal);
+  }
+
+  .flatline__shock {
+    stroke: var(--signal);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+
+  .flatline.is-shocked .flatline__base {
+    animation: flatline-base 620ms var(--ease-out) both;
+  }
+
+  .flatline.is-shocked .flatline__shock {
+    opacity: 1;
+    animation: flatline-shock 620ms var(--ease-out) both;
+  }
+
+  @keyframes flatline-shock {
+    0% {
+      stroke-dashoffset: 1;
+    }
+    55% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes flatline-base {
+    0%,
+    100% {
+      transform: none;
+    }
+    30% {
+      transform: translateY(-2px);
+    }
+    60% {
+      transform: translateY(2px);
+    }
+  }
+
+  .flatline__readout {
+    display: flex;
+    gap: 1.5rem;
+    margin: 0.5rem 0 0;
   }
 
   .notfound__desc {
-    margin: 0 0 1.4rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.94rem;
-    line-height: 1.8;
-    color: var(--text-color-subtle, #8a857c);
+    margin: 0 0 1.5rem;
+    font-size: 0.95rem;
+    line-height: 1.85;
+    color: var(--text-color-muted);
   }
 
   .notfound__actions {
@@ -115,19 +216,19 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
   }
 
   .notfound__section {
-    margin-top: 2.2rem;
+    margin-top: 2.5rem;
   }
 
   .notfound__section-title {
     margin: 0 0 0.75rem;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 8%));
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-color-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-kicker);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-kicker);
     text-transform: uppercase;
-    color: var(--text-color-subtle, #8a857c);
   }
 
   .notfound__list {
@@ -137,7 +238,7 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
   }
 
   .notfound__list li {
-    border-bottom: 1px solid var(--hairline, rgb(0 0 0 / 6%));
+    border-bottom: 1px solid var(--grid-line);
   }
 
   .notfound__list li:last-child {
@@ -146,16 +247,17 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
 
   .notfound__list a {
     display: block;
-    padding: 0.55rem 0;
-    font-family: var(--font-serif, serif);
+    padding: 0.6rem 0;
+    font-family: var(--font-display);
     font-size: 0.98rem;
     line-height: 1.5;
-    color: var(--text-color, #23211d);
+    color: var(--ink);
     text-decoration: none;
+    transition: color var(--dur-2) var(--ease-out);
   }
 
   .notfound__list a:hover {
-    color: var(--primary-color, #7c3b52);
+    color: var(--signal);
   }
 
   .notfound__chips {

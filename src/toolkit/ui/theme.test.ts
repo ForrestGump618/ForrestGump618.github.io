@@ -141,6 +141,7 @@ describe("theme helpers", () => {
     const { doc, attrs } = createDocumentMock();
 
     let transitionCalled = false;
+    const animations: unknown[] = [];
     Object.assign(doc, {
       startViewTransition: (
         callbackOrOptions?: Parameters<NonNullable<Document["startViewTransition"]>>[0],
@@ -151,18 +152,29 @@ describe("theme helpers", () => {
         }
 
         return {
+          ready: Promise.resolve(),
           finished: Promise.resolve(),
         };
       },
     });
+    Object.assign(doc.documentElement, {
+      animate: (...args: unknown[]) => {
+        animations.push(args);
+        return null;
+      },
+    });
 
-    const next = toggleThemeWithTransition(doc, win, "light");
+    const next = toggleThemeWithTransition(doc, win, "light", { x: 12, y: 24 });
+    await Promise.resolve();
     await Promise.resolve();
 
     expect(next).toBe("dark");
     expect(transitionCalled).toBe(true);
     expect(attrs.get("data-theme")).toBe("dark");
     expect(storage.data.get("shokax-color-scheme")).toBe("dark");
+    // 圆形揭示：以触发点为圆心
+    expect(animations.length).toBe(1);
+    expect(JSON.stringify(animations[0])).toContain("circle(0px at 12px 24px)");
   });
 
   it("supports non-transition toggle for backward compatibility", () => {

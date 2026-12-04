@@ -51,6 +51,7 @@ export function toggleThemeWithTransition(
   doc: Document,
   win: Window,
   current: ThemeMode,
+  origin?: { x: number; y: number },
 ): ThemeMode {
   const next: ThemeMode = current === "dark" ? "light" : "dark";
   persistTheme(win, next);
@@ -61,13 +62,41 @@ export function toggleThemeWithTransition(
     return next;
   }
 
+  const root = doc.documentElement;
+  root.dataset.vt = "theme";
+
   const transition = doc.startViewTransition(() => {
     applyTheme(doc, next);
   });
 
-  transition.finished
-    .then(() => {})
+  // 圆形揭示：以触发点为圆心，从 0 扩到覆盖全屏
+  const x = origin?.x ?? win.innerWidth - 56;
+  const y = origin?.y ?? 40;
+  const endRadius = Math.hypot(Math.max(x, win.innerWidth - x), Math.max(y, win.innerHeight - y));
+
+  transition.ready
+    .then(() => {
+      root.animate(
+        {
+          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
+        },
+        {
+          duration: 520,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+    })
     .catch((err) => {
+      console.warn("[ShokaX] Theme transition animation failed", err);
+    });
+
+  transition.finished
+    .then(() => {
+      delete root.dataset.vt;
+    })
+    .catch((err) => {
+      delete root.dataset.vt;
       console.warn("[ShokaX] Theme transition failed", err);
       persistTheme(win, next);
     });

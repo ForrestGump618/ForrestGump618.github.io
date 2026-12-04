@@ -68,17 +68,25 @@
   margin: 0 0 clamp(1.75rem, 4vw, 2.75rem);
 }
 
+.post-head__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 .post-head__eyebrow {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 0 0 1rem;
-  font-family: var(--font-sans, system-ui, sans-serif);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  margin: 0;
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: var(--text-kicker);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-kicker);
   text-transform: uppercase;
-  color: var(--primary-color, #7c3b52);
 }
 
 .post-head__eyebrow a {
@@ -88,37 +96,45 @@
 }
 
 .post-head__eyebrow a:hover {
-  color: var(--link-hover-color, #5f2d40);
+  color: var(--link-hover-color);
+}
+
+.post-head__serial {
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--text-color-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
 }
 
 .post-head__title {
   margin: 0;
-  font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-  font-size: clamp(1.8rem, 4vw, 2.9rem);
-  font-weight: 600;
-  line-height: 1.28;
-  letter-spacing: -0.012em;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4.2vw, 3rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1.26;
+  letter-spacing: -0.015em;
   text-wrap: balance;
   overflow-wrap: break-word;
   word-break: break-word;
-  color: var(--text-color, #23211d);
+  color: var(--ink);
 }
 
-.post-head__meta {
+.post-head__standfirst {
   margin: 1.1rem 0 0;
-  font-family: var(--font-sans, system-ui, sans-serif);
-  font-size: 0.78rem;
+  max-width: 40rem;
+  color: var(--text-color-muted);
+  font-size: var(--text-lead);
   line-height: 1.8;
-  color: var(--text-color-subtle, #8a857c);
-  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
 }
 
-.post-head__meta time {
-  color: var(--text-color-muted, #6b675f);
-}
-
-.post-head__dot {
-  margin: 0 0.5rem;
+.post-head__spec {
+  margin-top: 1.5rem;
+  max-width: 28rem;
 }
 
 /* ---------- 封面 ---------- */
@@ -171,13 +187,34 @@
 
 .body.md :is(h1, h2, h3, h4, h5, h6) {
   position: relative;
-  font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: var(--weight-semibold);
   line-height: 1.4;
   letter-spacing: -0.006em;
   text-wrap: balance;
-  color: var(--text-color, #23211d);
+  color: var(--ink);
   scroll-margin-top: calc(var(--nav-height, 4rem) + 1.5rem);
+}
+
+/* 章节序号：期刊式的「01 / 02」编号，替代装饰性图标 */
+.body.md {
+  counter-reset: md-h2;
+}
+
+.body.md h2 {
+  counter-increment: md-h2;
+}
+
+.body.md h2::before {
+  content: counter(md-h2, decimal-leading-zero);
+  display: inline-block;
+  margin-right: 0.7em;
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: 0.62em;
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-mono);
+  vertical-align: 0.18em;
 }
 
 .body.md :is(h1, h2, h3, h4, h5, h6)::after {
