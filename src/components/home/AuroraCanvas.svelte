@@ -70,12 +70,36 @@
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
-      ctx.globalCompositeOperation = "lighter";
+      const isDark = document.documentElement.dataset.theme === "dark";
+      ctx.globalCompositeOperation = isDark ? "lighter" : "source-over";
+
+      // 邻近粒子极细连线，让浅色与深色模式都具秩序感与精致度
+      for (let i = 0; i < particles.length; i += 1) {
+        const a = particles[i];
+        for (let j = i + 1; j < particles.length; j += 1) {
+          const b = particles[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist < 78) {
+            const lineAlpha = (1 - dist / 78) * (isDark ? 0.18 : 0.14);
+            ctx.strokeStyle = isDark
+              ? `rgba(122, 174, 255, ${lineAlpha})`
+              : `rgba(37, 87, 184, ${lineAlpha})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+
       for (const particle of particles) {
-        const twinkle = reduced ? 1 : 0.75 + 0.25 * Math.sin(tick / 40 + particle.phase);
-        ctx.fillStyle = `oklch(0.62 0.13 ${particle.hue} / ${particle.alpha * twinkle})`;
+        const twinkle = reduced ? 1 : 0.78 + 0.22 * Math.sin(tick / 40 + particle.phase);
+        const lightness = isDark ? 0.72 : 0.52;
+        const alphaScale = isDark ? 1.1 : 1.25;
+        ctx.fillStyle = `oklch(${lightness} 0.15 ${particle.hue} / ${Math.min(0.85, particle.alpha * alphaScale * twinkle)})`;
         ctx.beginPath();
-        ctx.arc(particle.x, particle.y, particle.r, 0, Math.PI * 2);
+        ctx.arc(particle.x, particle.y, particle.r + 0.4, 0, Math.PI * 2);
         ctx.fill();
       }
 

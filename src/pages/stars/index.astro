@@ -2,103 +2,123 @@
 import Layout from "@/layouts/Layout.astro";
 import { starCategories } from "@/data/stars";
 
-const description = "收集了一些有用的网站和工具，按类别整理如下。";
+const description = "高频使用的生物信息学数据库、学术检索引擎、AI 科研助手与开发效率工具。";
 const totalCount = starCategories.reduce((sum, category) => sum + category.items.length, 0);
+
+const getHost = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
 ---
 
-<Layout pageTitle="我的收藏" description={description}>
+<Layout pageTitle="科研工具箱" eyebrow="Toolbox" description={description}>
   <div class="wrap">
-    <div class="stars-toolbar" data-stars-toolbar hidden>
-      <label class="stars-search">
-        <span class="i-ri-search-line stars-search__icon" aria-hidden="true"></span>
-        <input
-          type="search"
-          class="stars-search__input"
-          placeholder="搜索名称、简介或分类…"
-          aria-label="搜索收藏"
-          autocomplete="off"
-          data-stars-input
-        />
-        <button type="button" class="stars-search__clear" aria-label="清除搜索" data-stars-clear hidden>
-          <span class="i-ri-close-line" aria-hidden="true"></span>
+    <div class="stars-controls" data-stars-toolbar>
+      <div class="stars-toolbar">
+        <label class="stars-search">
+          <span class="i-ri-search-line stars-search__icon" aria-hidden="true"></span>
+          <input
+            type="search"
+            class="stars-search__input"
+            placeholder="搜索工具名称、用途或域名…"
+            aria-label="搜索工具箱"
+            autocomplete="off"
+            data-stars-input
+          />
+          <button type="button" class="stars-search__clear" aria-label="清除搜索" data-stars-clear hidden>
+            <span class="i-ri-close-line" aria-hidden="true"></span>
+          </button>
+        </label>
+        <p class="stars-count" role="status" aria-live="polite" data-stars-count>
+          共 {totalCount} 项精选
+        </p>
+      </div>
+
+      <div class="stars-pills" role="group" aria-label="按分类筛选">
+        <button type="button" class="stars-pill is-active" data-stars-cat="all">
+          全部 <span>{totalCount}</span>
         </button>
-      </label>
-      <p class="stars-count" role="status" aria-live="polite" data-stars-count>
-        共 {totalCount} 个收藏
-      </p>
+        {starCategories.map((category) => (
+          <button type="button" class="stars-pill" data-stars-cat={category.key}>
+            {category.label} <span>{category.items.length}</span>
+          </button>
+        ))}
+      </div>
     </div>
 
-    {
-      starCategories.map((category) => (
-        <section class="stars-section" data-stars-section>
-          <h2 class="stars-section__title" id={category.key}>
-            {category.label}
-          </h2>
-          <ul class="stars-grid">
-            {category.items.map((item) => (
+    {starCategories.map((category) => (
+      <section class="stars-section" data-stars-section data-cat-key={category.key}>
+        <h2 class="stars-section__title" id={category.key}>
+          {category.label}
+          <span class="stars-section__count">{category.items.length}</span>
+        </h2>
+        <ul class="stars-grid">
+          {category.items.map((item) => {
+            const host = getHost(item.site);
+            return (
               <li
                 data-stars-item
-                data-text={`${item.nickname} ${item.content} ${category.label}`.toLowerCase()}
+                data-cat={category.key}
+                data-text={`${item.nickname} ${item.content} ${category.label} ${host}`.toLowerCase()}
               >
                 <a
                   href={item.site}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="star-card"
+                  class="star-card glass glass--interactive"
                 >
-                  <span class="star-card__name">{item.nickname}</span>
+                  <span class="star-card__head">
+                    <span class="star-card__name">{item.nickname}</span>
+                    <span class="star-card__arrow i-ri-arrow-right-up-line" aria-hidden="true"></span>
+                  </span>
                   <span class="star-card__desc">{item.content}</span>
+                  {host && <span class="star-card__host">{host}</span>}
                 </a>
               </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
+            );
+          })}
+        </ul>
+      </section>
+    ))}
 
     <div class="stars-empty" data-stars-empty hidden>
-      <p>没有找到匹配的收藏。</p>
-      <button type="button" class="stars-empty__reset" data-stars-reset>清除搜索</button>
+      <p>没有找到匹配的工具或资源。</p>
+      <button type="button" class="stars-empty__reset" data-stars-reset>清除筛选</button>
     </div>
   </div>
 </Layout>
 
 <script>
+  import { flipGridReflow } from "@/toolkit/ui/flipLayout";
+
   const initStarsFilter = () => {
-    const toolbar = document.querySelector<HTMLElement>("[data-stars-toolbar]");
     const input = document.querySelector<HTMLInputElement>("[data-stars-input]");
     const clearButton = document.querySelector<HTMLButtonElement>("[data-stars-clear]");
     const count = document.querySelector<HTMLElement>("[data-stars-count]");
     const empty = document.querySelector<HTMLElement>("[data-stars-empty]");
     const resetButton = document.querySelector<HTMLButtonElement>("[data-stars-reset]");
+    const pills = [...document.querySelectorAll<HTMLButtonElement>("[data-stars-cat]")];
     const items = [...document.querySelectorAll<HTMLElement>("[data-stars-item]")];
     const sections = [...document.querySelectorAll<HTMLElement>("[data-stars-section]")];
 
-    if (!toolbar || !input || !count || !empty || items.length === 0) {
-      return;
-    }
+    if (!input || !count || !empty || items.length === 0) return;
 
-    // 渐进增强：脚本可用时才展示搜索栏
-    toolbar.hidden = false;
     const total = items.length;
+    let activeCat = "all";
 
-    const apply = () => {
+    const mutate = () => {
       const query = input.value.trim().toLowerCase();
       let matched = 0;
 
       for (const item of items) {
-        const hit = !query || (item.dataset.text ?? "").includes(query);
-        const wasHidden = item.hidden;
+        const catOk = activeCat === "all" || item.dataset.cat === activeCat;
+        const queryOk = !query || (item.dataset.text ?? "").includes(query);
+        const hit = catOk && queryOk;
         item.hidden = !hit;
-        if (hit) {
-          matched += 1;
-          // 重新出现的卡片淡入，让筛选结果的变化可感知
-          if (wasHidden) {
-            item.classList.remove("stars-item-in");
-            void item.offsetWidth;
-            item.classList.add("stars-item-in");
-          }
-        }
+        if (hit) matched += 1;
       }
 
       for (const section of sections) {
@@ -106,23 +126,47 @@ const totalCount = starCategories.reduce((sum, category) => sum + category.items
         section.hidden = !visible;
       }
 
-      count.textContent = query ? `匹配 ${matched} / ${total} 个收藏` : `共 ${total} 个收藏`;
+      count.textContent =
+        query || activeCat !== "all" ? `匹配 ${matched} / ${total} 项` : `共 ${total} 项精选`;
       empty.hidden = matched > 0;
-      if (clearButton) {
-        clearButton.hidden = !query;
+      if (clearButton) clearButton.hidden = !query;
+    };
+
+    const apply = (animate = false) => {
+      if (animate) {
+        flipGridReflow(items, mutate, { duration: 320 });
+      } else {
+        mutate();
       }
+    };
+
+    const setCat = (cat: string) => {
+      activeCat = cat;
+      for (const pill of pills) {
+        const active = pill.dataset.starsCat === cat;
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-pressed", String(active));
+      }
+      apply(true);
     };
 
     const reset = () => {
       input.value = "";
-      apply();
+      setCat("all");
       input.focus();
     };
 
-    input.addEventListener("input", apply);
-    clearButton?.addEventListener("click", reset);
+    input.addEventListener("input", () => apply(true));
+    clearButton?.addEventListener("click", () => {
+      input.value = "";
+      apply(true);
+      input.focus();
+    });
     resetButton?.addEventListener("click", reset);
-    apply();
+    for (const pill of pills) {
+      pill.addEventListener("click", () => setCat(pill.dataset.starsCat ?? "all"));
+    }
+    apply(false);
   };
 
   if (document.readyState === "loading") {
@@ -133,12 +177,18 @@ const totalCount = starCategories.reduce((sum, category) => sum + category.items
 </script>
 
 <style>
+  .stars-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-bottom: 2.25rem;
+  }
+
   .stars-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1.25rem;
-    margin-bottom: 2rem;
   }
 
   .stars-search {
@@ -147,20 +197,21 @@ const totalCount = starCategories.reduce((sum, category) => sum + category.items
     align-items: center;
     gap: 0.5rem;
     max-width: 26rem;
-    padding: 0 0.8rem;
-    border: var(--hairline);
+    padding: 0 0.85rem;
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-full, 999px);
-    background: var(--surface-raised, #fff);
-    transition: border-color 0.2s var(--ease-out, ease);
+    background: var(--surface-raised);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
   }
 
   .stars-search:focus-within {
-    border-color: var(--primary-color, #7c3b52);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary-color) 18%, transparent);
   }
 
   .stars-search__icon {
     flex: none;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
     font-size: 0.9rem;
   }
 
@@ -171,13 +222,13 @@ const totalCount = starCategories.reduce((sum, category) => sum + category.items
     border: 0;
     background: transparent;
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.86rem;
-    color: var(--text-color, #23211d);
+    font-size: 0.88rem;
+    color: var(--text-color);
     outline: none;
   }
 
   .stars-search__input::placeholder {
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-subtle);
   }
 
   .stars-search__input::-webkit-search-cancel-button {
@@ -194,63 +245,93 @@ const totalCount = starCategories.reduce((sum, category) => sum + category.items
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
     cursor: pointer;
-    transition:
-      color 0.2s var(--ease-out, ease),
-      background-color 0.2s var(--ease-out, ease);
   }
 
   .stars-search__clear:hover {
-    color: var(--primary-color, #7c3b52);
+    color: var(--primary-color);
     background: var(--surface-tinted);
   }
 
   .stars-count {
     margin: 0;
-    font-family: var(--font-sans, system-ui, sans-serif);
+    font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 0.76rem;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  .stars-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .stars-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.36rem 0.82rem;
+    border: var(--hairline);
+    border-radius: var(--radius-full);
+    background: var(--surface-raised);
+    color: var(--text-color-muted);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .stars-pill span {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: inherit;
+  }
+
+  .stars-pill:hover {
+    border-color: color-mix(in oklab, var(--primary-color) 40%, transparent);
+    color: var(--primary-color);
+  }
+
+  .stars-pill.is-active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #ffffff;
+  }
+
+  :global(:root[data-theme="dark"]) .stars-pill.is-active {
+    color: var(--grey-0);
   }
 
   .stars-section {
     margin-bottom: 2.5rem;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .stars-item-in {
-      animation: stars-item-in var(--dur-3, 0.3s) var(--ease-out, ease) both;
-    }
-
-    @keyframes stars-item-in {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
-      }
-
-      to {
-        opacity: 1;
-        transform: none;
-      }
-    }
-  }
-
   .stars-section__title {
-    margin: 0 0 0.9rem;
-    padding-bottom: 0.6rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    padding-bottom: 0.55rem;
     border-bottom: var(--hairline);
     font-family: var(--font-serif, serif);
-    font-size: 1.02rem;
+    font-size: 1.08rem;
     font-weight: 600;
-    letter-spacing: 0.01em;
-    color: var(--text-color, #23211d);
+    color: var(--text-color);
+  }
+
+  .stars-section__count {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--text-color-muted);
   }
 
   .stars-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-    gap: 0.55rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(15.5rem, 100%), 1fr));
+    gap: 0.75rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -259,50 +340,74 @@ const totalCount = starCategories.reduce((sum, category) => sum + category.items
   .star-card {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 0.32rem;
     height: 100%;
-    padding: 0.7rem 0.85rem;
-    border: var(--hairline);
-    border-radius: var(--radius-sm, 4px);
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-md, 10px);
     color: inherit;
     text-decoration: none;
-    transition:
-      border-color 0.2s var(--ease-out, ease),
-      background-color 0.2s var(--ease-out, ease);
+    transition: border-color 0.2s ease, transform 0.2s ease;
   }
 
   .star-card:hover {
-    border-color: var(--border-color, rgb(0 0 0 / 16%));
-    background: var(--surface-subtle, #f4f2ee);
+    border-color: color-mix(in oklab, var(--primary-color) 40%, var(--glass-edge));
+    transform: translateY(-2px);
+  }
+
+  .star-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
   .star-card__name {
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.88rem;
+    font-size: 0.92rem;
     font-weight: 600;
-    color: var(--text-color, #23211d);
+    color: var(--text-color);
+    transition: color 0.16s ease;
   }
 
-  .star-card:hover .star-card__name {
-    color: var(--primary-color, #7c3b52);
+  .star-card__arrow {
+    flex: none;
+    font-size: 0.88rem;
+    color: var(--text-color-subtle);
+    transition: transform 0.16s ease, color 0.16s ease;
+  }
+
+  .star-card:hover .star-card__name,
+  .star-card:hover .star-card__arrow {
+    color: var(--primary-color);
+  }
+
+  .star-card:hover .star-card__arrow {
+    transform: translate(2px, -2px);
   }
 
   .star-card__desc {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     line-height: 1.6;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
+  }
+
+  .star-card__host {
+    margin-top: auto;
+    padding-top: 0.35rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    color: var(--text-color-subtle);
   }
 
   .stars-empty {
     padding: 3rem 0;
     text-align: center;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
   }
 
   .stars-empty p {
@@ -312,19 +417,14 @@ const totalCount = starCategories.reduce((sum, category) => sum + category.items
   .stars-empty__reset {
     padding: 0.45rem 1.1rem;
     border: var(--hairline);
-    border-radius: var(--radius-full, 999px);
-    background: var(--surface-raised, #fff);
-    font-family: inherit;
-    font-size: 0.82rem;
-    color: var(--text-color, #23211d);
+    border-radius: var(--radius-full);
+    background: var(--surface-raised);
+    color: var(--text-color);
     cursor: pointer;
-    transition:
-      border-color 0.2s var(--ease-out, ease),
-      color 0.2s var(--ease-out, ease);
   }
 
   .stars-empty__reset:hover {
-    border-color: var(--primary-color, #7c3b52);
-    color: var(--primary-color, #7c3b52);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
   }
 </style>

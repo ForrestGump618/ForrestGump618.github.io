@@ -36,4 +36,12 @@ describe("stripInlineTextColors", () => {
       ),
     ).toBe('<i>a</i><b style="font-weight:700">b</b>');
   });
+
+  it("保留代码块内 Shiki 语法高亮的 color 声明", () => {
+    const html =
+      '<p style="color:#111">正文</p><code-block><pre style="background-color:#fff;color:#24292e"><code><span style="color:#D73A49;--shiki-dark:#F97583">import</span></code></pre></code-block>';
+    expect(stripInlineTextColors(html)).toBe(
+      '<p>正文</p><code-block><pre style="background-color:#fff;color:#24292e"><code><span style="color:#D73A49;--shiki-dark:#F97583">import</span></code></pre></code-block>',
+    );
+  });
 });

@@ -1,13 +1,12 @@
 /**
  * 表格后处理：
- * - 非 figure/figcaption 内的 <table> 用 <div class="table-container"> 包裹
- *   （CSS 依赖 .table-container table 选择器，同时提供水平滚动）
+ * - 非 figure/figcaption 内的 <table> 用 <div class="table-container" tabindex="0"> 包裹
+ *   （支持键盘左右滚动，满足 WCAG scrollable-region-focusable）
  */
 const TABLE_TAG_RE = /(<table(?:\s[^>]*)?>)([\s\S]*?)(<\/table>)/gi;
 
 export function wrapRenderedTables(html: string): string {
-  return html.replace(TABLE_TAG_RE, (match, open, body, close) => {
-    // 已经在 table-container 中或者位于无表格容器的位置则跳过
-    return `<div class="table-container">${open}${body}${close}</div>`;
+  return html.replace(TABLE_TAG_RE, (_match, open, body, close) => {
+    return `<div class="table-container" tabindex="0" aria-label="可横向滚动的数据表格">${open}${body}${close}</div>`;
   });
 }

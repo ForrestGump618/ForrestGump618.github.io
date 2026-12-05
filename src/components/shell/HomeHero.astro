@@ -3,54 +3,123 @@ import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import QuoteLine from "@/components/home/QuoteLine.astro";
 
+interface ActivityBar {
+  label: string;
+  count: number;
+  ratio: number;
+}
+
 interface Props {
   author: string;
   description: string;
   avatar?: ImageMetadata;
-  stats: { posts: number; categories: number; tags: number; since: number };
+  stats: { posts: number; categories: number; tags: number; since: number; totalWords?: number };
   social?: { label: string; href: string; icon?: string }[];
+  activity?: ActivityBar[];
+  focusAreas?: string[];
 }
 
-const { author, description, avatar, stats, social = [] } = Astro.props;
+const {
+  author,
+  description,
+  avatar,
+  stats,
+  social = [],
+  activity = [],
+  focusAreas = ["生物信息学", "单细胞多组学", "深度学习", "临床医学", "开源工具"],
+} = Astro.props;
 ---
 
 <section class="profile" aria-labelledby="profile-title">
-  <div class="profile__identity">
-    {avatar && (
-      <Image
-        class="profile__avatar"
-        src={avatar}
-        alt={author}
-        width={96}
-        height={96}
-        widths={[80, 160, 240]}
-        sizes="(max-width: 480px) 3.5rem, 5rem"
-        loading="eager"
-        decoding="async"
-      />
-    )}
-    <div>
-      <p class="profile__since">{stats.since} 年开始写博客</p>
-      <h1 id="profile-title">{author}</h1>
+  <div class="profile__grid">
+    <div class="profile__main">
+      <div class="profile__identity">
+        {avatar && (
+          <Image
+            class="profile__avatar"
+            src={avatar}
+            alt={author}
+            width={96}
+            height={96}
+            widths={[80, 160, 240]}
+            sizes="(max-width: 480px) 3.5rem, 5rem"
+            loading="eager"
+            decoding="async"
+          />
+        )}
+        <div>
+          <p class="profile__since">
+            <span class="profile__pulse" aria-hidden="true"></span>
+            {stats.since} 年开始写博客
+          </p>
+          <h1 id="profile-title">{author}</h1>
+        </div>
+      </div>
+
+      {description && <p class="profile__bio">{description}</p>}
+      <QuoteLine />
+
+      <div class="profile__links">
+        <a class="action-link action-link--primary glass glass--primary glass--interactive" href="/about/" data-magnetic>
+          关于我 <span class="action-link__arrow i-ri-arrow-right-line" aria-hidden="true"></span>
+        </a>
+        {social.map(({ label, href, icon }) => (
+          <a class="action-link glass glass--interactive" href={href} rel="me" data-magnetic>
+            {icon && <span class={icon} aria-hidden="true"></span>}
+            {label}
+          </a>
+        ))}
+      </div>
     </div>
+
+    <aside class="profile__side" aria-label="站点头像与写作概览">
+      <div class="profile__side-card">
+        <div class="profile__side-head">
+          <span class="profile__side-label">关注方向</span>
+          <a class="profile__side-link" href="/statistics/">统计 →</a>
+        </div>
+        <div class="profile__focus">
+          {focusAreas.map((area) => (
+            <span class="profile__focus-chip">{area}</span>
+          ))}
+        </div>
+
+        {activity.length > 0 && (
+          <div class="profile__rhythm" data-rhythm-widget>
+            <div class="profile__side-head">
+              <span class="profile__side-label">近期写作节律</span>
+              <span
+                class="profile__rhythm-meta"
+                data-rhythm-meta
+                data-default-text={stats.totalWords ? `${(stats.totalWords / 10000).toFixed(1)} 万字` : `${stats.posts} 篇`}
+              >
+                {stats.totalWords ? `${(stats.totalWords / 10000).toFixed(1)} 万字` : `${stats.posts} 篇`}
+              </span>
+            </div>
+            <div class="rhythm-bars" aria-label="近 14 个活跃月份发文柱状图">
+              {activity.map((bar) => (
+                <span
+                  class:list={["rhythm-bar", { "is-active": bar.count > 0 }]}
+                  style={`--bar-h:${Math.max(16, Math.round(bar.ratio * 100))}%`}
+                  data-rhythm-bar
+                  data-bar-info={`${bar.label} · ${bar.count} 篇`}
+                  title={`${bar.label}：${bar.count} 篇`}
+                ></span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
   </div>
-  <p class="profile__bio">{description}</p>
-  <QuoteLine />
-  <div class="profile__links">
-    <a class="action-link action-link--primary" href="/about/">
-      关于我 <span class="action-link__arrow i-ri-arrow-right-line" aria-hidden="true"></span>
-    </a>
-    {social.map(({ label, href, icon }) => (
-      <a class="action-link" href={href} rel="me">
-        {icon && <span class={icon} aria-hidden="true"></span>}
-        {label}
-      </a>
-    ))}
-  </div>
+
   <div class="profile__index" aria-label="笔记索引">
     <a href="/archives/"><strong>{stats.posts}</strong> 篇笔记</a>
     <a href="/categories/"><strong>{stats.categories}</strong> 个分类</a>
     <a href="/tags/"><strong>{stats.tags}</strong> 个标签</a>
+    <a href="/random/" class="profile__index-random">
+      <span class="i-ri-shuffle-line" aria-hidden="true"></span> 随机读一篇
+    </a>
   </div>
 </section>
 
@@ -62,76 +131,87 @@ const { author, description, avatar, stats, social = [] } = Astro.props;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: var(--space-sm);
-    padding: clamp(1.125rem, 2.8vw, 2rem);
-    border: var(--hairline);
-    border-radius: var(--radius-lg);
+    gap: var(--space-md);
+    padding: clamp(1.5rem, 3.4vw, 2.5rem);
+    border: 1px solid color-mix(in oklab, var(--border-color) 86%, transparent);
+    border-radius: clamp(1rem, 2vw, 1.35rem);
     background: var(--surface-tinted);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, #ffffff 65%, transparent),
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 14px 38px -26px rgba(15, 23, 42, 0.16);
   }
 
-  /* 极光辉光：三团品牌色缓慢漂移，营造 DeepMind 式的冷调氛围。
-     用 background-position 而非 transform 漂移，避免产生可滚动溢出。 */
+  :global(html[data-theme="dark"]) .profile {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 18px 46px -28px rgba(0, 0, 0, 0.65);
+  }
+
   .profile::before {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: -1;
+    z-index: -2;
     background:
-      radial-gradient(38% 46% at 18% 22%, var(--aurora-blue), transparent 70%),
-      radial-gradient(34% 42% at 82% 18%, var(--aurora-violet), transparent 70%),
-      radial-gradient(42% 50% at 62% 88%, var(--aurora-teal), transparent 72%);
-    background-size:
-      160% 160%,
-      150% 150%,
-      170% 170%;
+      radial-gradient(46% 62% at 12% 16%, var(--aurora-blue), transparent 72%),
+      radial-gradient(40% 54% at 86% 18%, var(--aurora-violet), transparent 72%),
+      radial-gradient(48% 58% at 64% 92%, var(--aurora-teal), transparent 74%);
+    background-size: 160% 160%, 150% 150%, 170% 170%;
     background-repeat: no-repeat;
     animation: aurora-drift 28s ease-in-out infinite alternate;
     pointer-events: none;
   }
 
-  @keyframes aurora-drift {
-    from {
-      background-position:
-        0% 0%,
-        100% 0%,
-        50% 100%;
-    }
-
-    to {
-      background-position:
-        100% 100%,
-        0% 100%,
-        20% 0%;
-    }
+  /* 极克制的建筑微点阵纹理（径向淡出），增加 Linear / Vercel 级材质层次 */
+  .profile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--text-color) 11%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 20px 20px;
+    mask-image: radial-gradient(ellipse 80% 75% at 75% 30%, #000 10%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 75% at 75% 30%, #000 10%, transparent 78%);
+    pointer-events: none;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .profile::before {
-      animation: none;
-    }
+  @keyframes aurora-drift {
+    from { background-position: 0% 0%, 100% 0%, 50% 100%; }
+    to { background-position: 100% 100%, 0% 100%, 20% 0%; }
+  }
 
-    .profile__avatar {
-      transition: none;
-    }
+  .profile__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2.25rem);
+    align-items: center;
+  }
 
-    .profile__avatar:hover {
-      transform: none;
-    }
+  .profile__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
   }
 
   .profile__identity {
     display: flex;
     align-items: center;
-    gap: clamp(0.75rem, 2vw, 1.15rem);
+    gap: clamp(0.85rem, 2vw, 1.2rem);
   }
 
   .profile__avatar {
-    width: clamp(3.5rem, 7vw, 5rem);
+    width: clamp(3.6rem, 6.8vw, 4.85rem);
     height: auto;
     aspect-ratio: 1;
     flex: none;
     object-fit: cover;
-    border: var(--hairline);
+    border: 2px solid var(--surface-raised);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
     border-radius: 50%;
     background: var(--surface-raised);
     transition: transform var(--dur-spring, 0.3s) var(--ease-spring, ease-out);
@@ -146,54 +226,226 @@ const { author, description, avatar, stats, social = [] } = Astro.props;
     text-wrap: initial;
   }
 
-  .profile__since,
-  .profile__index {
+  .profile__since {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: var(--space-3xs);
     color: var(--text-color-muted);
     font-size: var(--text-xs);
     line-height: var(--leading-snug);
   }
 
-  .profile__since {
-    margin-bottom: var(--space-3xs);
+  .profile__pulse {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
   }
 
   .profile__bio {
-    max-width: 31em;
+    max-width: 34em;
     line-height: var(--leading-normal);
     font-size: var(--text-sm);
-  }
-
-  .profile__links,
-  .profile__index {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2xs) var(--space-sm);
+    color: var(--text-color);
   }
 
   .profile__links {
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2xs);
   }
 
-  .profile__index {
-    margin-top: auto;
-    padding-top: var(--space-xs);
+  /* 右侧精致伴随卡：平衡桌面端视觉重心 */
+  .profile__side {
+    min-width: 0;
+  }
+
+  .profile__side-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-edge);
+    background: color-mix(in oklab, var(--surface-raised) 76%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .profile__side-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .profile__side-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-color-muted);
+  }
+
+  .profile__side-link {
+    font-size: 0.72rem;
+    color: var(--primary-color);
+    text-decoration: none;
+  }
+
+  .profile__side-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .profile__focus {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .profile__focus-chip {
+    padding: 0.22rem 0.62rem;
+    border-radius: var(--radius-full);
+    border: var(--hairline);
+    background: var(--surface-raised);
+    font-size: 0.74rem;
+    color: var(--text-color-muted);
+  }
+
+  .profile__rhythm {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.85rem;
     border-top: var(--hairline);
   }
 
+  .profile__rhythm-meta {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-color-muted);
+  }
+
+  .rhythm-bars {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 4px;
+    height: 2.6rem;
+    padding-top: 0.2rem;
+  }
+
+  .rhythm-bar {
+    height: var(--bar-h, 16%);
+    border-radius: 3px 3px 1px 1px;
+    background: var(--border-color);
+    opacity: 0.5;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .rhythm-bar.is-active {
+    background: linear-gradient(
+      to top,
+      color-mix(in oklab, var(--primary-color) 65%, transparent),
+      var(--primary-color)
+    );
+    opacity: 0.9;
+  }
+
+  .rhythm-bar:hover {
+    opacity: 1;
+    transform: scaleY(1.14);
+    transform-origin: bottom;
+  }
+
+  .profile__index {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-md);
+    padding-top: var(--space-sm);
+    border-top: var(--hairline);
+    color: var(--text-color-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
   .profile__index a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
     color: inherit;
     text-decoration: none;
+  }
+
+  .profile__index-random {
+    margin-left: auto;
+    color: var(--primary-color) !important;
   }
 
   .profile__index a:hover,
   .profile__index a:focus-visible {
     color: var(--link-color);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .profile__index strong {
     color: var(--text-color);
+    font-family: var(--font-mono, ui-monospace, monospace);
     font-weight: var(--weight-semibold);
     font-variant-numeric: tabular-nums;
   }
+
+  @media (min-width: 880px) {
+    .profile__grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.9fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .profile__index-random {
+      margin-left: 0;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .profile__index a {
+      min-height: 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .profile::before { animation: none; }
+    .profile__avatar { transition: none; }
+    .profile__avatar:hover { transform: none; }
+  }
 </style>
+
+<script>
+  const initRhythmScrub = () => {
+    const widget = document.querySelector<HTMLElement>("[data-rhythm-widget]");
+    if (!widget) return;
+    const meta = widget.querySelector<HTMLElement>("[data-rhythm-meta]");
+    const bars = [...widget.querySelectorAll<HTMLElement>("[data-rhythm-bar]")];
+    if (!meta || bars.length === 0) return;
+    const defaultText = meta.dataset.defaultText ?? meta.textContent ?? "";
+    for (const bar of bars) {
+      bar.addEventListener("pointerenter", () => {
+        if (bar.dataset.barInfo) meta.textContent = bar.dataset.barInfo;
+      });
+    }
+    widget.addEventListener("pointerleave", () => {
+      meta.textContent = defaultText;
+    });
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initRhythmScrub, { once: true });
+  } else {
+    initRhythmScrub();
+  }
+</script>

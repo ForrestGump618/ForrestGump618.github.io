@@ -63,17 +63,21 @@
 .timeline .item.title a,
 .timeline .item.header a,
 .timeline .item.section a {
-  border-bottom: 0.0625rem dashed var(--text-color-muted);
   color: var(--primary-color);
-  text-decoration: none;
-  transition: all 0.3s ease;
+  /* 原生下划线替代 border-bottom 模拟：保留虚线与细线视觉 */
+  text-decoration: underline dashed var(--text-color-muted);
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
+  transition:
+    color 0.3s ease,
+    text-decoration-color 0.3s ease;
 }
 
 .collapse .item.title:hover a,
 .collapse .item.header:hover a,
 .collapse .item.section:hover a {
-  border-bottom-color: var(--color-blue);
   color: var(--color-blue);
+  text-decoration-color: var(--color-blue);
 }
 
 /* Normal item styles */

@@ -10,6 +10,9 @@ export interface ImageSize {
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
+// 魔数均为 ASCII，复用单个解码器实例，避免每次调用新建 TextDecoder
+const ascii = new TextDecoder();
+
 function readU32BE(bytes: Uint8Array, offset: number): number {
   return (
     (((bytes[offset] ?? 0) << 24) |
@@ -44,7 +47,7 @@ function parseGif(bytes: Uint8Array): ImageSize | null {
   if (bytes.length < 10) {
     return null;
   }
-  const header = String.fromCharCode(...bytes.slice(0, 4));
+  const header = ascii.decode(bytes.subarray(0, 4));
   if (header !== "GIF8") {
     return null;
   }
@@ -101,13 +104,13 @@ function parseWebp(bytes: Uint8Array): ImageSize | null {
   if (bytes.length < 30) {
     return null;
   }
-  const riff = String.fromCharCode(...bytes.slice(0, 4));
-  const webp = String.fromCharCode(...bytes.slice(8, 12));
+  const riff = ascii.decode(bytes.subarray(0, 4));
+  const webp = ascii.decode(bytes.subarray(8, 12));
   if (riff !== "RIFF" || webp !== "WEBP") {
     return null;
   }
 
-  const chunk = String.fromCharCode(...bytes.slice(12, 16));
+  const chunk = ascii.decode(bytes.subarray(12, 16));
   if (chunk === "VP8 ") {
     // 有损帧：3 字节帧标签 + 3 字节起始码后为 14 位宽高
     if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) {

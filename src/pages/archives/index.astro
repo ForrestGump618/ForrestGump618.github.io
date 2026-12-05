@@ -3,7 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { structurePostsByDate } from "@/toolkit/posts/structurePostsByDate";
 import { buildArchiveTimeline } from "@/toolkit/posts/buildArchiveTimeline";
-import { toCategoryHref, toPostHref } from "@/toolkit/posts/url";
+import { toPostHref } from "@/toolkit/posts/url";
 import { fmtNum } from "@/toolkit/tools/fmtNum";
 import { t } from "@/i18n";
 
@@ -20,6 +20,15 @@ const years = Object.keys(structuredPosts)
   .toSorted((a, b) => b - a);
 
 const totalPosts = publishedPosts.length;
+
+const categoryCounts = new Map<string, number>();
+for (const post of publishedPosts) {
+  const cat = post.data.categories?.at(-1);
+  if (cat) categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
+}
+const filterCategories = [...categoryCounts.entries()]
+  .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"))
+  .map(([name, count]) => ({ name, count }));
 
 // 按年分组生成归档条目
 const archiveYears = years.map((year) => {
@@ -80,18 +89,36 @@ const archiveYears = years.map((year) => {
 ---
 
 <Layout
-  pageTitle={t("archive.title")}
-  description={`Echo 全部 ${totalPosts} 篇文章的时间归档，跨 ${years.length} 个年份。`}
+  pageTitle="研究时间轴与归档"
+  description={`Echo 全部 ${totalPosts} 篇学习笔记与研究记录的交互式时间轴，跨 ${years.length} 个年份。`}
 >
   <div class="wrap archive-page">
-    <p class="archive-summary">
-      {t("common.total")} <strong>{totalPosts}</strong> 篇文章，跨 {years.length} 年。
-    </p>
+    <div class="timeline-controls">
+      <nav class="archive-years-nav" aria-label="按年份跳转">
+        {archiveYears.map((y) => (
+          <a class="archive-year-pill" href={`#year-${y.year}`}>
+            {y.year} <span class="archive-year-pill__count">{y.count}</span>
+          </a>
+        ))}
+      </nav>
+      <div class="timeline-cats" role="group" aria-label="按学科分类筛选时间轴">
+        <button type="button" class="timeline-pill is-active" data-tl-cat="all" aria-pressed="true">
+          全部 <span>{totalPosts}</span>
+        </button>
+        {filterCategories.map((cat) => (
+          <button type="button" class="timeline-pill" data-tl-cat={cat.name} aria-pressed="false">
+            {cat.name} <span>{cat.count}</span>
+          </button>
+        ))}
+      </div>
+    </div>
 
     {
       archiveYears.map((yearEntry, index) => (
         <section
+          id={`year-${yearEntry.year}`}
           class="archive-year"
+          data-tl-year
           data-scroll-reveal
           style={`--reveal-i:${index % 3}`}
         >
@@ -99,19 +126,20 @@ const archiveYears = years.map((year) => {
             <h2>
               <a href={yearEntry.href}>{yearEntry.year}</a>
             </h2>
-            <span class="archive-year__count">{yearEntry.count} 篇</span>
+            <span class="archive-year__count" data-tl-year-count>{yearEntry.count} 篇</span>
           </header>
 
           {yearEntry.months.map((month) => (
-            <div class="archive-month">
+            <div class="archive-month" data-tl-month>
               <h3 class="archive-month__title">
                 <a href={month.href}>{month.label}</a>
                 <span class="archive-month__count">{month.count} 篇</span>
               </h3>
-              <ul class="archive-list">
+              <ul class="archive-list archive-list--timeline">
                 {month.posts.map((post) => (
-                  <li>
+                  <li data-tl-item data-tl-item-cat={post.category ?? ""}>
                     <a class="archive-item" href={post.href}>
+                      <span class="archive-item__node" aria-hidden="true"></span>
                       <time datetime={post.dateTime}>{post.day}</time>
                       <span class="archive-item__title">{post.title}</span>
                       {post.category && (
@@ -129,22 +157,167 @@ const archiveYears = years.map((year) => {
   </div>
 </Layout>
 
+<script>
+  import { flipGridReflow } from "@/toolkit/ui/flipLayout";
+
+  const initTimelineFilter = () => {
+    const pills = [...document.querySelectorAll<HTMLButtonElement>("[data-tl-cat]")];
+    const items = [...document.querySelectorAll<HTMLElement>("[data-tl-item]")];
+    const months = [...document.querySelectorAll<HTMLElement>("[data-tl-month]")];
+    const yearSections = [...document.querySelectorAll<HTMLElement>("[data-tl-year]")];
+    if (pills.length === 0 || items.length === 0) return;
+
+    const applyFilter = (cat: string) => {
+      for (const pill of pills) {
+        const active = pill.dataset.tlCat === cat;
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-pressed", String(active));
+      }
+
+      flipGridReflow(items, () => {
+        for (const item of items) {
+          item.hidden = cat !== "all" && item.dataset.tlItemCat !== cat;
+        }
+        for (const month of months) {
+          const monthVisible = month.querySelectorAll("[data-tl-item]:not([hidden])").length;
+          month.hidden = monthVisible === 0;
+          const mBadge = month.querySelector<HTMLElement>(".archive-month__count");
+          if (mBadge) mBadge.textContent = `${monthVisible} 篇`;
+        }
+        for (const yearSec of yearSections) {
+          const visibleCount = yearSec.querySelectorAll("[data-tl-item]:not([hidden])").length;
+          yearSec.hidden = visibleCount === 0;
+          const badge = yearSec.querySelector<HTMLElement>("[data-tl-year-count]");
+          if (badge) badge.textContent = `${visibleCount} 篇`;
+        }
+      });
+    };
+
+    for (const pill of pills) {
+      pill.addEventListener("click", () => applyFilter(pill.dataset.tlCat ?? "all"));
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTimelineFilter, { once: true });
+  } else {
+    initTimelineFilter();
+  }
+</script>
+
 <style>
   .archive-page {
     max-width: 56rem;
     padding-top: clamp(1rem, 3vw, 2rem);
   }
 
-  .archive-summary {
-    margin: 0 0 2.5rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.82rem;
-    color: var(--text-color-subtle, #8a857c);
+  .timeline-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0 0 2.25rem;
   }
 
-  .archive-summary strong {
-    font-weight: 600;
-    color: var(--text-color, #23211d);
+  .archive-years-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .timeline-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+  }
+
+  .timeline-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.78rem;
+    border: var(--hairline);
+    border-radius: var(--radius-full);
+    background: var(--surface-raised);
+    color: var(--text-color-muted);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: all 0.14s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .timeline-pill span {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
+    color: inherit;
+  }
+
+  .timeline-pill:hover {
+    border-color: color-mix(in oklab, var(--primary-color) 42%, transparent);
+    color: var(--primary-color);
+  }
+
+  .timeline-pill.is-active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #ffffff;
+  }
+
+  :global(:root[data-theme="dark"]) .timeline-pill.is-active {
+    color: var(--grey-0);
+  }
+
+  .archive-list--timeline {
+    position: relative;
+    padding-left: 1.15rem;
+    border-left: 1px solid var(--border-color);
+  }
+
+  .archive-item__node {
+    position: absolute;
+    left: -1.42rem;
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    background: var(--surface-raised);
+    border: 1.5px solid var(--primary-color);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+  }
+
+  .archive-item:hover .archive-item__node {
+    background: var(--primary-color);
+    transform: scale(1.3);
+  }
+
+  .archive-year-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border: var(--hairline);
+    border-radius: var(--radius-full);
+    background: var(--surface-raised);
+    color: var(--text-color);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .archive-year-pill:hover,
+  .archive-year-pill:focus-visible {
+    border-color: var(--primary-color);
+    background: var(--surface-tinted);
+    color: var(--primary-color);
+  }
+
+  .archive-year-pill__count {
+    font-size: 0.72rem;
+    color: var(--text-color-muted);
+  }
+
+  .archive-year {
+    scroll-margin-top: calc(var(--nav-height, 4rem) + 1.5rem);
   }
 
   .archive-year + .archive-year {
@@ -203,6 +376,16 @@ const archiveYears = years.map((year) => {
     color: inherit;
   }
 
+  /* 触屏：月份/年份链接字号很小，把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸） */
+  @media (pointer: coarse) {
+    .archive-month__title a,
+    .archive-year__head a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.5rem;
+    }
+  }
+
   .archive-month__title a:hover {
     color: var(--primary-color, #7c3b52);
   }
@@ -221,10 +404,11 @@ const archiveYears = years.map((year) => {
   }
 
   .archive-item {
+    position: relative;
     display: grid;
     grid-template-columns: 3.4rem minmax(0, 1fr) auto;
     gap: 0.9rem;
-    align-items: baseline;
+    align-items: center;
     padding: 0.55rem 0.1rem;
     border: 0;
     border-bottom: var(--hairline);

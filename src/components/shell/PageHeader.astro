@@ -38,8 +38,20 @@ const { title, eyebrow, description, meta = [], aside } = Astro.props;
 
 <style>
   .page-header {
+    position: relative;
     padding: var(--rhythm-block) 0 var(--space-md);
     border-bottom: var(--hairline);
+  }
+
+  .page-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 2.75rem;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary-color), var(--accent-teal, #06b6d4));
   }
 
   .page-header__row {
@@ -54,20 +66,22 @@ const { title, eyebrow, description, meta = [], aside } = Astro.props;
   }
 
   .page-header__eyebrow {
-    margin: 0 0 0.9rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
+    margin: 0 0 0.75rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 0.7rem;
     font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
     color: var(--primary-color);
   }
 
   .page-header__title {
     margin: 0;
     font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: clamp(1.8rem, 3.6vw, 2.7rem);
+    font-size: clamp(1.85rem, 3.6vw, 2.75rem);
     font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
+    line-height: 1.22;
+    letter-spacing: -0.025em;
     text-wrap: balance;
     color: var(--text-color, #23211d);
   }

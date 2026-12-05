@@ -20,7 +20,7 @@ const { links } = Astro.props;
   {
     links.map((link) => (
       <article
-        class="friend-card"
+        class="friend-card glass glass--interactive"
         style={`--friend-accent: ${link.color || "var(--color-blue)"};`}
       >
         {link.siteImage && (
@@ -29,6 +29,7 @@ const { links } = Astro.props;
             href={link.url}
             target="_blank"
             rel="noreferrer"
+            data-astro-prefetch
           >
             <img
               src={link.siteImage}
@@ -46,10 +47,13 @@ const { links } = Astro.props;
             target="_blank"
             rel="noreferrer"
             aria-label={`访问 ${link.author} 站点`}
+            data-astro-prefetch
           >
             <img
               src={link.avatar}
               alt={`${link.author} 头像`}
+              width="72"
+              height="72"
               loading="lazy"
               decoding="async"
             />
@@ -61,6 +65,7 @@ const { links } = Astro.props;
                 href={link.url}
                 target="_blank"
                 rel="noreferrer"
+                data-astro-prefetch
               >
                 {link.title}
               </a>
@@ -79,8 +84,8 @@ const { links } = Astro.props;
 <style>
   .friend-links {
     display: grid;
-    gap: 1.25rem;
-    grid-template-columns: repeat(2, minmax(16.5rem, 1fr));
+    gap: 1.15rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   }
 
   .friend-card {
@@ -90,15 +95,10 @@ const { links } = Astro.props;
     min-height: 12rem;
     padding: 1.15rem 1.25rem 1.25rem;
     border-radius: var(--radius-md, 8px);
-    background: var(--grey-0);
-    border: 1px solid color-mix(in srgb, var(--friend-accent) 14%, var(--grey-3));
-    box-shadow: var(--shadow-card-base);
+    /* 材质（填充/描边/受光/指针高光）由 .glass 提供 */
     overflow: hidden;
-    will-change: transform, box-shadow;
-    transition:
-      transform 0.3s ease,
-      box-shadow 0.3s ease,
-      border-color 0.3s ease;
+    will-change: transform;
+    transition: transform 0.3s ease;
   }
 
   .friend-card::before {
@@ -129,7 +129,7 @@ const { links } = Astro.props;
 
   .friend-card:hover {
     transform: translateY(-0.3rem);
-    border-color: color-mix(in srgb, var(--friend-accent) 28%, var(--grey-3));
+    border-color: color-mix(in oklab, var(--friend-accent) 32%, var(--glass-edge));
   }
 
   .friend-body {
@@ -171,16 +171,27 @@ const { links } = Astro.props;
   }
 
   .friend-title {
-    display: inline-block;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
     max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     font-size: 1.12rem;
     font-weight: 700;
     color: var(--grey-7);
     text-decoration: none;
     transition: color 0.3s ease;
+  }
+
+  /* 截断后提供揭示途径：悬停或键盘聚焦时显示全文 */
+  .friend-title:hover,
+  .friend-title:focus-visible {
+    display: block;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+    white-space: normal;
+    overflow: visible;
   }
 
   .friend-meta {
@@ -206,16 +217,16 @@ const { links } = Astro.props;
   }
 
   .friend-desc {
-    margin: 0.65rem 0 0;
-    color: var(--grey-6);
-    font-size: 0.95rem;
-    line-height: 1.75;
+    margin: 0.55rem 0 0;
+    color: var(--text-color-muted);
+    font-size: 0.88rem;
+    line-height: 1.65;
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    transition: color 0.3s ease;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    transition: color 0.2s ease;
   }
 
   .friend-card:hover .friend-title,
@@ -233,8 +244,8 @@ const { links } = Astro.props;
   .site-preview {
     position: relative;
     width: 100%;
-    height: 9rem;
-    max-height: 0;
+    /* 折叠态：block-size 归零并 visibility: hidden，从无障碍树与 tab 序中移除 */
+    block-size: 0;
     margin-bottom: 0;
     border-radius: var(--radius-md, 8px);
     overflow: hidden;
@@ -243,13 +254,15 @@ const { links } = Astro.props;
     box-shadow: var(--shadow-card-base);
     transform: translateY(-0.75rem);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     will-change: transform, opacity;
     transition:
-      max-height 0.4s ease,
+      block-size 0.4s ease,
       margin 0.4s ease,
       transform 0.4s ease,
-      opacity 0.4s ease;
+      opacity 0.4s ease,
+      visibility 0.4s ease;
   }
 
   .site-preview img {
@@ -285,9 +298,10 @@ const { links } = Astro.props;
 
   .friend-card:hover .site-preview,
   .friend-card:focus-within .site-preview {
-    max-height: 9rem;
+    block-size: 9rem;
     margin-bottom: 0.75rem;
     opacity: 1;
+    visibility: visible;
     transform: translateY(0);
     pointer-events: auto;
   }
@@ -313,22 +327,19 @@ const { links } = Astro.props;
     }
 
     .friend-title {
+      display: block;
+      -webkit-line-clamp: none;
+      line-clamp: none;
       white-space: normal;
     }
 
     .site-preview {
-      height: 11rem;
-      max-height: 11rem;
+      block-size: 11rem;
       margin-bottom: 0.75rem;
       transform: translateY(0);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .friend-links {
-      grid-template-columns: 1fr;
     }
   }
 </style>

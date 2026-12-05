@@ -1,124 +1,109 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import Breadcrumb from "@/components/post/Breadcrumb.astro";
-import PostFooter from "@/components/post/PostFooter.astro";
 import WalineComments from "@/components/post/WalineComments.svelte";
+import { Image } from "astro:assets";
+import { avatar } from "@/components/Images.astro";
 import { currentLocale } from "@/i18n";
 import AboutContent, { frontmatter as aboutFrontmatter } from "@/content/about.mdx";
 import themeConfig from "@/theme.config";
-import { formatDateLong, formatDateShort } from "@/toolkit/posts/formatDate";
-import { getReadingStats } from "@/toolkit/posts/readingStats";
 
 import "@/styles/post.css";
 import "@/styles/spoiler.css";
-import "katex/dist/katex-swap.min.css";
 
 interface AboutFrontmatter {
   title?: string;
   description?: string;
-  date?: string | Date;
-  updated?: string | Date;
 }
 
 const frontmatter = (aboutFrontmatter ?? {}) as AboutFrontmatter;
-
-const parseDate = (value: string | Date | undefined, fallback: Date) => {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed;
-    }
-  }
-
-  return fallback;
-};
-
-const fallbackDate = new Date();
 const title = frontmatter.title || "关于";
-const description = frontmatter.description || "关于页面";
-const publishDate = parseDate(frontmatter.date, fallbackDate);
-const updatedDate = frontmatter.updated
-  ? parseDate(frontmatter.updated, publishDate)
-  : undefined;
+const description = frontmatter.description || "关于我、研究兴趣与开源项目。";
 
 const postPath = "/about/";
-const permalink = import.meta.env.SITE
-  ? new URL(postPath, import.meta.env.SITE).toString()
-  : postPath;
-
 const siteConfig = themeConfig.sidebar || {};
-const author = siteConfig.author || "Author";
-const siteName = themeConfig.siteName || "Site";
+const author = siteConfig.author || "Forrest Gump";
 const commentsConfig = themeConfig.comments || {};
 const walineConfig = commentsConfig.waline || {};
+
+const projects = [
+  {
+    name: "Eve 科研工作台",
+    tag: "Desktop Agent · Python",
+    desc: "面向科研工作的桌面智能体，串联文献检索、数据分析、图表生成与代码实验全流程。",
+    href: "/posts/eve/",
+    cta: "阅读介绍 →",
+  },
+  {
+    name: "celltogwas",
+    tag: "Bioinformatics · GWAS",
+    desc: "从基因组注释提取基因区间、结合单细胞类型生成基因组范围并注释 GWAS 数据的工具包。",
+    href: "/posts/celltogwas细胞类型注释到基因组的工具包/",
+    cta: "查看笔记 →",
+  },
+];
 ---
 
-<Layout
-  pageTitle={title}
-  hidePageHeader={true}
-  description={description}
->
-  <div class="article wrap">
-    <Breadcrumb isHome={false} />
+<Layout pageTitle={title} hidePageHeader={true} description={description}>
+  <div class="about-shell wrap">
+    <Breadcrumb current={title} />
 
-    <article
-      itemscope
-      itemtype="http://schema.org/Article"
-      class="post"
-      data-pagefind-body
-      lang={currentLocale}
-    >
-      <link itemprop="mainEntityOfPage" href={permalink} />
-
-      <header class="post-head">
-        <p class="post-head__eyebrow">关于本站</p>
-        <h1 class="post-head__title" itemprop="headline">{title}</h1>
-        <p class="post-head__meta">
-          <time
-            datetime={publishDate.toISOString()}
-            itemprop="datePublished"
-          >
-            {formatDateLong(publishDate)}
-          </time>
-          {
-            updatedDate && (
-              <>
-                <span class="post-head__dot" aria-hidden="true">
-                  ·
-                </span>
-                <span>更新于 {formatDateShort(updatedDate)}</span>
-              </>
-            )
-          }
-        </p>
-      </header>
-
-      <div class="article-body">
-        <div class="body md" itemprop="articleBody">
-          <AboutContent />
+    <section class="about-hero glass">
+      <div class="about-hero__top">
+        <Image
+          src={avatar}
+          alt={author}
+          width={88}
+          height={88}
+          class="about-hero__avatar"
+          loading="eager"
+          decoding="async"
+        />
+        <div class="about-hero__info">
+          <p class="about-hero__eyebrow">ABOUT · 临床医学 × 生物信息学 × AI 工具</p>
+          <h1 class="about-hero__title">{author}</h1>
+          <p class="about-hero__sub">
+            临床医学专业在读，关注单细胞多组学、GWAS、肿瘤分型与深度学习方法，也喜欢自己写能真正用在科研里的开源工具。
+          </p>
         </div>
       </div>
 
-      <PostFooter
-        date={publishDate}
-        updated={updatedDate}
-        permalink={permalink}
-        title={title}
-        author={author}
-        siteName={siteName}
-        showCopyright={true}
-        showReward={false}
-      />
-    </article>
-  </div>
+      <div class="about-hero__links">
+        <a class="action-link action-link--primary glass glass--primary glass--interactive" href="https://github.com/forrestgump618" target="_blank" rel="noopener noreferrer">
+          <span class="i-ri-github-fill" aria-hidden="true"></span> GitHub
+        </a>
+        <a class="action-link glass glass--interactive" href="mailto:qingyuanzhuang2025@gmail.com">
+          <span class="i-ri-mail-line" aria-hidden="true"></span> 邮箱联系
+        </a>
+        <a class="action-link glass glass--interactive" href="/archives/">
+          <span class="i-ri-book-open-line" aria-hidden="true"></span> 浏览全部笔记
+        </a>
+      </div>
+    </section>
 
-  {
-    commentsConfig.enable !== false && (
-      <div id="comments" class="comment wrap">
+    <section class="about-projects" aria-labelledby="projects-heading">
+      <h2 class="about-section-title" id="projects-heading">开源项目与代表工作</h2>
+      <div class="projects-grid">
+        {projects.map((item) => (
+          <a class="project-card glass glass--interactive" href={item.href}>
+            <div class="project-card__head">
+              <span class="project-card__name">{item.name}</span>
+              <span class="project-card__tag">{item.tag}</span>
+            </div>
+            <p class="project-card__desc">{item.desc}</p>
+            <span class="project-card__cta">{item.cta}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <article class="about-body body md" data-pagefind-body lang={currentLocale}>
+      <AboutContent />
+    </article>
+
+    {commentsConfig.enable !== false && (
+      <section id="comments" class="about-comments" aria-labelledby="about-comments-heading">
+        <h2 class="about-section-title" id="about-comments-heading">留言交流</h2>
         <WalineComments
           client:visible
           serverURL={walineConfig.serverURL}
@@ -127,7 +112,158 @@ const walineConfig = commentsConfig.waline || {};
           path={walineConfig.path}
           pagePath={postPath}
         />
-      </div>
-    )
-  }
+      </section>
+    )}
+  </div>
 </Layout>
+
+<style>
+  /* 统一 56rem 居中容器：彻底消除此前正文 768px 靠左、下方评论突然撑满 1140px 的视觉割裂 */
+  .about-shell {
+    max-width: min(56rem, calc(100% - 2 * var(--gutter, 1.5rem)));
+  }
+
+  .about-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: var(--radius-lg, 16px);
+    margin-bottom: 2.25rem;
+  }
+
+  .about-hero__top {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2.5vw, 1.5rem);
+    flex-wrap: wrap;
+  }
+
+  .about-hero__avatar {
+    width: 4.75rem;
+    height: 4.75rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--surface-raised);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    flex: none;
+  }
+
+  .about-hero__info {
+    flex: 1 1 18rem;
+    min-width: 0;
+  }
+
+  .about-hero__eyebrow {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--primary-color);
+  }
+
+  .about-hero__title {
+    margin: 0;
+    font-family: var(--font-serif, serif);
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    line-height: 1.2;
+    color: var(--text-color);
+  }
+
+  .about-hero__sub {
+    margin: 0.55rem 0 0;
+    font-size: 0.92rem;
+    line-height: 1.75;
+    color: var(--text-color-muted);
+  }
+
+  .about-hero__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 1rem;
+    border-top: var(--hairline);
+  }
+
+  .about-section-title {
+    margin: 0 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: var(--hairline);
+    font-family: var(--font-serif, serif);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  .about-projects {
+    margin-bottom: 2.25rem;
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius-md, 12px);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .project-card:hover {
+    border-color: color-mix(in oklab, var(--primary-color) 42%, var(--glass-edge));
+    transform: translateY(-2px);
+  }
+
+  .project-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .project-card__name {
+    font-family: var(--font-serif, serif);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  .project-card__tag {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-full);
+    background: var(--surface-tinted);
+    color: var(--primary-color);
+  }
+
+  .project-card__desc {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.7;
+    color: var(--text-color-muted);
+  }
+
+  .project-card__cta {
+    margin-top: auto;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--primary-color);
+  }
+
+  .about-body {
+    margin-bottom: 2.5rem;
+  }
+
+  .about-comments {
+    margin-top: 2.5rem;
+  }
+</style>

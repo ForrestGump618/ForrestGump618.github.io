@@ -10,6 +10,7 @@ import { avatar } from "@/components/Images.astro";
 import { getCollection } from "astro:content";
 import themeConfig from "@/theme.config";
 import { toCategoryHref, toPostHref } from "@/toolkit/posts/url";
+import { getReadingStats } from "@/toolkit/posts/readingStats";
 
 const allPosts = await getCollection("posts");
 const publishedPosts = allPosts
@@ -41,6 +42,26 @@ const categories = [...categoryCounts.entries()]
   }));
 
 const tagCount = new Set(publishedPosts.flatMap((post) => post.data.tags ?? [])).size;
+const totalWords = publishedPosts.reduce(
+  (sum, post) => sum + getReadingStats(post.body ?? "").wordCount,
+  0,
+);
+
+// 构建近期写作节律（按有发文的最近 14 个活跃月份或连续窗口，展示节奏感）
+const monthMap = new Map<string, number>();
+for (const post of publishedPosts) {
+  const y = post.data.date.getFullYear();
+  const m = String(post.data.date.getMonth() + 1).padStart(2, "0");
+  const key = `${y}-${m}`;
+  monthMap.set(key, (monthMap.get(key) ?? 0) + 1);
+}
+const sortedMonthEntries = [...monthMap.entries()].toSorted((a, b) => a[0].localeCompare(b[0]));
+const maxMonthCount = Math.max(1, ...sortedMonthEntries.map(([, c]) => c));
+const activity = sortedMonthEntries.slice(-14).map(([label, count]) => ({
+  label,
+  count,
+  ratio: count / maxMonthCount,
+}));
 
 const brandConfig = themeConfig.brand ?? {};
 const sidebarConfig = themeConfig.sidebar ?? {};
@@ -59,7 +80,7 @@ const pageTitle = `${brandConfig.title || "Echo"} — ${brandConfig.subtitle || 
   pageTitle={pageTitle}
   indexPage={true}
   seoTitle=""
-  description={sidebarConfig.description}
+  description={sidebarConfig.description || "Forrest Gump 的个人博客与科研知识库"}
 >
   <div class="home wrap">
     <HomeContent
@@ -76,8 +97,10 @@ const pageTitle = `${brandConfig.title || "Echo"} — ${brandConfig.subtitle || 
           categories: categoryCounts.size,
           tags: tagCount,
           since: footerConfig.since ?? 2023,
+          totalWords,
         }}
         social={social}
+        activity={activity}
       />
     </HomeContent>
   </div>

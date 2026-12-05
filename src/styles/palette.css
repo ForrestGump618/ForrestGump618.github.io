@@ -14,7 +14,7 @@
  */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
   /* ---- 中性色阶（浅色模式：瓷白 → 墨蓝） ---- */
   --grey-0: oklch(1 0 0);
@@ -96,8 +96,8 @@
   --aurora-violet: oklch(0.6 0.13 295 / 0.08);
   --aurora-teal: oklch(0.66 0.1 200 / 0.09);
 
-  --surface-code: oklch(0.975 0.006 255);
-  --surface-code-header: oklch(0.958 0.008 255);
+  --surface-code: oklch(0.996 0.002 255);
+  --surface-code-header: oklch(0.968 0.006 255);
   --surface-inline-code: oklch(0.955 0.016 255);
   --surface-inline-code-border: oklch(0.905 0.02 255);
   --surface-inline-code-text: oklch(0.42 0.12 262);

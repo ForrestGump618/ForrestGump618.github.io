@@ -13,12 +13,16 @@ function createStorage(initial: Record<string, string> = {}) {
     setItem(key: string, value: string) {
       data.set(key, value);
     },
+    removeItem(key: string) {
+      data.delete(key);
+    },
     data,
   };
 }
 
 function createDocumentMock() {
   const attrs = new Map<string, string>();
+  const meta = { content: "light dark" };
 
   const dataset = new Proxy(
     {},
@@ -35,11 +39,15 @@ function createDocumentMock() {
     documentElement: {
       dataset,
     },
+    querySelector(selector: string) {
+      return selector === 'meta[name="color-scheme"]' ? meta : null;
+    },
   } as any;
 
   return {
     doc,
     attrs,
+    meta,
   };
 }
 
@@ -56,6 +64,9 @@ function createWindowMock(options: {
       getItem: (key: string) => storage.getItem(key),
       setItem: (key: string, value: string) => {
         storage.setItem(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.removeItem(key);
       },
     },
     matchMedia(query: string) {
@@ -128,7 +139,32 @@ describe("theme helpers", () => {
 
     expect(next).toBe("light");
     expect(attrs.get("data-theme")).toBe("light");
+    // 目标与系统偏好一致（系统为浅色）→ 不留存储值
+    expect(storage.data.has("shokax-color-scheme")).toBe(false);
+  });
+
+  it('同步 <meta name="color-scheme">，供 CSS :has() 映射', () => {
+    const storage = createStorage({ "shokax-color-scheme": "dark" });
+    const win = createWindowMock({ storage, prefersDark: false });
+    const { doc, meta } = createDocumentMock();
+
+    initTheme(doc, win);
+
+    expect(meta.content).toBe("dark");
+  });
+
+  it("目标与系统偏好一致时清除存储值，否则写入", () => {
+    const storage = createStorage({ "shokax-color-scheme": "dark" });
+    const win = createWindowMock({ storage, prefersDark: true });
+    const { doc } = createDocumentMock();
+
+    toggleTheme(doc, win, "dark");
+
     expect(storage.data.get("shokax-color-scheme")).toBe("light");
+
+    toggleTheme(doc, win, "light");
+
+    expect(storage.data.has("shokax-color-scheme")).toBe(false);
   });
 
   it("uses view transition and persists after completion", async () => {

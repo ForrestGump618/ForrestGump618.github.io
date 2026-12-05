@@ -1,0 +1,221 @@
+/* ============================================================
+   液态玻璃 · Liquid Glass
+   ------------------------------------------------------------
+   材质三件事（扁平化：不靠投影堆叠层次）：
+   1. 半透明填充 + 背景模糊 + 饱和度提升 —— 透过它能看见后面的内容
+   2. 受光上缘（inset 高光）+ 发丝描边 —— 用光而不是阴影表达体积
+   3. 指针高光（--glass-x / --glass-y）—— 玻璃会跟着指针「亮」起来
+
+   交互层由 toolkit/ui/liquidGlass.ts 驱动，只写 CSS 变量；
+   这里负责把变量变成观感。减少动画偏好与触屏下自动降级为静态玻璃。
+   ============================================================ */
+
+:root {
+  /* 填充：越薄越透；--strong 用于需要保证可读性的浮层 */
+  --glass-fill: color-mix(in oklab, var(--surface-raised) 56%, transparent);
+  --glass-fill-strong: color-mix(in oklab, var(--surface-raised) 78%, transparent);
+  --glass-blur: 16px;
+  --glass-saturate: 1.7;
+
+  /* 描边与受光 */
+  --glass-edge: color-mix(in oklab, var(--grey-4) 55%, transparent);
+  --glass-rim: color-mix(in oklab, white 78%, transparent);
+  --glass-rim-bottom: color-mix(in oklab, var(--grey-9) 7%, transparent);
+
+  /* 指针高光 */
+  --glass-highlight: color-mix(in oklab, white 60%, transparent);
+  --glass-highlight-size: 15rem;
+  /* 顶部受光渐变的两端 */
+  --glass-sheen: color-mix(in oklab, white 46%, transparent);
+  --glass-sheen-fade: color-mix(in oklab, white 10%, transparent);
+
+  /* 扁平：只保留一层极淡的环境投影，用于把玻璃从背景里「托」出来 */
+  --glass-ambient: 0 10px 30px -24px oklch(0.3 0.02 255 / 0.4);
+}
+
+:root[data-theme="dark"] {
+  --glass-fill: color-mix(in oklab, var(--surface-raised) 50%, transparent);
+  --glass-fill-strong: color-mix(in oklab, var(--surface-raised) 74%, transparent);
+  --glass-edge: color-mix(in oklab, white 12%, transparent);
+  --glass-rim: color-mix(in oklab, white 18%, transparent);
+  --glass-rim-bottom: color-mix(in oklab, black 32%, transparent);
+  --glass-highlight: color-mix(in oklab, white 16%, transparent);
+  --glass-ambient: 0 12px 34px -24px oklch(0 0 0 / 0.75);
+  /* 暗色下的受光更克制，避免玻璃发灰 */
+  --glass-sheen: color-mix(in oklab, white 9%, transparent);
+  --glass-sheen-fade: color-mix(in oklab, white 2%, transparent);
+}
+
+/* ---------- 基础材质 ---------- */
+.glass {
+  position: relative;
+  isolation: isolate;
+  /* 顶部受光渐变：即使落在纯色背景上也能读出「这是一块玻璃」 */
+  background:
+    linear-gradient(180deg, var(--glass-sheen) 0%, var(--glass-sheen-fade) 38%, transparent 62%),
+    var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim),
+    inset 0 -1px 0 0 var(--glass-rim-bottom),
+    var(--glass-ambient);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+/* 指针高光：默认不可见，指针进入后由脚本把 --glass-opacity 设为 1 */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--glass-opacity, 0);
+  background: radial-gradient(
+    var(--glass-highlight-size) circle at var(--glass-x, 50%) var(--glass-y, 0%),
+    var(--glass-highlight),
+    transparent 70%
+  );
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+/* 不支持背景模糊时退回实色，保证可读性 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--surface-raised);
+  }
+}
+
+/* ---------- 变体 ---------- */
+.glass--strong {
+  background: var(--glass-fill-strong);
+}
+
+.glass--pill {
+  border-radius: var(--radius-full);
+}
+
+/* 浮层（搜索面板、下拉、抽屉）：更实的填充 + 更强模糊 */
+.glass--float {
+  background: var(--glass-fill-strong);
+  --glass-blur: 22px;
+}
+
+/* 可交互面：液态形变——按下轻微内缩，回弹用弹簧曲线 */
+.glass--interactive {
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    scale var(--dur-1) var(--ease-press);
+}
+
+.glass--interactive:hover {
+  border-color: color-mix(in oklab, var(--primary-color) 26%, var(--glass-edge));
+}
+
+.glass--interactive:active {
+  scale: 0.985;
+}
+
+/* 品牌色玻璃：填充带主色，仍保留受光与指针高光 */
+.glass--primary {
+  --glass-fill: color-mix(in oklab, var(--primary-color) 86%, transparent);
+  --glass-rim: color-mix(in oklab, white 45%, transparent);
+  --glass-rim-bottom: color-mix(in oklab, black 22%, transparent);
+  --glass-highlight: color-mix(in oklab, white 34%, transparent);
+  color: var(--grey-0);
+}
+
+/* ---------- 磁吸 ---------- */
+/* 用 transform 而非 translate：与组件自身的 translate / scale 独立属性共存，互不覆盖 */
+[data-magnetic] {
+  transform: translate(var(--magnetic-x, 0), var(--magnetic-y, 0));
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    scale var(--dur-1) var(--ease-press);
+}
+
+/* 指针在元素上时紧跟指针，离开后按弹簧曲线回位 */
+@media (hover: hover) and (pointer: fine) {
+  [data-magnetic]:hover {
+    transition:
+      transform 90ms linear,
+      border-color var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out),
+      scale var(--dur-1) var(--ease-press);
+  }
+}
+
+/* ---------- 降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .glass::before {
+    transition: none;
+  }
+
+  .glass--interactive,
+  [data-magnetic] {
+    transition: none;
+  }
+
+  [data-magnetic] {
+    transform: none;
+  }
+}
+
+/* 用户要求「减少透明」：填充改实色、模糊归零、高光与环境投影关闭。
+   走变量而不是逐个组件覆盖，这样所有消费 --glass-* 的表面一次性变实。 */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-blur: 0px;
+    --glass-saturate: 1;
+    --glass-fill: var(--surface-raised);
+    --glass-fill-strong: var(--surface-raised);
+    --glass-sheen: transparent;
+    --glass-sheen-fade: transparent;
+    --glass-highlight: transparent;
+    --glass-ambient: none;
+  }
+
+  /* 组件里写死模糊半径的表面一并关掉背景滤镜 */
+  .glass,
+  .site-header.is-scrolled,
+  .site-header.is-open,
+  .site-nav__pill,
+  .site-nav__dropdown,
+  .mobile-drawer,
+  .pagefind-panel,
+  .floating-toolbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass::before {
+    display: none;
+  }
+}
+
+/* 高对比（强制颜色）模式：阴影与渐变会被剥离，边界改用系统色 */
+@media (forced-colors: active) {
+  .glass,
+  .glass--strong,
+  .glass--float,
+  .glass--primary,
+  .site-nav__pill,
+  .site-nav__dropdown,
+  .mobile-drawer,
+  .pagefind-panel,
+  .floating-toolbar {
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass::before {
+    display: none;
+  }
+}

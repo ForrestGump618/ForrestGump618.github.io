@@ -3,15 +3,15 @@ import { writable } from "svelte/store";
 const STORAGE_KEY = "echo-fireworks";
 
 function readInitial(): boolean {
-  if (typeof window === "undefined") return true;
+  if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(STORAGE_KEY) !== "off";
+    return window.localStorage.getItem(STORAGE_KEY) === "on";
   } catch {
-    return true;
+    return false;
   }
 }
 
-/** 点击烟花开关：默认开启（恢复旧主题行为），可在悬浮工具栏关闭 */
+/** 点击烟花开关：默认关闭，避免干扰科研/长文阅读；可在命令面板（Ctrl+K）按需开启 */
 export const fireworksEnabled = writable(readInitial());
 
 export function toggleFireworks() {

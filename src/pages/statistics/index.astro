@@ -7,7 +7,18 @@ import ArticleStatisticsCharts from "@/components/statistics/ArticleStatisticsCh
 import "@/styles/collapse.css";
 
 const allPosts = await getCollection("posts");
-const statistics = buildSiteStatistics(allPosts);
+const publishedPosts = allPosts.filter((post) => !post.data.draft);
+const statistics = buildSiteStatistics(publishedPosts);
+
+const postRecords = publishedPosts.map((post) => {
+  const d = post.data.date;
+  const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return {
+    month,
+    categories: post.data.categories ?? [],
+    tags: post.data.tags ?? [],
+  };
+});
 
 const latestMonth = statistics.monthlyPostCounts.at(-1) || null;
 const lastUpdated = allPosts
@@ -22,19 +33,19 @@ const year = lastUpdated ? lastUpdated.getFullYear() : new Date().getFullYear();
 >
   <div class="wrap">
     <div class="statistics-kpi" role="list">
-      <article class="statistics-kpi-card" role="listitem">
+      <div class="statistics-kpi-card" role="listitem">
         <div class="statistics-kpi-label">{t("statistics.totalPosts")}</div>
         <div class="statistics-kpi-value">{statistics.totalPosts}</div>
-      </article>
-      <article class="statistics-kpi-card" role="listitem">
+      </div>
+      <div class="statistics-kpi-card" role="listitem">
         <div class="statistics-kpi-label">{t("statistics.totalCategories")}</div>
         <div class="statistics-kpi-value">{statistics.totalCategories}</div>
-      </article>
-      <article class="statistics-kpi-card" role="listitem">
+      </div>
+      <div class="statistics-kpi-card" role="listitem">
         <div class="statistics-kpi-label">{t("statistics.totalTags")}</div>
         <div class="statistics-kpi-value">{statistics.totalTags}</div>
-      </article>
-      <article class="statistics-kpi-card" role="listitem">
+      </div>
+      <div class="statistics-kpi-card" role="listitem">
         <div class="statistics-kpi-label">{t("statistics.topCategory")}</div>
         <div class="statistics-kpi-value statistics-kpi-value-sm">
           {
@@ -43,7 +54,7 @@ const year = lastUpdated ? lastUpdated.getFullYear() : new Date().getFullYear();
               : t("post.noContent")
           }
         </div>
-      </article>
+      </div>
     </div>
 
     <p class="statistics-summary">
@@ -63,6 +74,7 @@ const year = lastUpdated ? lastUpdated.getFullYear() : new Date().getFullYear();
       monthlyPostCounts={statistics.monthlyPostCounts}
       categoryCounts={statistics.categoryCounts}
       tagCounts={statistics.tagCounts}
+      postRecords={postRecords}
     />
   </div>
 </Layout>

@@ -175,7 +175,7 @@
 
 <section class="about-dialog" aria-label={title}>
   <header class="dialog-header">
-    <h3>{title}</h3>
+    <h2>{title}</h2>
     <p>{intro}</p>
   </header>
 
@@ -188,7 +188,7 @@
           {#if message.speaker === "bot"}
             <div class="author-avatar" aria-hidden="true">
               {#if authorAvatar}
-                <img src={authorAvatar} alt="" loading="lazy" decoding="async" />
+                <img src={authorAvatar} alt="" width="35" height="35" loading="lazy" decoding="async" />
               {:else}
                 <span>{authorInitial}</span>
               {/if}
@@ -235,17 +235,8 @@
   </div>
 
   <footer class="dialog-footer">
-    <div class="fake-input" class:is-typing={isTyping} aria-hidden="true">
-      <span class="fake-input-text"
-        >{isTyping
-          ? t("aboutDialog.typing.peerTyping")
-          : t("aboutDialog.typing.inputPlaceholder")}</span
-      >
-      <span class="fake-input-action">{t("aboutDialog.actions.send")}</span>
-    </div>
-
     {#if currentOptions.length > 0}
-      <div class="options-grid">
+      <div class="options-grid" aria-label="选择想了解的话题">
         {#each currentOptions as option}
           <button
             type="button"
@@ -308,7 +299,7 @@
     animation: dialog-header-flow 10s ease infinite;
   }
 
-  .dialog-header h3 {
+  .dialog-header h2 {
     margin: 0;
     font-size: 1rem;
     color: var(--grey-7);
@@ -453,46 +444,6 @@
 
   .typing-dot:nth-child(3) {
     animation-delay: 0.24s;
-  }
-
-  .fake-input {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.7rem;
-    padding: 0.55rem 0.72rem;
-    border: 1px solid var(--grey-3);
-    border-radius: 0.75rem;
-    background: var(--grey-0);
-    color: var(--grey-5);
-    box-shadow: inset 0 1px 0 var(--grey-1);
-    animation: dialog-fade-in 0.24s ease;
-  }
-
-  .fake-input.is-typing {
-    border-color: var(--dialog-accent);
-    box-shadow:
-      inset 0 1px 0 var(--grey-1),
-      0 0 0 1px var(--color-red-a1);
-  }
-
-  .fake-input-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.86rem;
-    line-height: 1.4;
-  }
-
-  .fake-input-action {
-    flex-shrink: 0;
-    font-size: 0.76rem;
-    color: var(--dialog-accent);
-    border: 1px solid var(--grey-3);
-    border-radius: 9999px;
-    background: var(--grey-1);
-    padding: 0.2rem 0.5rem;
   }
 
   .dialog-footer {
@@ -675,7 +626,6 @@
     .dialog-header,
     .dialog-empty,
     .dialog-end,
-    .fake-input,
     .options-grid,
     .option-button,
     .restart-button,

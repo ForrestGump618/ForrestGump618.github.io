@@ -16,15 +16,19 @@
 }
 
 .tag-cloud-container .item.header a {
-  border-bottom: 0.0625rem dashed var(--grey-4);
   color: var(--primary-color);
-  text-decoration: none;
-  transition: all 0.3s ease;
+  /* 原生下划线替代 border-bottom 模拟：保留虚线与细线视觉 */
+  text-decoration: underline dashed var(--grey-4);
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
+  transition:
+    color 0.3s ease,
+    text-decoration-color 0.3s ease;
 }
 
 .tag-cloud-container .item.header a:hover {
-  border-bottom-color: var(--color-blue);
   color: var(--color-blue);
+  text-decoration-color: var(--color-blue);
 }
 
 /* Tag cloud layout */

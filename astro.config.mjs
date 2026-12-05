@@ -29,6 +29,7 @@ import satteriAutoImport from "./src/satteri-plugins/auto-import.ts";
 import satteriEmoji from "./src/satteri-plugins/emoji.ts";
 import satteriRubyDirective from "./src/satteri-plugins/ruby-directive.ts";
 import codeGroup from "./src/satteri-plugins/code-group.ts";
+import demoteH1 from "./src/satteri-plugins/demote-h1.ts";
 
 const mdxAutoImports = [
   "@/components/mdx/Spoiler.astro",
@@ -71,7 +72,8 @@ export default defineConfig({
   },
 
   prefetch: {
-    prefetchAll: true,
+    // 长列表页不再预取全部链接；关键链接改用 data-astro-prefetch 显式开启
+    prefetchAll: false,
     defaultStrategy: "hover",
   },
 
@@ -131,6 +133,7 @@ export default defineConfig({
         headingAttributes: true,
       },
       mdastPlugins: [
+        demoteH1(),
         satteriAutoImport(mdxAutoImports),
         satteriBreaks(),
         satteriIns(),

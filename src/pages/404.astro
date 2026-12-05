@@ -5,8 +5,6 @@ import { toCategoryHref } from "@/toolkit/posts/url";
 
 const posts = await getCollection("posts");
 const published = posts.filter((post) => !post.data.draft);
-const categoryCount = new Set(published.flatMap((post) => post.data.categories ?? [])).size;
-const tagCount = new Set(published.flatMap((post) => post.data.tags ?? [])).size;
 const recentPosts = published
   .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 5)
@@ -24,7 +22,7 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
   .map((name) => ({ name, href: toCategoryHref(name) }));
 ---
 
-<Layout pageTitle="页面不存在" description="你访问的页面不存在，可能已被移动或删除。">
+<Layout pageTitle="页面不存在" hidePageHeader={true} description="你访问的页面不存在，可能已被移动或删除。">
   <Fragment slot="head">
     <meta name="robots" content="noindex" />
   </Fragment>
@@ -37,8 +35,8 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
         你访问的地址可能已经被移动、重命名，或者从来没有存在过。可以从下面的入口重新出发。
       </p>
       <div class="notfound__actions">
-        <a class="btn btn-solid" href="/">回到首页</a>
-        <a class="btn" href="/archives/">浏览归档</a>
+        <a class="action-link action-link--primary glass glass--primary glass--interactive" href="/">回到首页</a>
+        <a class="action-link glass glass--interactive" href="/archives/">浏览归档</a>
       </div>
 
       {
@@ -76,18 +74,19 @@ const categoryNames = [...new Set(published.flatMap((post) => post.data.categori
 
 <style>
   .notfound {
-    max-width: 40rem;
-    padding: 1rem 0 3rem;
+    max-width: 42rem;
+    margin-inline: auto;
+    padding: 1.5rem 0 3rem;
   }
 
   .notfound__code {
     margin: 0 0 0.6rem;
-    font-family: var(--font-serif, serif);
-    font-size: clamp(3.2rem, 9vw, 5.4rem);
-    font-weight: 600;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: clamp(3.4rem, 9vw, 5.4rem);
+    font-weight: 700;
     line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--border-color, rgb(0 0 0 / 16%));
+    letter-spacing: -0.04em;
+    color: color-mix(in oklab, var(--primary-color) 76%, var(--surface-page));
     font-variant-numeric: tabular-nums;
   }
 

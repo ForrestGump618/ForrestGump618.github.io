@@ -15,7 +15,19 @@ html {
   text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + 1.5rem);
+  /* 基线交给系统偏好；用户覆盖由 <meta name="color-scheme"> 表达，样式不依赖脚本 */
+  color-scheme: light dark;
+  /* 原生控件（复选框 / 单选 / 进度条 / range）跟随站点主色 */
+  accent-color: var(--primary-color);
+}
+
+/* 读取 head 里的 color-scheme 覆盖值（由主题脚本同步），映射回 CSS color-scheme */
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
 }
 
 :root[data-theme="dark"] {
@@ -30,7 +42,13 @@ html {
 
 body {
   margin: 0;
-  background: var(--surface-page);
+  background-color: var(--surface-page);
+  background-image: radial-gradient(
+    72% 30rem at 50% -6rem,
+    color-mix(in oklab, var(--primary-color) 6.5%, transparent),
+    transparent 74%
+  );
+  background-repeat: no-repeat;
   color: var(--text-color);
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -41,6 +59,19 @@ body {
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
   text-autospace: normal;
+}
+
+:root[data-theme="dark"] body {
+  background-image: radial-gradient(
+    72% 32rem at 50% -6rem,
+    color-mix(in oklab, var(--primary-color) 10%, transparent),
+    transparent 76%
+  );
+}
+
+::selection {
+  background: color-mix(in oklab, var(--primary-color) 18%, transparent);
+  color: var(--text-color);
 }
 
 /* 中文标点与中西文间距交给浏览器（渐进增强） */
@@ -62,6 +93,11 @@ h6 {
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 p,
@@ -207,42 +243,12 @@ hr {
   background: var(--border-color);
 }
 
-::selection {
-  background: color-mix(in oklab, var(--color-pink) 22%, transparent);
-  color: var(--text-color);
-}
-
-/* 键盘焦点：始终可辨识，且与强调色一致 */
-:focus-visible {
+/* 键盘焦点：始终可辨识，且与强调色一致；
+   具备外层容器聚焦环的表单输入框（评论区/命令面板/工具箱搜索）交由外层 :focus-within 柔和呈现，避免点击出现生硬蓝框 */
+:focus-visible:not(.wl-editor):not(.wl-input):not(.sp__input):not(.stars-search__input) {
   outline: 2px solid color-mix(in oklab, var(--primary-color) 65%, transparent);
   outline-offset: 3px;
   border-radius: var(--radius-xs);
-}
-
-/* 细滚动条（不影响触屏） */
-@media (pointer: fine) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--grey-4) transparent;
-  }
-
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--grey-4);
-    border: 3px solid transparent;
-    background-clip: content-box;
-    border-radius: var(--radius-full);
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--grey-5);
-    background-clip: content-box;
-    border: 3px solid transparent;
-  }
 }
 
 /* ===================== 可访问性 ===================== */
@@ -600,43 +606,42 @@ main {
   }
 }
 
-/* 恒在首屏外的重文本区跳过离屏布局与 shaping，降低首屏首次 Layout 成本；
-   auto 记住渲染后的真实尺寸，滚入时不产生可见偏移 */
-.comment,
-.site-footer {
+/* 恒在首屏外的重评论区跳过离屏布局与 shaping，降低首屏首次 Layout 成本；
+   页脚不启用 content-visibility，避免切换深浅主题后离屏链接继承旧主题色导致对比度失真 */
+.comment {
   content-visibility: auto;
   contain-intrinsic-size: auto 480px;
 }
 
-.site-footer {
-  contain-intrinsic-size: auto 360px;
-}
-
-/* 主题化滚动条：宽度 / 轨道 / 滑块取自站点调色板 */
+/* 主题化滚动条：标准属性优先（scrollbar-color / scrollbar-width 会被继承，
+   写在 html 上即可覆盖全站滚动容器）。滑块用 --grey-5，对轨道 --grey-1 的对比度 ≥3:1；
+   不使用 scrollbar-width: thin —— 细滑块的目标尺寸过小。
+   ::-webkit-* 回退只在不支持标准属性的旧内核上启用，避免同一元素上两套机制互相禁用。 */
 html {
-  scrollbar-width: thin;
-  scrollbar-color: var(--grey-4) var(--grey-1);
+  scrollbar-color: var(--grey-5) var(--grey-1);
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+@supports not (scrollbar-color: auto) {
+  html::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
 
-::-webkit-scrollbar-track {
-  background: var(--grey-1);
-}
+  html::-webkit-scrollbar-track {
+    background: var(--grey-1);
+  }
 
-::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: var(--radius-full);
-  background: var(--grey-4);
-  background-clip: content-box;
-}
+  html::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: var(--radius-full);
+    background: var(--grey-5);
+    background-clip: content-box;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklab, var(--primary-color) 65%, var(--grey-4));
-  background-clip: content-box;
+  html::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--primary-color) 65%, var(--grey-5));
+    background-clip: content-box;
+  }
 }
 
 ::selection {

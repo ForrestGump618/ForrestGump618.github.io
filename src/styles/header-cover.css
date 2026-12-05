@@ -1,10 +1,7 @@
 /* HeaderCover 相关样式 */
 
 /* 针对无法用 UnoCSS 表达的复杂样式 */
-#imgs {
-  content-visibility: auto;
-  contain-intrinsic-size: 100vw 70vh;
-}
+/* 首屏 fixed 封面可能是 LCP 候选：content-visibility 会推迟其渲染，故不再使用 */
 
 /* 遮罩层过渡效果 */
 .imgs-overlay {

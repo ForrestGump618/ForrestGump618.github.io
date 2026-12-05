@@ -1,0 +1,172 @@
+/* ============================================================
+   Recent.design-inspired Pointer Craft & Tactile Press Physics
+   - 仅在精细指针设备（鼠标/触控板）启用 28x28 定制 SVG 指针
+   - 输入框与代码选区恢复原生 text 光标，避免干扰阅读与复制
+   - 统一 0.12s cubic-bezier(0.2, 0, 0, 1) scale(0.97) 物理按压反馈
+   ============================================================ */
+
+@media (pointer: fine) {
+  :root {
+    --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cdefs%3E%3Cfilter id='s' x='-25%25' y='-20%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='1.2' stdDeviation='1.6' flood-color='%230f172a' flood-opacity='0.26'/%3E%3C/filter%3E%3C/defs%3E%3Cpath filter='url(%23s)' d='M5.5 4.2L21.2 13.4L14.2 15.1L10.7 21.8L5.5 4.2Z' fill='%230f172a' stroke='%23ffffff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 5 4, auto;
+    --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cdefs%3E%3Cfilter id='s' x='-25%25' y='-20%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='1.4' stdDeviation='1.8' flood-color='%231d4ed8' flood-opacity='0.34'/%3E%3C/filter%3E%3C/defs%3E%3Cpath filter='url(%23s)' d='M5.5 4.2L21.2 13.4L14.2 15.1L10.7 21.8L5.5 4.2Z' fill='%232563eb' stroke='%23ffffff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 5 4, pointer;
+  }
+
+  :root[data-theme="dark"] {
+    --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cdefs%3E%3Cfilter id='s' x='-25%25' y='-20%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='1.4' stdDeviation='1.8' flood-color='%23000000' flood-opacity='0.55'/%3E%3C/filter%3E%3C/defs%3E%3Cpath filter='url(%23s)' d='M5.5 4.2L21.2 13.4L14.2 15.1L10.7 21.8L5.5 4.2Z' fill='%23f8fafc' stroke='%230f172a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 5 4, auto;
+    --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cdefs%3E%3Cfilter id='s' x='-25%25' y='-20%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='1.4' stdDeviation='2' flood-color='%23000000' flood-opacity='0.55'/%3E%3C/filter%3E%3C/defs%3E%3Cpath filter='url(%23s)' d='M5.5 4.2L21.2 13.4L14.2 15.1L10.7 21.8L5.5 4.2Z' fill='%2360a5fa' stroke='%230f172a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 5 4, pointer;
+  }
+
+  html,
+  body {
+    cursor: var(--cursor-default);
+  }
+
+  a,
+  button:not(:disabled),
+  summary,
+  [role="button"],
+  [role="tab"],
+  .action-link,
+  .tool-btn,
+  .stars-pill,
+  .lab-tab,
+  .cmd-chip {
+    cursor: var(--cursor-pointer);
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  pre,
+  code {
+    cursor: text;
+  }
+
+  input[type="range"],
+  input[type="checkbox"],
+  input[type="radio"],
+  select {
+    cursor: var(--cursor-pointer);
+  }
+
+  image-zoom img[role="button"] {
+    cursor: zoom-in;
+  }
+}
+
+/* 统一 tactile press-down（参照 recent.design 0.12s cubic-bezier(0.2, 0, 0, 1) scale(0.97)） */
+:is(
+    .action-link,
+    .tool-btn,
+    .stars-pill,
+    .lab-tab,
+    .cmd-chip,
+    .gallery__card,
+    .star-card,
+    .tag-card,
+    .friend-card,
+    .timeline-pill,
+    .stats-pill
+  ) {
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:is(
+    .action-link,
+    .tool-btn,
+    .stars-pill,
+    .lab-tab,
+    .cmd-chip,
+    .gallery__card,
+    .star-card,
+    .tag-card,
+    .friend-card,
+    .timeline-pill,
+    .stats-pill
+  ):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 点击涟漪微环（由 PointerCraft.svelte 在点击瞬间动态挂载，零常驻开销） */
+.pointer-click-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  margin-top: -15px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in oklab, var(--primary-color) 72%, transparent);
+  background: color-mix(in oklab, var(--primary-color) 10%, transparent);
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate3d(var(--cx, 0px), var(--cy, 0px), 0) scale(0.28);
+  opacity: 0.92;
+  will-change: transform, opacity;
+  animation: pointer-ring-pop 320ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.pointer-click-ring::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  opacity: 0.9;
+  animation: pointer-dot-fade 240ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@keyframes pointer-ring-pop {
+  to {
+    transform: translate3d(var(--cx, 0px), var(--cy, 0px), 0) scale(1.22);
+    opacity: 0;
+  }
+}
+
+@keyframes pointer-dot-fade {
+  to {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* View Transition 径向波纹主题切换 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      .action-link,
+      .tool-btn,
+      .stars-pill,
+      .lab-tab,
+      .cmd-chip,
+      .gallery__card,
+      .star-card,
+      .tag-card,
+      .friend-card,
+      .timeline-pill,
+      .stats-pill
+    ):active {
+    transform: none;
+  }
+
+  .pointer-click-ring {
+    display: none;
+  }
+}

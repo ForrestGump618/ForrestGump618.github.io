@@ -1,69 +1,376 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
+  import type { SearchMetaPost } from "@/pages/search-meta.json";
   import { lockBodyScroll } from "@/toolkit/ui/scrollLock";
+  import { toggleThemeWithTransition, type ThemeMode } from "@/toolkit/ui/theme";
+  import { fireworksEnabled, toggleFireworks } from "@/stores/fireworksStore";
+  import { showToast } from "@/toolkit/ui/toast";
 
   let { onOpen }: { onOpen?: () => void } = $props();
 
   const isDev = import.meta.env.DEV;
   const pagefindInstanceName = "global-search";
+
+  type PaletteScope = "all" | "posts" | "commands" | "fulltext";
+
+  interface CommandItem {
+    id: string;
+    kind: "action" | "page" | "post";
+    title: string;
+    subtitle: string;
+    keywords: string;
+    icon: string;
+    href?: string;
+    shortcut?: string;
+    run?: () => void;
+    post?: SearchMetaPost;
+  }
+
   let panelElement = $state<HTMLDialogElement>();
-  let closeButton = $state<HTMLButtonElement>();
+  let searchInput = $state<HTMLInputElement>();
+  let listElement = $state<HTMLDivElement>();
   let returnFocus: HTMLElement | undefined;
   let unlock: (() => void) | undefined;
   let pressOnBackdrop = false;
-  let loading = $state(false);
-  let loaded = $state(false);
-  let failed = $state(false);
+
+  let query = $state("");
+  let scope = $state<PaletteScope>("all");
+  let selectedIndex = $state(0);
+  let posts = $state<SearchMetaPost[]>([]);
+  let metaLoaded = $state(false);
+
+  let pfLoading = $state(false);
+  let pfLoaded = $state(false);
+  let pfFailed = $state(false);
   let pagefindTheme = $state<"light" | "dark">("light");
+
+  async function ensureMeta() {
+    if (metaLoaded) return;
+    try {
+      const res = await fetch("/search-meta.json");
+      if (res.ok) {
+        const data = (await res.json()) as { posts?: SearchMetaPost[] };
+        posts = data.posts ?? [];
+        metaLoaded = true;
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   function loadPagefindStyles() {
     return new Promise<void>((resolve, reject) => {
+      if (document.querySelector('link[href="/pagefind/pagefind-component-ui.css"]')) {
+        resolve();
+        return;
+      }
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = "/pagefind/pagefind-component-ui.css";
       link.addEventListener("load", () => resolve(), { once: true });
-      link.addEventListener("error", () => {
-        link.remove();
-        reject(new Error("Pagefind 样式加载失败"));
-      }, { once: true });
+      link.addEventListener(
+        "error",
+        () => {
+          link.remove();
+          reject(new Error("Pagefind 样式加载失败"));
+        },
+        { once: true },
+      );
       document.head.append(link);
     });
   }
 
   async function loadPagefind() {
-    if (isDev || loading || loaded) return;
-    loading = true;
-    failed = false;
+    if (isDev || pfLoading || pfLoaded) return;
+    pfLoading = true;
+    pfFailed = false;
     try {
-      await Promise.all([
-        import("@pagefind/component-ui"),
-        loadPagefindStyles(),
-      ]);
-      loaded = true;
+      await Promise.all([import("@pagefind/component-ui"), loadPagefindStyles()]);
+      pfLoaded = true;
     } catch (error) {
-      failed = true;
+      pfFailed = true;
       console.warn("Pagefind 加载失败", error);
     } finally {
-      loading = false;
+      pfLoading = false;
+    }
+  }
+
+  function runToggleTheme() {
+    const cur: ThemeMode = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    toggleThemeWithTransition(document, window, cur, {
+      x: Math.round(window.innerWidth / 2),
+      y: Math.round(window.innerHeight * 0.22),
+    });
+    void closeSearch();
+  }
+
+  async function runCopyUrl() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showToast("已复制当前页面链接", "success");
+    } catch {
+      showToast("复制失败，请手动复制地址栏", "error");
+    }
+    void closeSearch();
+  }
+
+  function runToggleFireworks() {
+    toggleFireworks();
+    showToast($fireworksEnabled ? "已开启点击烟花彩蛋" : "已关闭点击烟花", "info");
+    void closeSearch();
+  }
+
+  const baseCommands = $derived<CommandItem[]>([
+    {
+      id: "cmd-theme",
+      kind: "action",
+      title: pagefindTheme === "dark" ? "切换到浅色模式" : "切换到深色模式",
+      subtitle: "View Transition 径向主题切换",
+      keywords: "theme dark light 主题 浅色 深色 夜间",
+      icon: pagefindTheme === "dark" ? "i-ri-sun-line" : "i-ri-moon-line",
+      shortcut: "T",
+      run: runToggleTheme,
+    },
+    {
+      id: "cmd-random",
+      kind: "page",
+      title: "随机读一篇笔记",
+      subtitle: "漫游全站 49 篇学习记录",
+      keywords: "random shuffle 随机 漫游",
+      icon: "i-ri-shuffle-line",
+      href: "/random/",
+    },
+    {
+      id: "cmd-copy",
+      kind: "action",
+      title: "复制当前页面链接",
+      subtitle: "一键复制 URL 到剪贴板",
+      keywords: "copy url link 复制 链接 分享",
+      icon: "i-ri-link",
+      run: runCopyUrl,
+    },
+    {
+      id: "cmd-archives",
+      kind: "page",
+      title: "研究时间轴与全部归档",
+      subtitle: "按年份与学科筛选全部笔记",
+      keywords: "archives timeline 归档 时间轴 全部文章",
+      icon: "i-ri-time-line",
+      href: "/archives/",
+    },
+    {
+      id: "cmd-stars",
+      kind: "page",
+      title: "科研工具箱",
+      subtitle: "42 项生信、文献、AIGC 与开发工具",
+      keywords: "stars toolbox tools 工具箱 生信 导航",
+      icon: "i-ri-compass-3-line",
+      href: "/stars/",
+    },
+    {
+      id: "cmd-stats",
+      kind: "page",
+      title: "写作统计与图表分析",
+      subtitle: "交互式月度趋势、分类与核心标签分布",
+      keywords: "statistics charts 统计 图表 数据",
+      icon: "i-ri-bar-chart-2-line",
+      href: "/statistics/",
+    },
+    {
+      id: "cmd-tags",
+      kind: "page",
+      title: "标签索引",
+      subtitle: "高频主题卡片与细分标签云",
+      keywords: "tags 标签 索引",
+      icon: "i-ri-price-tag-3-line",
+      href: "/tags/",
+    },
+    {
+      id: "cmd-about",
+      kind: "page",
+      title: "关于 Forrest Gump",
+      subtitle: "开源项目 Eve / celltogwas 与快速对话",
+      keywords: "about 关于 个人简介 联系",
+      icon: "i-ri-user-3-line",
+      href: "/about/",
+    },
+    {
+      id: "cmd-fireworks",
+      kind: "action",
+      title: $fireworksEnabled ? "关闭点击烟花彩蛋" : "开启点击烟花彩蛋",
+      subtitle: "可选的页面点击粒子特效",
+      keywords: "fireworks 烟花 彩蛋 特效",
+      icon: "i-ri-sparkling-line",
+      run: runToggleFireworks,
+    },
+  ]);
+
+  function scoreMatch(item: CommandItem, q: string): number {
+    if (!q) return 1;
+    const lower = q.toLowerCase();
+    const title = item.title.toLowerCase();
+    const sub = item.subtitle.toLowerCase();
+    const kw = item.keywords.toLowerCase();
+    if (title === lower) return 100;
+    if (title.startsWith(lower)) return 85;
+    if (title.includes(lower)) return 70;
+    if (kw.includes(lower)) return 50;
+    if (sub.includes(lower)) return 35;
+    // 多词 AND 匹配
+    const tokens = lower.split(/\s+/).filter(Boolean);
+    if (tokens.length > 1) {
+      const hay = `${title} ${sub} ${kw}`;
+      if (tokens.every((tok) => hay.includes(tok))) return 42;
+    }
+    return 0;
+  }
+
+  const results = $derived.by<CommandItem[]>(() => {
+    if (scope === "fulltext") return [];
+    const q = query.trim();
+
+    const postItems: CommandItem[] = posts.map((post) => ({
+      id: `post-${post.slug}`,
+      kind: "post",
+      title: post.title,
+      subtitle: `${post.category} · ${post.date} · ${post.readTime} 分钟`,
+      keywords: `${post.category} ${post.tags.join(" ")} ${post.summary}`,
+      icon: "i-ri-article-line",
+      href: post.href,
+      post,
+    }));
+
+    const pool =
+      scope === "posts"
+        ? postItems
+        : scope === "commands"
+          ? baseCommands
+          : q
+            ? [...postItems, ...baseCommands]
+            : [...baseCommands.slice(0, 5), ...postItems.slice(0, 8)];
+
+    if (!q) return pool;
+
+    return pool
+      .map((item) => ({ item, score: scoreMatch(item, q) }))
+      .filter((entry) => entry.score > 0)
+      .toSorted((a, b) => b.score - a.score)
+      .slice(0, 18)
+      .map((entry) => entry.item);
+  });
+
+  const activeItem = $derived<CommandItem | undefined>(results[selectedIndex] ?? results[0]);
+
+  $effect(() => {
+    // 当查询或范围变化时重置选中项
+    void query;
+    void scope;
+    selectedIndex = 0;
+  });
+
+  $effect(() => {
+    if (scope === "fulltext" && !pfLoaded && !pfLoading && !isDev) {
+      void loadPagefind();
+    }
+  });
+
+  function executeItem(item: CommandItem | undefined) {
+    if (!item) return;
+    if (item.run) {
+      item.run();
+      return;
+    }
+    if (item.href) {
+      void closeSearch();
+      window.location.href = item.href;
+    }
+  }
+
+  function switchToFulltext() {
+    scope = "fulltext";
+    void loadPagefind().then(() => {
+      requestAnimationFrame(() => {
+        const pfInput = panelElement?.querySelector<HTMLInputElement>("pagefind-input input");
+        if (pfInput && query.trim()) {
+          pfInput.value = query.trim();
+          pfInput.dispatchEvent(new Event("input", { bubbles: true }));
+          pfInput.focus();
+        }
+      });
+    });
+  }
+
+  function scrollSelectedIntoView() {
+    requestAnimationFrame(() => {
+      const el = listElement?.querySelector<HTMLElement>('[aria-selected="true"]');
+      el?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function onDialogKeydown(event: KeyboardEvent) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      void closeSearch();
+      return;
+    }
+
+    if (scope === "fulltext") {
+      if (event.key === "Tab" && !event.shiftKey) {
+        event.preventDefault();
+        scope = "all";
+        requestAnimationFrame(() => searchInput?.focus());
+      }
+      return;
+    }
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (results.length > 0) {
+        selectedIndex = (selectedIndex + 1) % results.length;
+        scrollSelectedIntoView();
+      }
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (results.length > 0) {
+        selectedIndex = (selectedIndex - 1 + results.length) % results.length;
+        scrollSelectedIntoView();
+      }
+    } else if (event.key === "Enter") {
+      if (results.length > 0) {
+        event.preventDefault();
+        executeItem(results[selectedIndex]);
+      } else if (query.trim() && !isDev) {
+        event.preventDefault();
+        switchToFulltext();
+      }
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      const order: PaletteScope[] = ["all", "posts", "commands", "fulltext"];
+      const idx = order.indexOf(scope);
+      scope = order[(idx + 1) % order.length];
     }
   }
 
   export function openSearch(trigger?: HTMLElement) {
-    if (!panelElement || !closeButton) return;
+    if (!panelElement) return;
     if (panelElement.open) {
       panelElement.removeAttribute("data-closing");
       return;
     }
     onOpen?.();
     returnFocus = trigger;
+    scope = "all";
+    query = "";
+    selectedIndex = 0;
     panelElement.showModal();
-    closeButton.focus({ preventScroll: true });
     unlock = lockBodyScroll(document, {
       innerWidth: window.innerWidth,
       getComputedPaddingInlineEnd: () => window.getComputedStyle(document.body).paddingInlineEnd,
     });
-    if (loaded) focusSearchInput();
-    else void loadPagefind();
+    void ensureMeta();
+    void tick().then(() => {
+      searchInput?.focus({ preventScroll: true });
+    });
   }
 
   async function closeSearch() {
@@ -81,34 +388,39 @@
     returnFocus = undefined;
   }
 
-  function focusSearchInput() {
-    requestAnimationFrame(() => {
-      if (!panelElement?.open || document.activeElement !== closeButton) return;
-      panelElement.querySelector<HTMLElement>("pagefind-input")?.focus();
-    });
-  }
-
   function isBackdrop(event: PointerEvent) {
     if (event.target !== panelElement || !panelElement) return false;
     const bounds = panelElement.getBoundingClientRect();
-    return event.clientX < bounds.left || event.clientX > bounds.right
-      || event.clientY < bounds.top || event.clientY > bounds.bottom;
+    return (
+      event.clientX < bounds.left ||
+      event.clientX > bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY > bounds.bottom
+    );
   }
 
-  $effect(() => {
-    if (loaded) focusSearchInput();
-  });
-
   function onShortcut(event: KeyboardEvent) {
-    if (event.defaultPrevented || event.repeat || !(event.ctrlKey || event.metaKey)
-      || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      !(event.ctrlKey || event.metaKey) ||
+      event.altKey ||
+      event.shiftKey ||
+      event.key.toLowerCase() !== "k"
+    )
+      return;
 
-    const editable = event.composedPath().some((item) =>
-      item instanceof HTMLElement && (item.matches("input, textarea, select") || item.isContentEditable),
-    );
+    const editable = event
+      .composedPath()
+      .some(
+        (item) =>
+          item instanceof HTMLElement &&
+          (item.matches("input, textarea, select") || item.isContentEditable),
+      );
     if (editable) return;
     event.preventDefault();
-    openSearch();
+    if (panelElement?.open) void closeSearch();
+    else openSearch();
   }
 
   onMount(() => {
@@ -119,15 +431,13 @@
     syncTheme();
     const observer = new MutationObserver(syncTheme);
     observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    // boot 脚本可能在水合前已打开面板：接管滚动锁与索引加载，避免停在“正在加载”
     if (panelElement?.open) {
       returnFocus = document.getElementById("search") ?? undefined;
       unlock = lockBodyScroll(document, {
         innerWidth: window.innerWidth,
-        getComputedPaddingInlineEnd: () =>
-          window.getComputedStyle(document.body).paddingInlineEnd,
+        getComputedPaddingInlineEnd: () => window.getComputedStyle(document.body).paddingInlineEnd,
       });
-      void loadPagefind();
+      void ensureMeta();
     }
     return () => {
       unlock?.();
@@ -137,13 +447,15 @@
 </script>
 
 <svelte:window onkeydown={onShortcut} />
+
 <dialog
   id="site-search"
-  class="pagefind-panel"
-  aria-label="Search"
+  class="spotlight"
+  aria-label="全站搜索与快捷指令"
   {...{ closedby: "any" }}
   bind:this={panelElement}
   data-pf-theme={pagefindTheme}
+  onkeydown={onDialogKeydown}
   oncancel={(event) => {
     event.preventDefault();
     void closeSearch();
@@ -158,302 +470,629 @@
     pressOnBackdrop = false;
   }}
 >
-    <div class="search-panel__bar">
-      <span class="search-panel__label">
-        <span class="search-panel__icon i-ri-search-line" aria-hidden="true"></span>
-        全站搜索
-      </span>
-      <button
-        bind:this={closeButton}
-        type="button"
-        class="search-panel__close"
-        onclick={closeSearch}
-        aria-label="Close search"
-      >
-        <span class="i-ri-close-line" aria-hidden="true"></span>
-      </button>
-    </div>
-
-    <div class="search-panel__body">
-      {#if isDev}
-        <p class="dev-tip">开发模式未生成搜索索引。请构建站点后使用预览验证搜索。</p>
-      {:else if failed}
-        <div class="dev-tip" role="status">
-          搜索加载失败。
-          <button type="button" onclick={loadPagefind}>重试</button>
-        </div>
-      {:else if !loaded}
-        <p class="search-panel__loading" role="status">正在加载搜索…</p>
-      {:else}
-        <div
-          class="pagefind-component-shell"
-          data-testid="pagefind-component-shell"
+  <div class="sp__header">
+    <span class="sp__search-icon i-ri-search-2-line" aria-hidden="true"></span>
+    {#if scope !== "fulltext"}
+      <input
+        bind:this={searchInput}
+        type="search"
+        class="sp__input"
+        placeholder="搜索 49 篇科研笔记、标签或快捷指令…"
+        aria-label="搜索笔记与指令"
+        autocomplete="off"
+        spellcheck="false"
+        bind:value={query}
+      />
+      {#if query}
+        <button
+          type="button"
+          class="sp__clear"
+          onclick={() => {
+            query = "";
+            searchInput?.focus();
+          }}
+          aria-label="清空输入"
         >
-          <pagefind-config
+          <span class="i-ri-close-circle-fill" aria-hidden="true"></span>
+        </button>
+      {/if}
+    {:else}
+      <span class="sp__fulltext-title">Pagefind 全文正文检索引擎</span>
+    {/if}
+    <button
+      type="button"
+      class="sp__close"
+      onclick={closeSearch}
+      aria-label="关闭命令面板"
+    >
+      <kbd>ESC</kbd>
+    </button>
+  </div>
+
+  <div class="sp__scopes" role="tablist" aria-label="检索范围">
+    <button
+      type="button"
+      role="tab"
+      aria-selected={scope === "all"}
+      class="sp__scope"
+      class:is-active={scope === "all"}
+      onclick={() => {
+        scope = "all";
+        requestAnimationFrame(() => searchInput?.focus());
+      }}
+    >
+      全部
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={scope === "posts"}
+      class="sp__scope"
+      class:is-active={scope === "posts"}
+      onclick={() => {
+        scope = "posts";
+        requestAnimationFrame(() => searchInput?.focus());
+      }}
+    >
+      笔记 <span>{posts.length || 49}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={scope === "commands"}
+      class="sp__scope"
+      class:is-active={scope === "commands"}
+      onclick={() => {
+        scope = "commands";
+        requestAnimationFrame(() => searchInput?.focus());
+      }}
+    >
+      指令
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={scope === "fulltext"}
+      class="sp__scope"
+      class:is-active={scope === "fulltext"}
+      onclick={switchToFulltext}
+    >
+      正文全文
+    </button>
+  </div>
+
+  {#if scope === "fulltext"}
+    <div class="sp__fulltext-body">
+      {#if isDev}
+        <p class="sp__empty">开发模式未生成 Pagefind 索引，请构建站点后在预览环境使用正文全文搜索。</p>
+      {:else if pfFailed}
+        <div class="sp__empty" role="status">
+          全文索引加载失败。<button type="button" class="sp__retry" onclick={loadPagefind}>重试</button>
+        </div>
+      {:else if !pfLoaded}
+        <p class="sp__empty" role="status">正在加载 Pagefind 全文索引…</p>
+      {:else}
+        <div class="pagefind-component-shell" data-testid="pagefind-component-shell">
+          <pagefind-input
             instance={pagefindInstanceName}
-            bundle-path="/pagefind/"
-          ></pagefind-config>
-
-          <div class="pagefind-component-header">
-            <pagefind-input
-              instance={pagefindInstanceName}
-              debounce={200}
-              placeholder="搜索标题、摘要或正文…"
-            ></pagefind-input>
-          </div>
-
-          <div
-            class="pagefind-component-results"
-            id="pagefind-results-region"
-            data-testid="pagefind-results-region"
-          >
-            <pagefind-summary instance={pagefindInstanceName}
-            ></pagefind-summary>
-            <pagefind-results instance={pagefindInstanceName}
-            ></pagefind-results>
-          </div>
-
-          <div class="pagefind-component-footer">
-            <pagefind-keyboard-hints instance={pagefindInstanceName}
-            ></pagefind-keyboard-hints>
-          </div>
+            placeholder="输入正文关键词进行全站深度检索…"
+          ></pagefind-input>
+          <pagefind-summary instance={pagefindInstanceName}></pagefind-summary>
+          <pagefind-results instance={pagefindInstanceName} show-images="false"></pagefind-results>
         </div>
       {/if}
     </div>
+  {:else}
+    <div class="sp__split">
+      <div class="sp__list" role="listbox" aria-label="搜索结果" bind:this={listElement}>
+        {#if results.length === 0}
+          <div class="sp__empty">
+            <p>未找到标题或标签匹配「{query}」的条目</p>
+            {#if !isDev && query.trim()}
+              <button type="button" class="sp__fallback-btn" onclick={switchToFulltext}>
+                <span class="i-ri-file-search-line" aria-hidden="true"></span>
+                使用 Pagefind 在 9,000+ 正文词汇中深度搜索「{query}」
+              </button>
+            {/if}
+          </div>
+        {:else}
+          {#each results as item, i (item.id)}
+            <button
+              type="button"
+              role="option"
+              aria-selected={i === selectedIndex}
+              class="sp__row"
+              class:is-selected={i === selectedIndex}
+              onmouseenter={() => (selectedIndex = i)}
+              onclick={() => executeItem(item)}
+            >
+              <span class={`sp__row-icon ${item.icon}`} aria-hidden="true"></span>
+              <span class="sp__row-main">
+                <span class="sp__row-title">{item.title}</span>
+                <span class="sp__row-sub">{item.subtitle}</span>
+              </span>
+              <span class="sp__row-badge">
+                {item.kind === "post" ? "笔记" : item.kind === "action" ? "指令" : "页面"}
+              </span>
+            </button>
+          {/each}
+          {#if query.trim() && !isDev}
+            <button type="button" class="sp__row sp__row--deep" onclick={switchToFulltext}>
+              <span class="sp__row-icon i-ri-file-search-line" aria-hidden="true"></span>
+              <span class="sp__row-main">
+                <span class="sp__row-title">在正文全文中搜索「{query}」</span>
+                <span class="sp__row-sub">切换到 Pagefind 正文级索引</span>
+              </span>
+              <span class="sp__row-badge">全文</span>
+            </button>
+          {/if}
+        {/if}
+      </div>
+
+      <aside class="sp__preview" aria-label="条目预览">
+        {#if activeItem?.post}
+          <div class="sp__preview-meta">
+            <span class="sp__preview-cat">{activeItem.post.category}</span>
+            <span>{activeItem.post.date}</span>
+          </div>
+          <h3 class="sp__preview-title">{activeItem.post.title}</h3>
+          <p class="sp__preview-summary">{activeItem.post.summary}</p>
+          <div class="sp__preview-stats">
+            <span>约 {activeItem.post.readTime} 分钟</span>
+            <span>·</span>
+            <span>{activeItem.post.wordCount.toLocaleString("zh-CN")} 字</span>
+            {#if activeItem.post.backlinks.length > 0}
+              <span>·</span>
+              <span>{activeItem.post.backlinks.length} 反向链接</span>
+            {/if}
+          </div>
+          {#if activeItem.post.tags.length > 0}
+            <div class="sp__preview-tags">
+              {#each activeItem.post.tags.slice(0, 5) as tag}
+                <span>#{tag}</span>
+              {/each}
+            </div>
+          {/if}
+          <div class="sp__preview-cta">按 <kbd>↵</kbd> 打开阅读</div>
+        {:else if activeItem}
+          <div class="sp__preview-action">
+            <span class={`sp__preview-action-icon ${activeItem.icon}`} aria-hidden="true"></span>
+            <h3 class="sp__preview-title">{activeItem.title}</h3>
+            <p class="sp__preview-summary">{activeItem.subtitle}</p>
+            <div class="sp__preview-cta">按 <kbd>↵</kbd> 立即执行</div>
+          </div>
+        {:else}
+          <p class="sp__preview-summary">输入关键词即时检索笔记、标签或快捷指令。</p>
+        {/if}
+      </aside>
+    </div>
+  {/if}
+
+  <footer class="sp__footer">
+    <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+    <span><kbd>↵</kbd> 打开</span>
+    <span><kbd>Tab</kbd> 切换范围</span>
+    <span class="sp__footer-right">Echo Spotlight</span>
+  </footer>
 </dialog>
 
 <style>
-  .pagefind-panel {
-    position: fixed;
-    inset: max(clamp(0.875rem, 7dvh, 4rem), env(safe-area-inset-top)) 0 auto;
-    width: min(calc(100% - 2rem), 43rem);
+  .spotlight {
+    --sp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    width: min(50rem, calc(100vw - 1.5rem));
     max-width: none;
-    max-height: min(82dvh, calc(100dvh - env(safe-area-inset-bottom) - 2rem));
-    margin: 0 auto;
+    max-height: min(36rem, 82dvh);
+    margin: min(9vh, 5.5rem) auto auto;
     padding: 0;
-    overflow: hidden;
-    background: var(--surface-raised);
+    border: 1px solid color-mix(in oklab, var(--border-color) 85%, transparent);
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--surface-raised) 92%, transparent);
+    backdrop-filter: blur(22px) saturate(1.45);
+    -webkit-backdrop-filter: blur(22px) saturate(1.45);
     color: var(--text-color);
-    border: var(--hairline);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--search-panel-shadow);
-    opacity: 0;
-    transform: translateY(-0.5rem) scale(0.985);
-    transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out);
+    box-shadow:
+      0 28px 72px -18px rgba(15, 23, 42, 0.34),
+      0 0 0 0.5px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    flex-direction: column;
+    font-family: var(--font-sans, system-ui, sans-serif);
   }
 
-  .pagefind-panel[open] {
+  .spotlight[open] {
+    display: flex;
+    animation: sp-in 210ms var(--sp-ease) both;
+  }
+
+  .spotlight::backdrop {
+    background: rgba(9, 13, 22, 0.46);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  @keyframes sp-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.975);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .sp__header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.85rem 1rem;
+    border-bottom: var(--hairline);
+  }
+
+  .sp__search-icon {
+    font-size: 1.15rem;
+    color: var(--primary-color);
+    flex: none;
+  }
+
+  .sp__input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-color);
+    font-size: 0.98rem;
+    line-height: 1.5;
+    outline: none;
+  }
+
+  .sp__input::placeholder {
+    color: var(--text-color-subtle);
+  }
+
+  .sp__input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .sp__fulltext-title {
+    flex: 1;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-color-muted);
+  }
+
+  .sp__clear {
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-color-subtle);
+    font-size: 1rem;
+    padding: 0.2rem;
+    cursor: pointer;
+  }
+
+  .sp__clear:hover {
+    color: var(--text-color);
+  }
+
+  .sp__close {
+    border: var(--hairline);
+    border-radius: 0.4rem;
+    background: var(--surface-subtle);
+    color: var(--text-color-muted);
+    padding: 0.16rem 0.42rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+
+  .sp__close kbd {
+    font: inherit;
+  }
+
+  .sp__scopes {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 1rem;
+    border-bottom: var(--hairline);
+    background: color-mix(in oklab, var(--surface-subtle) 65%, transparent);
+    overflow-x: auto;
+  }
+
+  .sp__scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.24rem 0.68rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-color-muted);
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .sp__scope span {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+  }
+
+  .sp__scope:hover {
+    color: var(--text-color);
+    background: var(--surface-raised);
+  }
+
+  .sp__scope.is-active {
+    border-color: color-mix(in oklab, var(--primary-color) 32%, transparent);
+    background: var(--surface-raised);
+    color: var(--primary-color);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+
+  .sp__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 17rem;
+    max-height: min(25rem, 58dvh);
+    overflow: hidden;
+  }
+
+  @media (min-width: 720px) {
+    .sp__split {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+    }
+  }
+
+  .sp__list {
+    overflow-y: auto;
+    padding: 0.45rem;
     display: flex;
     flex-direction: column;
+    gap: 0.15rem;
   }
 
-  .pagefind-panel[open]:where(:not([data-closing])) {
-    opacity: 1;
-    transform: none;
+  .sp__row {
+    display: flex;
+    align-items: center;
+    gap: 0.68rem;
+    width: 100%;
+    padding: 0.56rem 0.72rem;
+    border: 0;
+    border-radius: 0.62rem;
+    background: transparent;
+    color: var(--text-color);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1);
   }
 
-  .pagefind-panel::backdrop {
-    background: var(--search-overlay-bg);
-    opacity: 0;
-    transition: opacity var(--dur-2) var(--ease-out);
+  .sp__row.is-selected,
+  .sp__row:hover {
+    background: color-mix(in oklab, var(--primary-color) 11%, transparent);
   }
 
-  .pagefind-panel[open]:where(:not([data-closing]))::backdrop {
-    opacity: 1;
+  .sp__row-icon {
+    flex: none;
+    font-size: 1rem;
+    color: var(--text-color-muted);
   }
 
-  @supports (overlay: auto) {
-    .pagefind-panel {
-      transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out),
-        display var(--dur-3), overlay var(--dur-3);
-      transition-behavior: allow-discrete;
+  .sp__row.is-selected .sp__row-icon {
+    color: var(--primary-color);
+  }
+
+  .sp__row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .sp__row-title {
+    font-size: 0.86rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sp__row-sub {
+    font-size: 0.72rem;
+    color: var(--text-color-subtle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sp__row-badge {
+    flex: none;
+    font-size: 0.66rem;
+    padding: 0.12rem 0.44rem;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    color: var(--text-color-muted);
+  }
+
+  .sp__row--deep {
+    margin-top: 0.25rem;
+    border-top: var(--hairline);
+    border-radius: 0.5rem;
+  }
+
+  .sp__preview {
+    display: none;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1.15rem 1.2rem;
+    border-left: var(--hairline);
+    background: color-mix(in oklab, var(--surface-subtle) 55%, transparent);
+    overflow-y: auto;
+  }
+
+  @media (min-width: 720px) {
+    .sp__preview {
+      display: flex;
     }
+  }
 
-    .pagefind-panel::backdrop {
-      transition: opacity var(--dur-2) var(--ease-out), display var(--dur-3), overlay var(--dur-3);
-      transition-behavior: allow-discrete;
+  .sp__preview-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-color-subtle);
+  }
+
+  .sp__preview-cat {
+    padding: 0.14rem 0.52rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--primary-color) 12%, transparent);
+    color: var(--primary-color);
+    font-weight: 600;
+  }
+
+  .sp__preview-title {
+    margin: 0;
+    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-color);
+  }
+
+  .sp__preview-summary {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.65;
+    color: var(--text-color-muted);
+  }
+
+  .sp__preview-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    color: var(--text-color-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sp__preview-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .sp__preview-tags span {
+    font-size: 0.7rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    border: var(--hairline);
+    background: var(--surface-raised);
+    color: var(--text-color-muted);
+  }
+
+  .sp__preview-action {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: auto 0;
+  }
+
+  .sp__preview-action-icon {
+    font-size: 1.75rem;
+    color: var(--primary-color);
+  }
+
+  .sp__preview-cta {
+    margin-top: auto;
+    padding-top: 0.65rem;
+    border-top: var(--hairline);
+    font-size: 0.72rem;
+    color: var(--text-color-subtle);
+  }
+
+  .sp__fulltext-body {
+    padding: 0.9rem 1rem;
+    overflow-y: auto;
+    max-height: min(26rem, 58dvh);
+  }
+
+  .sp__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2.2rem 1rem;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--text-color-muted);
+  }
+
+  .sp__fallback-btn,
+  .sp__retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border: var(--hairline);
+    border-radius: 999px;
+    background: var(--surface-raised);
+    color: var(--primary-color);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .sp__footer {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.52rem 1rem;
+    border-top: var(--hairline);
+    background: color-mix(in oklab, var(--surface-subtle) 72%, transparent);
+    font-size: 0.7rem;
+    color: var(--text-color-subtle);
+  }
+
+  .sp__footer kbd,
+  .sp__preview-cta kbd {
+    display: inline-block;
+    padding: 0.08rem 0.32rem;
+    margin-inline: 0.1rem;
+    border: var(--hairline);
+    border-radius: 0.28rem;
+    background: var(--surface-raised);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.65rem;
+    color: var(--text-color-muted);
+  }
+
+  .sp__footer-right {
+    margin-left: auto;
+    font-weight: 500;
+  }
+
+  :global(pagefind-input),
+  :global(pagefind-results),
+  :global(pagefind-summary) {
+    --pf-text: var(--text-color);
+    --pf-text-secondary: var(--text-color-muted);
+    --pf-text-muted: var(--text-color-subtle);
+    --pf-background: var(--surface-raised);
+    --pf-border: var(--border-color);
+    --pf-border-focus: var(--primary-color);
+    --pf-hover: var(--surface-subtle);
+    --pf-mark: color-mix(in oklab, var(--primary-color) 18%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight[open] {
+      animation: none;
     }
-
-    .pagefind-panel:not([open]),
-    .pagefind-panel:not([open])::backdrop {
-      pointer-events: none;
-    }
   }
-
-  @starting-style {
-    .pagefind-panel[open]:where(:not([data-closing])) {
-      opacity: 0;
-      transform: translateY(-0.5rem) scale(0.985);
-    }
-
-    .pagefind-panel[open]:where(:not([data-closing]))::backdrop {
-      opacity: 0;
-    }
-  }
-
-.search-panel__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.7rem 0.75rem 0.7rem 1.2rem;
-  border-bottom: var(--hairline);
-}
-
-.search-panel__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-color-muted);
-  font-size: var(--text-2xs);
-}
-
-.search-panel__icon {
-  font-size: 0.95rem;
-  color: var(--text-color-subtle);
-}
-
-.search-panel__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-color-muted);
-  font-size: 1.05rem;
-  cursor: pointer;
-  transition: background-color var(--dur-2) var(--ease-out), scale var(--dur-1) var(--ease-press);
-}
-
-.search-panel__close:is(:hover, :active) {
-  background: var(--surface-subtle);
-  color: var(--text-color);
-}
-
-.search-panel__close:active {
-  scale: 0.92;
-}
-
-.search-panel__close:focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
-}
-
-.search-panel__body {
-  display: flex;
-  flex-direction: column;
-  padding: 1rem 1.2rem 1.15rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.search-panel__loading,
-.dev-tip {
-  padding: 0.85rem 1rem;
-  border: 1px dashed var(--border-color-muted);
-  border-radius: var(--radius-sm);
-  color: var(--text-color-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.pagefind-component-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  --pf-text: var(--text-color);
-  --pf-text-secondary: var(--text-color-muted);
-  --pf-text-muted: var(--text-color-subtle);
-  --pf-background: var(--surface-raised);
-  --pf-border: var(--border-color-muted);
-  --pf-border-focus: var(--primary-color);
-  --pf-skeleton: var(--surface-subtle);
-  --pf-skeleton-shine: var(--surface-page);
-  --pf-hover: var(--surface-subtle);
-  --pf-mark: inherit;
-  --pf-scroll-shadow: transparent;
-  --pf-shadow-sm: var(--shadow-card-base);
-  --pf-shadow-md: var(--shadow-card-hover);
-  --pf-shadow-lg: none;
-  --pf-outline-focus: var(--primary-color);
-  --pf-outline-width: 2px;
-  --pf-outline-offset: 2px;
-  --pf-font: var(--font-sans);
-  --pf-input-height: 2.75rem;
-  --pf-input-font-size: 1rem;
-  --pf-summary-font-size: 0.8rem;
-  --pf-result-title-font-size: 0.98rem;
-  --pf-result-excerpt-font-size: 0.84rem;
-  --pf-results-gap: 0.45rem;
-  --pf-border-radius: var(--radius-md);
-  --pf-modal-backdrop: rgb(20 18 16 / 40%);
-}
-
-.pagefind-component-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.pagefind-component-results {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-height: min(48dvh, 32rem);
-  overflow-y: auto;
-  padding-right: 0.15rem;
-  overscroll-behavior: contain;
-}
-
-.pagefind-component-footer {
-  padding-top: 0.6rem;
-  border-top: var(--hairline);
-  color: var(--text-color-subtle);
-  font-size: var(--text-2xs);
-}
-
-.pagefind-component-shell :global(pagefind-keyboard-hints) {
-  display: block;
-  color: var(--text-color-subtle);
-  font-size: 0.72rem;
-}
-
-.pagefind-component-shell :global(pagefind-results a) {
-  border-radius: var(--radius-sm);
-}
-
-.pagefind-component-shell :global(pagefind-results a:focus-visible) {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
-}
-
-.pagefind-component-shell :global(pagefind-results mark) {
-  background: transparent;
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
-@media (max-width: 1023px) {
-  .search-panel__body {
-    padding: 0.85rem 0.95rem 1rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .pagefind-panel {
-    border-radius: var(--radius-md);
-  }
-
-  .search-panel__bar {
-    padding: 0.6rem 0.6rem 0.6rem 1rem;
-  }
-
-  .pagefind-component-results {
-    max-height: min(56dvh, 30rem);
-  }
-}
 </style>

@@ -111,7 +111,7 @@ sudo apt install python3
 sudo apt install python3-pip
 ```
 
-#### # 配置清华镜像源
+#### 配置清华镜像源
 
 ```bash
 cd ~

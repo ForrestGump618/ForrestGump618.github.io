@@ -33,30 +33,33 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
 <Layout pageTitle={pageTitle} description={pageDescription}>
   <div class="wrap friends">
     <section class="friends__section">
-      <h2 class="friends__title">友链规则</h2>
-      <div class="friends__rules">
-        <FriendRules />
-      </div>
-    </section>
-
-    <section class="friends__section">
-      <h2 class="friends__title">友链配置示例</h2>
-      <p class="friends__hint">
-        添加本站时，请将下面内容追加到自己的 links 配置中。
-      </p>
-      <code-block>
-        <Code
-          code={friendsJson}
-          lang="json"
-          themes={codeThemes}
-          class="friends__code"
-        />
-      </code-block>
-    </section>
-
-    <section class="friends__section">
       <h2 class="friends__title">友链列表</h2>
       <FriendLinks links={friendLinks} />
+    </section>
+
+    <section class="friends__section">
+      <details class="friends__details">
+        <summary class="friends__summary">交换友链的规则与配置示例</summary>
+        <div class="friends__details-body">
+          <h3 class="friends__subtitle">友链规则</h3>
+          <div class="friends__rules">
+            <FriendRules />
+          </div>
+
+          <h3 class="friends__subtitle">友链配置示例</h3>
+          <p class="friends__hint">
+            添加本站时，请将下面内容追加到自己的 links 配置中。
+          </p>
+          <code-block>
+            <Code
+              code={friendsJson}
+              lang="json"
+              themes={codeThemes}
+              class="friends__code"
+            />
+          </code-block>
+        </div>
+      </details>
     </section>
 
     {
@@ -92,6 +95,50 @@ const friendsJson = JSON.stringify(friendsSnippet, null, 2);
     font-size: 1.02rem;
     font-weight: 600;
     color: var(--text-color, #23211d);
+  }
+
+  .friends__subtitle {
+    margin: 1.5rem 0 0.75rem;
+    color: var(--text-color-subtle, #8a857c);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .friends__details {
+    border-top: var(--hairline);
+    border-bottom: var(--hairline);
+    padding: 0.85rem 0;
+  }
+
+  .friends__summary {
+    cursor: pointer;
+    color: var(--text-color-muted, #6b675f);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    list-style: none;
+  }
+
+  .friends__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .friends__summary::after {
+    content: "＋";
+    float: right;
+    color: var(--text-color-subtle, #8a857c);
+  }
+
+  .friends__details[open] .friends__summary::after {
+    content: "－";
+  }
+
+  .friends__details-body {
+    padding-top: 0.5rem;
   }
 
   .friends__hint {

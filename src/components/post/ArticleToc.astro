@@ -32,7 +32,10 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
         </details>
       ) : (
         <nav class="toc__nav" aria-label="本文目录">
-          <p class="toc__title">目录</p>
+          <div class="toc__head">
+            <p class="toc__title">目录</p>
+            <span class="toc__progress" data-toc-progress aria-hidden="true">0%</span>
+          </div>
           <ol class="toc__list">
             {items.map((item) => (
               <li class:list={["toc__item", `toc__item--h${Math.min(item.level, 3)}`]}>
@@ -66,6 +69,7 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
         targetId: decodeURIComponent(link.hash.slice(1)),
       }));
       const nav = root.querySelector<HTMLElement>(".toc__nav");
+      const progressEl = root.querySelector<HTMLElement>("[data-toc-progress]");
       let indicator: HTMLElement | null = null;
       if (nav) {
         indicator = document.createElement("span");
@@ -73,7 +77,7 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
         indicator.setAttribute("aria-hidden", "true");
         nav.append(indicator);
       }
-      return { links, nav, indicator };
+      return { links, nav, indicator, progressEl };
     });
 
     const ids = [...new Set(entries.flatMap((entry) => entry.links.map(({ targetId }) => targetId)))];
@@ -108,8 +112,12 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
         for (const { link, targetId } of links) {
           const isActive = targetId === id;
           link.classList.toggle("is-active", isActive);
+          // 把视觉高亮同步给辅助技术：当前章节对读屏用户同样可感知
           if (isActive) {
+            link.setAttribute("aria-current", "true");
             activeLink = link;
+          } else {
+            link.removeAttribute("aria-current");
           }
         }
 
@@ -140,6 +148,11 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
       // 页底时最后一个章节可能永远到不了阅读线，直接命中末章
       if (window.innerHeight + window.scrollY >= heightCache.get() - 4) {
         currentIndex = tops.length - 1;
+      }
+      const scrollable = Math.max(1, heightCache.get() - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / scrollable) * 100)));
+      for (const { progressEl } of entries) {
+        if (progressEl) progressEl.textContent = `${pct}%`;
       }
       setActive(headings[currentIndex].id);
     };
@@ -222,29 +235,46 @@ const items = toc.filter((item) => item.level >= 2 && item.level <= 3);
   .toc__indicator {
     position: absolute;
     top: 0;
-    left: -1px;
-    width: 2px;
-    border-radius: 1px;
-    background: var(--primary-color, #7c3b52);
+    left: -1.5px;
+    width: 2.5px;
+    border-radius: 999px;
+    background: var(--primary-color, #2563eb);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--primary-color) 42%, transparent);
     opacity: 0;
     transition:
-      transform var(--dur-2, 0.2s) var(--ease-out, ease),
-      height var(--dur-2, 0.2s) var(--ease-out, ease),
-      opacity var(--dur-2, 0.2s) var(--ease-out, ease);
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
   }
 
   .toc__indicator.is-visible {
     opacity: 1;
   }
 
+  .toc__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0 0 0.85rem;
+  }
+
   .toc__title {
-    margin: 0 0 0.9rem;
+    margin: 0;
     font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--text-color-subtle, #8a857c);
+  }
+
+  .toc__progress {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary-color);
+    opacity: 0.85;
   }
 
   .toc__list {

@@ -7,11 +7,15 @@
 
   let container = $state<HTMLElement | null>(null);
   let dialogElement = $state<HTMLDialogElement | null>(null);
+  let zoomedImageEl = $state<HTMLImageElement | null>(null);
   let isOpen = $state(false);
+  let isMagnified = $state(false);
   let previewSrc = $state("");
   let previewAlt = $state("");
   let previewImages = $state<{ src: string; alt: string }[]>([]);
   let previewIndex = $state(0);
+  let sourceImageEl: HTMLImageElement | null = null;
+  let sourceRect: DOMRect | null = null;
 
   let cleanupImageListeners: (() => void) | null = null;
   let cleanupSlotListener: (() => void) | null = null;
@@ -31,10 +35,13 @@
   const finalizeClosePreview = () => {
     isOpen = false;
     isClosing = false;
+    isMagnified = false;
     previewSrc = "";
     previewAlt = "";
     previewImages = [];
     previewIndex = 0;
+    sourceImageEl = null;
+    sourceRect = null;
 
     restoreBodyScroll();
   };
@@ -45,10 +52,58 @@
     }
 
     isClosing = true;
+    isMagnified = false;
     await tick();
+
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const liveOrigin = sourceImageEl?.isConnected ? sourceImageEl.getBoundingClientRect() : sourceRect;
+
+    if (!reduced && zoomedImageEl && liveOrigin && liveOrigin.width > 0 && liveOrigin.height > 0) {
+      const target = zoomedImageEl.getBoundingClientRect();
+      if (target.width > 0 && target.height > 0) {
+        const dx = liveOrigin.left + liveOrigin.width / 2 - (target.left + target.width / 2);
+        const dy = liveOrigin.top + liveOrigin.height / 2 - (target.top + target.height / 2);
+        const sx = liveOrigin.width / target.width;
+        const sy = liveOrigin.height / target.height;
+        const anim = zoomedImageEl.animate(
+          [
+            { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`, opacity: 0.4 },
+          ],
+          { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" },
+        );
+        await Promise.allSettled([anim.finished]);
+        finalizeClosePreview();
+        return;
+      }
+    }
+
     const animations = dialogElement?.getAnimations() ?? [];
     await Promise.allSettled(animations.map((animation) => animation.finished));
     finalizeClosePreview();
+  };
+
+  const playFlipExpand = () => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !zoomedImageEl || !sourceRect || sourceRect.width <= 0) return;
+
+    const target = zoomedImageEl.getBoundingClientRect();
+    if (target.width <= 0 || target.height <= 0) return;
+    const dx = sourceRect.left + sourceRect.width / 2 - (target.left + target.width / 2);
+    const dy = sourceRect.top + sourceRect.height / 2 - (target.top + target.height / 2);
+    const sx = sourceRect.width / target.width;
+    const sy = sourceRect.height / target.height;
+    zoomedImageEl.animate(
+      [
+        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`, opacity: 0.6 },
+        { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+      ],
+      { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
   };
 
   const syncPreviewWithIndex = () => {
@@ -86,6 +141,9 @@
     }
 
     isClosing = false;
+    isMagnified = false;
+    sourceImageEl = image;
+    sourceRect = image.getBoundingClientRect();
     previewImages = galleryImages.map(({ src, alt }) => ({ src, alt }));
     previewIndex = Math.max(
       0,
@@ -93,6 +151,9 @@
     );
     syncPreviewWithIndex();
     isOpen = true;
+    void tick().then(() => {
+      requestAnimationFrame(() => playFlipExpand());
+    });
 
     if (typeof document !== "undefined" && typeof window !== "undefined" && !releaseBodyScrollLock) {
       releaseBodyScrollLock = lockBodyScroll(document, {
@@ -154,6 +215,14 @@
       | undefined;
 
     if (!image) {
+      return;
+    }
+
+    const isTinyBadge =
+      Boolean(image.closest("a")) ||
+      /img\.shields\.io|badgen\.net/i.test(image.src) ||
+      (image.complete && image.naturalHeight > 0 && image.naturalHeight < 48 && image.naturalWidth < 260);
+    if (isTinyBadge) {
       return;
     }
 
@@ -304,13 +373,27 @@
     ×
   </button>
   {#if previewSrc}
-    <img
-      class="image-zoom-content"
-      src={previewSrc}
-      alt={previewAlt}
-      loading="eager"
-      decoding="async"
-    />
+    <button
+      type="button"
+      class="image-zoom-stage-btn"
+      aria-label={isMagnified ? "恢复图片适应屏幕" : "放大图片至 1.85 倍查看细节"}
+      aria-pressed={isMagnified}
+      onclick={(event) => {
+        event.stopPropagation();
+        isMagnified = !isMagnified;
+      }}
+      title={isMagnified ? "点击恢复适应屏幕" : "点击放大至 1.85× 查看细节"}
+    >
+      <img
+        bind:this={zoomedImageEl}
+        class="image-zoom-content"
+        class:is-magnified={isMagnified}
+        src={previewSrc}
+        alt={previewAlt}
+        loading="eager"
+        decoding="async"
+      />
+    </button>
   {/if}
   {#if previewAlt}
     <p class="image-zoom-caption">{previewAlt}</p>
@@ -377,8 +460,9 @@
     margin: 0;
     padding: 2rem 1rem;
     box-sizing: border-box;
-    background: var(--codeblock-overlay-bg, rgba(8, 10, 16, 0.72));
-    backdrop-filter: blur(0.35rem);
+    background: rgba(10, 14, 24, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     animation: image-zoom-fade-in var(--dur-3) var(--ease-out) both;
   }
 
@@ -387,21 +471,52 @@
   }
 
   .image-zoom-overlay::backdrop {
-    background: var(--codeblock-overlay-bg, rgba(8, 10, 16, 0.72));
-    backdrop-filter: blur(0.35rem);
+    background: rgba(10, 14, 24, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .image-zoom-stage-btn {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    display: contents;
+  }
+
+  .image-zoom-content {
+    cursor: zoom-in;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .image-zoom-content.is-magnified {
+    transform: scale(1.85);
+    cursor: zoom-out;
   }
 
   .image-zoom-overlay.closing {
     animation: image-zoom-fade-out var(--dur-3) var(--ease-out) both;
   }
 
+  .image-zoom-stage-btn {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    display: contents;
+  }
+
   .image-zoom-content {
     margin: 0;
-    max-width: min(92vw, 1100px);
-    max-height: 86vh;
+    max-width: min(92vw, 1280px);
+    max-height: 82vh;
+    width: auto;
+    height: auto;
     object-fit: contain;
-    border-radius: 0.5rem;
-    box-shadow: 0 0.75rem 2rem var(--grey-9-a15);
+    padding: 0.4rem;
+    background: #fafbfc;
+    border-radius: 0.75rem;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
     cursor: zoom-out;
     animation: image-zoom-scale-in var(--dur-3) var(--ease-out) both;
   }
@@ -471,12 +586,16 @@
   }
 
   .image-zoom-caption {
-    margin: 0.8rem 0 0;
-    font-size: 0.9rem;
-    color: var(--grey-1);
+    margin: 0.9rem 0 0;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 0.86rem;
+    color: #f8fafc;
     text-align: center;
-    max-width: min(92vw, 1100px);
-    line-height: 1.5;
+    max-width: min(92vw, 960px);
+    line-height: 1.55;
     animation: image-zoom-ui-in var(--dur-3) var(--ease-out) both;
   }
 

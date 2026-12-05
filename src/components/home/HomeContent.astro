@@ -131,6 +131,14 @@ const singleCategories = categories.filter((category) => category.count === 1);
                 />
               )}
             </image-zoom>
+            <a
+              class="gallery-card__fab"
+              href={item.href}
+              aria-label={`进入原文：${item.post.data.title}`}
+              title={`进入原文：${item.post.data.title}`}
+            >
+              <span class="i-ri-arrow-right-up-line" aria-hidden="true"></span>
+            </a>
           </div>
           <figcaption class="gallery-card__body">
             <span class="gallery-card__title">{item.post.data.title}</span>
@@ -259,18 +267,47 @@ const singleCategories = categories.filter((category) => category.count === 1);
   }
 
   .post-row__link {
+    position: relative;
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 1rem;
-    padding: 0.8rem 0.25rem;
+    padding: 0.85rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: 0.7rem;
     text-decoration: none;
     color: inherit;
-    transition: background-color var(--dur-2) var(--ease-out);
+    transition:
+      background-color 140ms cubic-bezier(0.2, 0, 0, 1),
+      box-shadow 140ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .post-row__link::before {
+    content: "";
+    position: absolute;
+    left: 0.15rem;
+    top: 50%;
+    width: 3px;
+    height: 1.15rem;
+    border-radius: 999px;
+    background: var(--primary-color);
+    transform: translateY(-50%) scaleY(0.35);
+    opacity: 0;
+    transition:
+      opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .post-row__link:is(:hover, :focus-visible, :active) {
-    background: color-mix(in oklab, var(--surface-subtle, #f4f2ee) 55%, transparent);
+    background: color-mix(in oklab, var(--surface-raised) 82%, var(--surface-tinted));
+    box-shadow:
+      0 0 0 0.5px color-mix(in oklab, var(--border-color) 90%, transparent),
+      0 2px 10px -4px rgba(15, 23, 42, 0.08);
+  }
+
+  .post-row__link:is(:hover, :focus-visible)::before {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
   }
 
   .post-row__main {
@@ -305,9 +342,11 @@ const singleCategories = categories.filter((category) => category.count === 1);
     font-weight: 600;
     line-height: 1.5;
     color: var(--text-color, #23211d);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     transition: color var(--dur-2) var(--ease-out);
   }
 
@@ -315,10 +354,16 @@ const singleCategories = categories.filter((category) => category.count === 1);
     color: var(--primary-color, #7c3b52);
   }
 
+  /* 右侧元信息用固定两列网格：阅读时长与日期在各行之间严格对齐，
+     否则「18 分钟」与「2 分钟」的宽度差会让日期列左右抖动 */
   .post-row__meta {
-    display: flex;
-    flex: none;
+    display: grid;
+    grid-template-columns: 4.25rem max-content;
     align-items: baseline;
+    justify-items: end;
+    flex: none;
+    /* 吸收全部剩余空间：meta 与箭头贴住内容区右缘，各行日期列左右边缘恒定 */
+    margin-left: auto;
     gap: 1rem;
     font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.74rem;
@@ -328,6 +373,7 @@ const singleCategories = categories.filter((category) => category.count === 1);
   .post-row__read {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    text-align: right;
   }
 
   .post-row__date {
@@ -392,17 +438,63 @@ const singleCategories = categories.filter((category) => category.count === 1);
     min-width: 0;
   }
 
-  /* 论文图表多为白底：统一冷白纸面承接，暗色模式下也保持浅色 */
+  /* 论文图表多为浅底：浅色柔和纸面、深色柔化对比，彻底避免白框套黑边再套白图 */
   .gallery-card__frame {
+    position: relative;
     aspect-ratio: 4 / 3;
-    padding: clamp(0.6rem, 1.6vw, 1rem);
+    padding: clamp(0.5rem, 1.4vw, 0.85rem);
     border: var(--hairline);
-    border-radius: var(--radius-md);
-    background: #fafbfc;
+    border-radius: 0.9rem;
+    background: var(--surface-raised);
+    box-shadow:
+      0 0 0 0.5px rgba(15, 23, 42, 0.04),
+      0 6px 20px -12px rgba(15, 23, 42, 0.14);
     overflow: hidden;
     transition:
-      border-color var(--dur-2) var(--ease-out),
-      box-shadow var(--dur-2) var(--ease-out);
+      border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+      box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+      transform 120ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  /* recent.design 风格右下角圆形玻璃跳转钮 */
+  .gallery-card__fab {
+    position: absolute;
+    right: 0.65rem;
+    bottom: 0.65rem;
+    z-index: 2;
+    display: inline-grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.56);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(8px) saturate(1.5);
+    -webkit-backdrop-filter: blur(8px) saturate(1.5);
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition:
+      background-color 140ms cubic-bezier(0.2, 0, 0, 1),
+      transform 140ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .gallery-card__fab:hover {
+    background: var(--primary-color);
+    transform: scale(1.06);
+  }
+
+  .gallery-card__fab:active {
+    transform: scale(0.95);
+  }
+
+  :global(html[data-theme="dark"]) .gallery-card__frame {
+    background: color-mix(in oklab, var(--surface-raised) 85%, #ffffff 15%);
+  }
+
+  :global(html[data-theme="dark"]) .gallery-card__img {
+    filter: brightness(0.92) contrast(1.03);
+    border-radius: var(--radius-xs);
   }
 
   .gallery-card__zoom {
@@ -413,17 +505,18 @@ const singleCategories = categories.filter((category) => category.count === 1);
   }
 
   .gallery-card__img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
+    border-radius: var(--radius-xs);
     transition: transform var(--dur-3) var(--ease-out);
   }
 
   .gallery-card__body {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.9rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
     padding-top: 0.8rem;
   }
 
@@ -451,6 +544,13 @@ const singleCategories = categories.filter((category) => category.count === 1);
     color: var(--text-color-muted, #6b675f);
     text-decoration: none;
     transition: color var(--dur-2) var(--ease-out);
+  }
+
+  /* 触屏：把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸） */
+  @media (pointer: coarse) {
+    .gallery-card__enter {
+      min-height: 1.5rem;
+    }
   }
 
   .gallery-card__enter span {
@@ -486,18 +586,45 @@ const singleCategories = categories.filter((category) => category.count === 1);
   .topic-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 0;
-    border-top: var(--hairline);
+    gap: 0.95rem;
   }
 
   .topic-card {
-    padding: 1.1rem 0.25rem;
-    border-bottom: var(--hairline);
-    transition: background-color var(--dur-2) var(--ease-out);
+    position: relative;
+    overflow: hidden;
+    padding: 1.15rem 1.2rem;
+    border: var(--hairline);
+    border-radius: 0.9rem;
+    background: var(--surface-raised);
+    box-shadow:
+      0 0 0 0.5px rgba(15, 23, 42, 0.04),
+      0 4px 16px -10px rgba(15, 23, 42, 0.1);
+    transition:
+      border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+      box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .topic-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, var(--primary-color), var(--accent-teal, #06b6d4));
+    opacity: 0;
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   .topic-card:hover {
-    background: color-mix(in oklab, var(--surface-subtle) 45%, transparent);
+    border-color: color-mix(in oklab, var(--primary-color) 35%, var(--border-color));
+    box-shadow:
+      0 0 0 0.5px color-mix(in oklab, var(--primary-color) 18%, transparent),
+      0 12px 28px -14px rgba(15, 23, 42, 0.16);
+    transform: translateY(-2px);
+  }
+
+  .topic-card:hover::before {
+    opacity: 1;
   }
 
   .topic-card__head {
@@ -523,10 +650,13 @@ const singleCategories = categories.filter((category) => category.count === 1);
   }
 
   .topic-card__count {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
-    color: var(--text-color-subtle, #8a857c);
+    color: var(--text-color-muted);
   }
 
   .topic-card__list {
@@ -556,6 +686,15 @@ const singleCategories = categories.filter((category) => category.count === 1);
     color: var(--primary-color, #7c3b52);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /* 触屏：把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸）。
+     单行截断保持不变，用 line-height 撑高即可垂直居中 */
+  @media (pointer: coarse) {
+    .topic-card__list a {
+      min-height: 1.5rem;
+      line-height: 1.5rem;
+    }
   }
 
   .topic-singles {
@@ -603,8 +742,30 @@ const singleCategories = categories.filter((category) => category.count === 1);
   }
 
   @media (max-width: 567px) {
+    .post-row__link {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.35rem;
+      margin-inline: 0;
+      padding: 0.9rem 0.5rem;
+    }
+
+    .post-row__main {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3rem;
+      width: 100%;
+    }
+
+    .post-row__meta {
+      margin-left: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
     .post-row__read {
-      display: none;
+      display: inline;
     }
   }
 
@@ -615,14 +776,15 @@ const singleCategories = categories.filter((category) => category.count === 1);
 
     .topic-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 3rem;
+      gap: 1.15rem;
     }
   }
 
+  /* 6 个多篇专题采用 3×2 均衡矩阵，消除原先 4 列网格第 2 行右侧大片空白 */
   @media (min-width: 980px) {
     .topic-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: 2.25rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.2rem;
     }
   }
 </style>

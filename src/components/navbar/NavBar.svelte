@@ -135,11 +135,15 @@
     }
     let frame = 0;
     const heightCache = createScrollHeightCache(document, window);
+    // 原生滚动驱动动画可用时，进度条完全交给 CSS（见下方 @supports），这里不再每帧写样式
+    const nativeProgress =
+      CSS.supports("animation-timeline", "scroll()") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function onScroll() {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         scrolled = window.scrollY > 8;
-        if (progressEl) {
+        if (progressEl && !nativeProgress) {
           const progress = computeScrollProgress(
             window.scrollY,
             heightCache.get(),
@@ -216,6 +220,7 @@
           >
             {#if item.href}
               <a class="site-nav__link" href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
                 class:is-active={groupActive}>{item.text}</a>
               <button
                 class="site-nav__toggle"
@@ -277,20 +282,21 @@
         id="search"
         class="tool-btn tool-btn--search"
         type="button"
-        aria-label="搜索文章"
+        aria-label={`搜索 ${shortcutHint}`}
         aria-haspopup="dialog"
         aria-controls="site-search"
         aria-keyshortcuts="Control+K Meta+K"
-        title="搜索文章（Ctrl / ⌘ + K）"
+        title={`搜索与命令面板（${shortcutHint}）`}
         disabled={!ready}
         onclick={(event) => {
           searchPanel?.openSearch(event.currentTarget);
         }}
       >
-        <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="8.8" cy="8.8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5" />
           <path d="M12.9 12.9l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
+        <span class="tool-btn__label">搜索</span>
         <kbd class="tool-btn__kbd" aria-hidden="true">{shortcutHint}</kbd>
       </button>
 
@@ -301,7 +307,12 @@
         aria-label={isDark === "dark" ? "切换到浅色模式" : "切换到深色模式"}
         title="切换主题"
         disabled={!ready}
-        onclick={() => (isDark = toggleThemeWithTransition(document, window, isDark))}
+        onclick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          const x = event.clientX || rect.left + rect.width / 2;
+          const y = event.clientY || rect.top + rect.height / 2;
+          isDark = toggleThemeWithTransition(document, window, isDark, { x, y });
+        }}
       >
         {#key isDark}
           <span class="tool-btn__theme-icon">
@@ -407,6 +418,27 @@
     pointer-events: none;
   }
 
+  /* 阅读进度：优先用原生滚动驱动动画（合成器线程，零 JS）；
+     animation-timeline 必须写在 animation 简写之后 */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      @keyframes site-header-progress {
+        from {
+          transform: scaleX(0);
+        }
+
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      .site-header__progress {
+        animation: site-header-progress auto linear;
+        animation-timeline: scroll(root block);
+      }
+    }
+  }
+
   .tool-btn__theme-icon {
     display: inline-flex;
     animation: theme-icon-in var(--dur-2, 0.2s) var(--ease-out, ease-out);
@@ -438,6 +470,14 @@
     display: inline-flex;
     align-items: baseline;
     gap: 0.18rem;
+  }
+
+  /* 触屏：把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸） */
+  @media (pointer: coarse) {
+    .wordmark {
+      align-items: center;
+      min-height: 1.75rem;
+    }
   }
 
   .wordmark__dot {

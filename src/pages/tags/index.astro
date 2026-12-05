@@ -7,7 +7,6 @@ import { t } from "@/i18n";
 const allPosts = await getCollection("posts");
 const publishedPosts = allPosts.filter((post) => !post.data.draft);
 
-// 统计标签出现次数，并记录每个标签最近的一篇文章，便于浏览
 interface TagEntry {
   name: string;
   count: number;
@@ -20,10 +19,7 @@ for (const post of publishedPosts) {
   for (const tag of post.data.tags || []) {
     const entry = tagMap.get(tag) ?? { count: 0 };
     entry.count += 1;
-    if (
-      !entry.latest ||
-      entry.latest.data.date.getTime() < post.data.date.getTime()
-    ) {
+    if (!entry.latest || entry.latest.data.date.getTime() < post.data.date.getTime()) {
       entry.latest = post;
     }
     tagMap.set(tag, entry);
@@ -38,57 +34,78 @@ const tags: TagEntry[] = Array.from(tagMap.entries())
   }))
   .toSorted((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh"));
 
+// 分层展示：高频核心标签用精致卡片，长尾标签（1-2 篇）用紧凑胶囊云，消除视觉失衡
+const coreTags = tags.filter((tag) => tag.count >= 3);
+const minorTags = tags.filter((tag) => tag.count < 3);
 const totalTags = tags.length;
 ---
 
 <Layout
   pageTitle={t("tag.title")}
-  description={`Echo 的 ${totalTags} 个标签，按使用频次排列。`}
+  description={`Echo 的 ${totalTags} 个标签，覆盖 ${publishedPosts.length} 篇文章，按使用频次分层呈现。`}
 >
   <div class="wrap tags-page">
-    <p class="tags-summary">
-      {t("common.total")} <strong>{totalTags}</strong> 个标签，覆盖 {publishedPosts.length} 篇文章。
-    </p>
+    {coreTags.length > 0 && (
+      <section class="tags-section" aria-labelledby="core-tags-heading">
+        <h2 class="tags-section__title" id="core-tags-heading">高频主题</h2>
+        <ul class="tag-list">
+          {coreTags.map((tag) => (
+            <li class="tag-list__item">
+              <a class="tag-list__link glass glass--interactive" href={toTagHref(tag.name)}>
+                <span class="tag-list__name">{tag.name}</span>
+                <span class="tag-list__count">{tag.count} 篇</span>
+                {tag.latestTitle && (
+                  <span class="tag-list__latest">{tag.latestTitle}</span>
+                )}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
 
-    <ul class="tag-list">
-      {
-        tags.map((tag) => (
-          <li class="tag-list__item">
-            <a class="tag-list__link" href={toTagHref(tag.name)}>
-              <span class="tag-list__name">{tag.name}</span>
-              <span class="tag-list__count">{tag.count}</span>
-              {tag.latestTitle && (
-                <span class="tag-list__latest">{tag.latestTitle}</span>
-              )}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+    {minorTags.length > 0 && (
+      <section class="tags-section tags-section--minor" aria-labelledby="minor-tags-heading">
+        <h2 class="tags-section__title" id="minor-tags-heading">细分与长尾标签</h2>
+        <ul class="tag-cloud">
+          {minorTags.map((tag) => (
+            <li>
+              <a class="tag-pill" href={toTagHref(tag.name)} title={tag.latestTitle}>
+                <span class="tag-pill__hash" aria-hidden="true">#</span>
+                <span>{tag.name}</span>
+                <span class="tag-pill__count">{tag.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
   </div>
 </Layout>
 
 <style>
   .tags-page {
-    padding-top: clamp(1rem, 3vw, 2rem);
+    padding-top: clamp(0.75rem, 2.5vw, 1.5rem);
   }
 
-  .tags-summary {
-    margin: 0 0 1.75rem;
+  .tags-section + .tags-section {
+    margin-top: clamp(2.25rem, 5vw, 3.25rem);
+  }
+
+  .tags-section__title {
+    margin: 0 0 1rem;
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.82rem;
-    color: var(--text-color-subtle, #8a857c);
-  }
-
-  .tags-summary strong {
+    font-size: 0.74rem;
     font-weight: 600;
-    color: var(--text-color, #23211d);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-color-muted);
   }
 
   .tag-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+    gap: 0.85rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -99,38 +116,33 @@ const totalTags = tags.length;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-    gap: 0.1rem 0.75rem;
-    padding: 1rem 1.15rem 1.1rem;
+    gap: 0.15rem 0.75rem;
+    padding: 1rem 1.15rem 1.05rem;
     overflow: hidden;
-    border: var(--hairline);
-    border-radius: var(--radius-sm, 4px);
-    background: var(--surface-raised, #fff);
+    border-radius: var(--radius-md, 10px);
     text-decoration: none;
     color: inherit;
-    transition:
-      border-color var(--dur-2) var(--ease-out),
-      background-color var(--dur-2) var(--ease-out);
+    transition: border-color 0.2s ease, transform 0.2s ease;
   }
 
   .tag-list__link:is(:hover, :focus-visible, :active) {
-    border-color: color-mix(in oklab, var(--primary-color, #7c3b52) 35%, transparent);
-    background: var(--surface-tinted);
+    border-color: color-mix(in oklab, var(--primary-color) 42%, var(--glass-edge));
+    transform: translateY(-2px);
   }
 
   .tag-list__name {
     font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: 1rem;
+    font-size: 1.02rem;
     font-weight: 600;
-    line-height: 1.5;
-    color: var(--text-color, #23211d);
-    overflow-wrap: break-word;
+    line-height: 1.45;
+    color: var(--text-color);
   }
 
   .tag-list__count {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
     font-variant-numeric: tabular-nums;
-    color: var(--primary-color, #7c3b52);
+    color: var(--primary-color);
   }
 
   .tag-list__latest {
@@ -138,11 +150,59 @@ const totalTags = tags.length;
     margin-top: 0.3rem;
     overflow: hidden;
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.72rem;
-    line-height: 1.6;
-    color: var(--text-color-subtle, #8a857c);
+    font-size: 0.76rem;
+    line-height: 1.55;
+    color: var(--text-color-muted);
     display: -webkit-box;
     -webkit-line-clamp: 1;
+    line-clamp: 1;
     -webkit-box-orient: vertical;
+  }
+
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.42rem 0.85rem;
+    border: var(--hairline);
+    border-radius: var(--radius-full);
+    background: var(--surface-raised);
+    color: var(--text-color);
+    font-size: 0.84rem;
+    text-decoration: none;
+    transition:
+      border-color 0.18s ease,
+      color 0.18s ease,
+      background-color 0.18s ease,
+      transform 0.15s ease;
+  }
+
+  .tag-pill:hover,
+  .tag-pill:focus-visible {
+    border-color: color-mix(in oklab, var(--primary-color) 45%, transparent);
+    background: var(--surface-tinted);
+    color: var(--primary-color);
+    transform: translateY(-1px);
+  }
+
+  .tag-pill__hash {
+    color: var(--text-color-subtle);
+  }
+
+  .tag-pill__count {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-color-muted);
+    padding-left: 0.2rem;
   }
 </style>

@@ -111,7 +111,7 @@ const totalPosts = publishedPosts.length;
       entries.length > 0 ? (
         <ul class="cat-grid">
           {entries.map((entry) => (
-            <li class="cat-card" data-depth={entry.depth}>
+            <li class="cat-card glass glass--interactive" data-depth={entry.depth}>
               <a class="cat-card__link" href={entry.href}>
                 <span class="cat-card__head">
                   <span class="cat-card__name">{entry.name}</span>
@@ -161,21 +161,16 @@ const totalPosts = publishedPosts.length;
     display: flex;
     flex-direction: column;
     padding: 1.35rem 1.5rem 1rem;
-    border: var(--hairline);
     border-radius: var(--radius-md, 6px);
-    background: var(--surface-raised, #fff);
-    transition:
-      border-color var(--dur-2) var(--ease-out),
-      box-shadow var(--dur-2) var(--ease-out);
+    /* 材质（填充/描边/受光/指针高光）由 .glass 提供 */
   }
 
   .cat-card:is(:hover, :focus-within) {
-    border-color: var(--primary-color);
-    box-shadow: var(--shadow-card-base, 0 1px 2px rgb(0 0 0 / 4%));
+    border-color: color-mix(in oklab, var(--primary-color) 40%, var(--glass-edge));
   }
 
   .cat-card[data-depth="1"] {
-    background: var(--surface-subtle, #f7f5f1);
+    background: var(--glass-fill-strong);
   }
 
   .cat-card__link {
@@ -254,6 +249,14 @@ const totalPosts = publishedPosts.length;
     text-decoration: none;
   }
 
+  /* 触屏：把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸） */
+  @media (pointer: coarse) {
+    .cat-card__posts a {
+      align-items: center;
+      min-height: 1.5rem;
+    }
+  }
+
   .cat-card__posts a:hover span {
     color: var(--primary-color, #7c3b52);
   }
@@ -269,6 +272,7 @@ const totalPosts = publishedPosts.length;
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
+    line-clamp: 1;
     transition: color var(--dur-2) var(--ease-out);
   }
 

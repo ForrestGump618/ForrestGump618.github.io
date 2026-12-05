@@ -11,51 +11,85 @@
   max-width: min(72rem, calc(100% - 2 * var(--gutter, 1.5rem)));
 }
 
+/* 无目录文章：标题、封面、AI 摘要、正文与页脚沿同一 54rem 居中轴对齐 */
+.article--solo {
+  max-width: min(54rem, calc(100% - 2 * var(--gutter, 1.5rem)));
+}
+
+.article--solo .post-head {
+  max-width: none;
+}
+
 .post {
   margin: 0 auto;
 }
 
 /* ---------- 面包屑 ---------- */
 .breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
   margin: 0 0 clamp(1.5rem, 3vw, 2.5rem);
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 0.76rem;
   color: var(--text-color-subtle, #8a857c);
 }
 
-.breadcrumb .ic {
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumb li {
   display: inline-flex;
-  margin: 0 0.1rem;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+/* 分隔符由 CSS 生成；替代文本为空，不进入无障碍树。
+   先给不带替代文本的写法作为回退，浏览器不支持 `content: "x" / ""` 时仍有分隔符 */
+.breadcrumb li + li::before {
+  content: "›";
   color: var(--text-color-subtle, #8a857c);
 }
 
-.breadcrumb .ic:nth-child(1) {
-  margin-left: 0;
-  margin-right: 0.15rem;
+.breadcrumb li + li::before {
+  content: "›" / "";
 }
 
-.breadcrumb span {
-  white-space: pre;
-}
-
-.breadcrumb span.current {
-  padding: 0;
-  border-radius: 0;
-  background: none;
-}
-
-.breadcrumb span.current span {
-  white-space: normal;
+.breadcrumb .ic {
+  display: inline-flex;
+  color: var(--text-color-subtle, #8a857c);
 }
 
 .breadcrumb a {
   border: 0;
   color: var(--text-color-muted, #6b675f);
   text-decoration: none;
+}
+
+/* 当前页：非链接，用字重而非仅颜色区分；长标题单行截断（title 提供全文） */
+.breadcrumb__current {
+  display: inline-block;
+  max-width: min(100%, 24rem);
+  overflow: hidden;
+  color: var(--text-color, #23211d);
+  font-weight: var(--weight-medium, 500);
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+/* 触屏：面包屑字号很小，把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸） */
+@media (pointer: coarse) {
+  .breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+  }
 }
 
 .breadcrumb a:hover {
@@ -136,6 +170,7 @@
 .article-body {
   min-width: 0;
   max-width: var(--reading-width, 43rem);
+  overflow-x: clip;
 }
 
 @media (min-width: 1100px) {
@@ -143,17 +178,100 @@
     grid-template-columns: minmax(0, var(--reading-width, 43rem)) var(--aside-width, 15rem);
     justify-content: space-between;
   }
+
+  /* 无目录文章：正文铺满居中后的 54rem 容器，与标题和摘要左缘完全对齐 */
+  .article-layout--solo {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .article-layout--solo .article-body {
+    max-width: none;
+  }
 }
 
-/* ---------- 正文排版 ---------- */
+/* ---------- 正文排版（融合中文排版优化：标点挤压 + 中西文间距） ---------- */
 .body.md {
   font-family: var(--font-literary, "Noto Serif SC", serif);
   font-size: 1.0625rem;
-  line-height: 1.92;
+  line-height: 1.9;
   letter-spacing: 0.008em;
+  text-spacing-trim: trim-start;
+  text-autospace: normal;
   color: var(--text-color, #23211d);
   word-wrap: break-word;
   overflow-wrap: break-word;
+}
+
+/* 暗色模式：彻底接管旧笔记中硬编码的浅色内联背景（口腔/心脏听诊/记录的目的），保证可读性 */
+html[data-theme="dark"] .post-content :where(div, table, thead, tbody, tr, td, th, p, span, li, blockquote)[style*="background"] {
+  background: var(--surface-subtle) !important;
+  background-color: var(--surface-subtle) !important;
+  box-shadow: none !important;
+  border-color: var(--border-color) !important;
+}
+
+html[data-theme="dark"] .post-content tr:nth-child(even) > :where(td, th)[style*="background"] {
+  background: color-mix(in oklab, var(--surface-raised) 78%, var(--surface-subtle)) !important;
+  background-color: color-mix(in oklab, var(--surface-raised) 78%, var(--surface-subtle)) !important;
+}
+
+/* 旧文章 .box 卡片统一现代风格 */
+.post-content .box {
+  margin: 1.15rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md, 10px);
+  border: var(--hairline);
+  border-left: 3px solid var(--primary-color);
+  background: var(--surface-subtle);
+}
+
+/* 暗色模式下柔化白底科研插图，避免刺眼 */
+html[data-theme="dark"] .post-content img:not(.no-dim) {
+  filter: brightness(0.92) contrast(1.04);
+  border-radius: var(--radius-sm, 6px);
+}
+
+/* 浅色模式下加深 github-light 橙色参数令牌，确保代码对比度达 WCAG AA (≥4.5:1) */
+html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E36209"] {
+  color: #b54708 !important;
+}
+
+/* 可横向滚动表格容器：严控 max-width 防止超宽旧表格撑出页面，同时保证多列表格舒适可读 */
+.post-content .table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-md, 10px);
+  border: var(--hairline);
+  margin: 1.5rem 0;
+  background:
+    linear-gradient(to right, var(--surface-page) 30%, transparent),
+    linear-gradient(to left, var(--surface-page) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.14), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.14), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 28px 100%, 28px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.post-content .table-container table {
+  width: 100%;
+  min-width: min(100%, 42rem);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.post-content .table-container th,
+.post-content .table-container td {
+  min-width: 4.5rem;
+}
+
+.post-content .table-container:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .body.md > *:first-child {
@@ -168,11 +286,19 @@
   margin-bottom: 0;
 }
 
+/* 段落 / 引用 / 列表项：让浏览器只重排末几行，消除段末孤字。
+   pretty 只能局部使用（全局会给每次排版带来额外开销），旧浏览器自动忽略 */
+.body.md :is(p, blockquote, li) {
+  text-wrap: pretty;
+}
+
 .body.md :is(h1, h2, h3, h4, h5, h6) {
   position: relative;
   font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
   font-weight: 600;
   line-height: 1.4;
+  /* 标题：均衡各行长度（浏览器限制在 6 行内，超出自动回退） */
+  text-wrap: balance;
   letter-spacing: -0.006em;
   color: var(--text-color, #23211d);
   scroll-margin-top: calc(var(--nav-height, 4rem) + 1.5rem);
@@ -345,27 +471,27 @@
 .body.md th code,
 .body.md blockquote code,
 .body.md figcaption code {
-  padding: 0.14em 0.4em;
-  border: 0;
-  border-radius: var(--radius-xs, 2px);
-  background: var(--surface-subtle, #f4f2ee);
-  color: color-mix(in oklab, var(--text-color, #23211d) 88%, var(--primary-color, #7c3b52));
+  padding: 0.12em 0.42em;
+  border: 1px solid color-mix(in oklab, var(--border-color) 85%, transparent);
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--surface-subtle) 84%, var(--surface-raised));
+  color: color-mix(in oklab, var(--text-color, #23211d) 86%, var(--primary-color, #2563eb));
   box-shadow: none;
   font-family: var(--font-mono, "Maple Mono", monospace);
-  font-size: 0.86em;
+  font-size: 0.85em;
   line-height: 1.5;
   white-space: break-spaces;
   word-break: break-word;
 }
 
-/* 引用 */
+/* 引用：Distill / Stripe Press 风格柔和底色 + 钴蓝左侧细线 */
 .body.md blockquote {
   margin: 1.8em 0;
-  padding: 0.15em 0 0.15em 1.35rem;
-  border-left: 2px solid color-mix(in oklab, var(--primary-color, #7c3b52) 45%, transparent);
-  background: none;
-  border-radius: 0;
-  font-size: 1em;
+  padding: 0.9rem 1.25rem;
+  border-left: 3px solid color-mix(in oklab, var(--primary-color, #2563eb) 65%, transparent);
+  background: color-mix(in oklab, var(--surface-subtle) 72%, transparent);
+  border-radius: 0 0.65rem 0.65rem 0;
+  font-size: 0.98em;
   color: var(--text-color-muted, #55524c);
 }
 
@@ -866,8 +992,9 @@
 #copyright a {
   border: 0;
   color: var(--link-color, var(--primary-color, #7c3b52));
-  text-decoration: none;
-  /* 长 permalink 含百分号编码，不允许断行时会撑破版权框 */
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
 }
 
@@ -882,20 +1009,16 @@
   display: none;
 }
 
-/* ---------- 上下篇 ---------- */
+/* ---------- 上下篇：Linear / Geist 风格双触感卡片 ---------- */
 .post-nav {
   display: grid;
   grid-template-columns: 1fr;
+  gap: 0.85rem;
   margin: clamp(2rem, 4vw, 3rem) 0 0;
-  border-top: var(--hairline);
 }
 
 .post-nav .item {
   width: auto;
-}
-
-.post-nav .item + .item {
-  border-top: var(--hairline);
 }
 
 .post-nav .item a {
@@ -903,13 +1026,32 @@
   flex-direction: column;
   gap: 0.35rem;
   height: 100%;
-  padding: 1.15rem 0.25rem;
-  border: 0;
-  background: none;
+  padding: 1.05rem 1.2rem;
+  border: var(--hairline);
+  border-radius: 0.85rem;
+  background: var(--surface-raised);
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.04),
+    0 2px 10px -6px rgba(15, 23, 42, 0.1);
   color: inherit;
   text-decoration: none;
   position: static;
-  transform: none;
+  transition:
+    border-color 160ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 160ms cubic-bezier(0.2, 0, 0, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.post-nav .item a:hover {
+  border-color: color-mix(in oklab, var(--primary-color) 40%, var(--border-color));
+  box-shadow:
+    0 0 0 0.5px color-mix(in oklab, var(--primary-color) 18%, transparent),
+    0 10px 24px -12px rgba(15, 23, 42, 0.16);
+  transform: translateY(-1.5px);
+}
+
+.post-nav .item a:active {
+  transform: scale(0.985);
 }
 
 .post-nav .item a::before {
@@ -920,22 +1062,24 @@
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-color-subtle, #8a857c);
 }
 
 .post-nav .item .post-nav-title {
   font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 600;
   line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--text-color, #23211d);
   transition: color 0.18s ease;
 }
 
 .post-nav .item a:hover .post-nav-title {
-  color: var(--primary-color, #7c3b52);
+  color: var(--primary-color, #2563eb);
 }
 
 .post-nav .item.left span,
@@ -953,20 +1097,60 @@
 @media (min-width: 640px) {
   .post-nav {
     grid-template-columns: 1fr 1fr;
+    gap: 1rem;
   }
+}
 
-  .post-nav .item + .item {
-    border-top: 0;
-    border-left: var(--hairline);
-  }
+/* ---------- Obsidian 风格双向链接面板 ---------- */
+.bi-links {
+  padding: 1.15rem 1.25rem;
+  border: var(--hairline);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface-subtle);
+}
 
-  .post-nav .item.left a {
-    padding-left: 0;
-  }
+.bi-links__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.85rem;
+}
 
-  .post-nav .item.right a {
-    padding-right: 0;
+.bi-links__head .related__title {
+  margin: 0;
+}
+
+.bi-links__meta {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  color: var(--text-color-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.bi-links__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+
+@media (min-width: 720px) {
+  .bi-links__grid:has(.bi-links__col + .bi-links__col) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
   }
+}
+
+.bi-links__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.45rem;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--primary-color);
 }
 
 /* ---------- 评论 ---------- */
@@ -985,7 +1169,7 @@
 @media (prefers-reduced-motion: no-preference) {
   html.js-motion:not(.fonts-ready)
     .article
-    :is(.post-head__eyebrow, .post-head__title, .post-head__meta, .body.md) {
+    :is(.post-head__eyebrow, .post-head__title, .post-head__meta) {
     transform: translateY(14px);
   }
 
@@ -1013,12 +1197,23 @@
     animation: post-enter-cover var(--dur-4) var(--ease-out) 220ms both;
   }
 
+  /* 正文区不做 transform 动画，避免在 Chromium 中产生包含块影响内部固定定位组件 */
   html.fonts-ready .article .body.md {
-    animation: post-enter-rise var(--dur-4) var(--ease-out) 260ms both;
+    animation: post-enter-fade var(--dur-4) var(--ease-out) 180ms both;
   }
 
   html.fonts-ready .article .toc--desktop {
-    animation: post-enter-side var(--dur-4) var(--ease-out) 320ms both;
+    animation: post-enter-side var(--dur-4) var(--ease-out) 280ms both;
+  }
+}
+
+@keyframes post-enter-fade {
+  from {
+    opacity: 0.96;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 

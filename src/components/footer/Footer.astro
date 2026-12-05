@@ -123,6 +123,11 @@ const showIcp = Boolean(icp?.enable && icp.icpnumber);
     margin-top: var(--rhythm-section, 5rem);
     border-top: var(--hairline);
     background: var(--surface-tinted);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, #ffffff 55%, transparent);
+  }
+
+  :global(html[data-theme="dark"]) .site-footer {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .site-footer__inner {
@@ -165,6 +170,15 @@ const showIcp = Boolean(icp?.enable && icp.icpnumber);
     letter-spacing: 0.02em;
     color: var(--text-color-muted, #6b675f);
     text-decoration: none;
+  }
+
+  /* 触屏：把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸） */
+  @media (pointer: coarse) {
+    .site-footer__nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.5rem;
+    }
   }
 
   .site-footer__nav a:hover {

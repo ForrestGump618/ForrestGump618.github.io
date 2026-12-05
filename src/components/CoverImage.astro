@@ -38,7 +38,7 @@ const assetSrc = !isStringSrc ? (src as ImageMetadata) : undefined;
           class="cover-image"
           loading={isPrimaryCarouselImage ? "eager" : "lazy"}
           decoding="async"
-          fetchpriority={isPrimaryCarouselImage ? "high" : "auto"}
+          fetchpriority={isPrimaryCarouselImage ? "high" : "low"}
         />
       ) : (
         <Image
@@ -49,6 +49,7 @@ const assetSrc = !isStringSrc ? (src as ImageMetadata) : undefined;
           priority={isPrimaryCarouselImage}
           quality={65}
           decoding={isPrimaryCarouselImage ? "sync" : "async"}
+          fetchpriority={isPrimaryCarouselImage ? undefined : "low"}
           class="cover-image"
         />
       )}

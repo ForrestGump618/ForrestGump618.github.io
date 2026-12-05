@@ -19,7 +19,7 @@ export default defineConfig({
 
   sidebar: {
     author: "Forrest Gump",
-    description: "我在这里整理生物信息学、医学和统计学的学习笔记，也记录自己做的开源工具。",
+    description: "",
     social: {
       github: {
         url: "https://github.com/forrestgump618",
@@ -39,20 +39,25 @@ export default defineConfig({
       icon: "i-ri-home-line",
     },
     {
-      text: "文章",
+      text: "笔记",
       href: "/archives/",
       icon: "i-ri-quill-pen-fill",
       dropbox: {
         enable: true,
         items: [
           {
+            href: "/archives/",
+            text: "全部归档",
+            icon: "i-ri-archive-line",
+          },
+          {
             href: "/categories/",
-            text: "分类",
+            text: "专题分类",
             icon: "i-ri-book-shelf-fill",
           },
           {
             href: "/tags/",
-            text: "标签",
+            text: "标签索引",
             icon: "i-ri-price-tag-3-fill",
           },
           {
@@ -64,26 +69,30 @@ export default defineConfig({
       },
     },
     {
+      text: "工具箱",
+      href: "/stars/",
+      icon: "i-ri-star-line",
+    },
+    {
       text: "关于",
       href: "/about/",
       icon: "i-ri-user-3-line",
     },
     {
-      // 无 href：仅作为下拉入口，避免与子项重复的落地页
-      text: "探索",
-      icon: "i-ri-shuffle-line",
+      text: "更多",
+      icon: "i-ri-compass-3-line",
       dropbox: {
         enable: true,
         items: [
           {
-            href: "/stars/",
-            text: "收藏",
-            icon: "i-ri-star-line",
+            href: "/statistics/",
+            text: "写作统计",
+            icon: "i-ri-bar-chart-box-line",
           },
           {
-            href: "/moments/",
-            text: "动态",
-            icon: "i-ri-chat-quote-line",
+            href: "/summer/",
+            text: "推免资料",
+            icon: "i-ri-sun-line",
           },
           {
             href: "/guestbook/",
@@ -95,20 +104,14 @@ export default defineConfig({
             text: "友链",
             icon: "i-ri-link",
           },
-          {
-            href: "/summer/",
-            text: "推免信息",
-            icon: "i-ri-sun-line",
-          },
-          {
-            href: "/statistics/",
-            text: "统计",
-            icon: "i-ri-bar-chart-box-line",
-          },
         ],
       },
     },
   ],
+
+  visibilityTitle: {
+    enable: false,
+  },
 
   comments: {
     enable: true,
@@ -120,24 +123,16 @@ export default defineConfig({
 
   friends: {
     title: "友链",
-    description: "卡片式展示，支持站点预览与主题色点缀。",
+    description: "在各自领域持续写作、研究与折腾的朋友们。",
     comments: true,
     links: [
       {
         url: "https://www.52txr.cn",
-        title: "陶小桃Blog",
-        desc: "热衷于分享日常和技术的机械专业小哥哥~",
+        title: "陶小桃 Blog",
+        desc: "分享日常与工程实践的机械专业技术博客",
         author: "陶小桃",
         avatar: "/images/friends/touxiang2024.jpg",
         color: "var(--color-green)",
-      },
-      {
-        url: "https://yuanj.top",
-        title: "yuanj's blog",
-        desc: "思绪来得快去得也快，偶尔会在这里停留",
-        author: "yuanj",
-        avatar: "/images/friends/yuanj.png",
-        color: "var(--color-blue)",
       },
       {
         url: "https://xxu.do",
@@ -148,17 +143,9 @@ export default defineConfig({
         color: "var(--color-purple)",
       },
       {
-        url: "https://www.wuyuankang.website/",
-        title: "梦生",
-        desc: "种田佬记录下生活的美好时刻",
-        author: "梦生",
-        avatar: "/images/friends/zhandiantubiao.jpg",
-        color: "var(--color-orange)",
-      },
-      {
         url: "https://usehooks.site/",
         title: "prop",
-        desc: "prop's blog",
+        desc: "前端工程与个人技术记录",
         author: "prop",
         avatar: "/images/friends/prop.jpg",
         color: "var(--color-pink)",

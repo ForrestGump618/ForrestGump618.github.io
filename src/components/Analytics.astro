@@ -38,7 +38,6 @@ const googleAnalyticsInlineScript = googleAnalyticsId
       } else {
         window.addEventListener("load", trackPageView, { once: true });
       }
-      document.addEventListener("astro:page-load", trackPageView);
     `
   : "";
 ---
@@ -47,9 +46,11 @@ const googleAnalyticsInlineScript = googleAnalyticsId
   googleAnalyticsId && (
     <>
       <link rel="preconnect" href="https://www.googletagmanager.com" />
+      <!-- defer：延后到文档解析完成后执行，等价于放到 body 末尾且不阻塞渲染 -->
       <script
         is:inline
-        async
+        defer
+        referrerpolicy="no-referrer"
         src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
       />
       <script is:inline set:html={googleAnalyticsInlineScript} />
@@ -64,6 +65,7 @@ const googleAnalyticsInlineScript = googleAnalyticsId
       <script
         is:inline
         defer
+        referrerpolicy="no-referrer"
         src={umamiScriptUrl}
         data-website-id={umamiWebsiteId}
       />

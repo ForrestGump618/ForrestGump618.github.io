@@ -100,6 +100,12 @@
   transition: all 0.4s ease;
 }
 
+/* 去掉原生焦点环后必须给出 ≥3:1 的替代指示，否则键盘用户看不到焦点 */
+.md .mdx-collapse__summary:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
 .md .mdx-collapse__summary::marker {
   display: none;
 }

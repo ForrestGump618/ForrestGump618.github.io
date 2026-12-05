@@ -22,7 +22,7 @@ import { encryptContent } from "@/toolkit/encryption/crypto";
 import { createPostContentContainer } from "@/toolkit/posts/createPostContentContainer";
 import { formatDateLong, formatDateShort } from "@/toolkit/posts/formatDate";
 import { getReadingStats, toReadableText } from "@/toolkit/posts/readingStats";
-import { toPostHref, toTagHref } from "@/toolkit/posts/url";
+import { toPostHref, toTagHref, toCategoryHref } from "@/toolkit/posts/url";
 import { hasNestedDuplicateName } from "@/toolkit/posts/postId";
 import { resolvePostCover } from "@/toolkit/covers";
 import { resolveImageSizes } from "@/toolkit/posts/resolveImageSizes";
@@ -54,6 +54,45 @@ export async function getStaticPaths() {
         index < sortedPosts.length - 1 ? sortedPosts[index + 1] : undefined;
 
       const categories = post.data.categories ?? [];
+      const selfHref = toPostHref(post.id);
+      const decodedSelfHref = decodeURI(selfHref);
+      const selfPathNoSlash = decodedSelfHref.replace(/\/$/, "");
+      const backlinks = sortedPosts
+        .filter((p) => {
+          if (p.id === post.id || !p.body) return false;
+          return (
+            p.body.includes(selfHref) ||
+            p.body.includes(decodedSelfHref) ||
+            p.body.includes(selfPathNoSlash)
+          );
+        })
+        .map((p) => ({
+          slug: p.id,
+          title: p.data.title,
+          date: p.data.date,
+          category: p.data.categories?.[0],
+        }));
+
+      const selfBody = post.body ?? "";
+      const outgoingLinks = sortedPosts
+        .filter((p) => {
+          if (p.id === post.id || !selfBody) return false;
+          const targetHref = toPostHref(p.id);
+          const decodedTarget = decodeURI(targetHref);
+          const targetNoSlash = decodedTarget.replace(/\/$/, "");
+          return (
+            selfBody.includes(targetHref) ||
+            selfBody.includes(decodedTarget) ||
+            selfBody.includes(targetNoSlash)
+          );
+        })
+        .map((p) => ({
+          slug: p.id,
+          title: p.data.title,
+          date: p.data.date,
+          category: p.data.categories?.[0],
+        }));
+
       const relatedPosts =
         categories.length > 0
           ? sortedPosts
@@ -131,6 +170,8 @@ export async function getStaticPaths() {
                 category: nextPost.data.categories?.[0],
               }
             : undefined,
+          backlinks,
+          outgoingLinks,
           relatedPosts,
           isEncrypted,
           renderedContentHtml,
@@ -165,6 +206,18 @@ interface Props {
     slug: string;
     category?: string;
   };
+  backlinks: {
+    slug: string;
+    title: string;
+    date: Date;
+    category?: string;
+  }[];
+  outgoingLinks: {
+    slug: string;
+    title: string;
+    date: Date;
+    category?: string;
+  }[];
   relatedPosts: {
     slug: string;
     title: string;
@@ -189,6 +242,8 @@ const {
   post,
   prevPost,
   nextPost,
+  backlinks,
+  outgoingLinks,
   relatedPosts,
   isEncrypted,
   renderedContentHtml,
@@ -204,6 +259,8 @@ const toc: TocItem[] = isEncrypted
       text: heading.text,
       level: heading.depth,
     }));
+
+const hasToc = !isEncrypted && toc.filter((item) => item.level >= 2 && item.level <= 3).length > 1;
 
 const stats = getReadingStats(post.body ?? "");
 
@@ -271,6 +328,59 @@ const hasHeroImage =
   Boolean(cover.Image || cover.src);
 
 const seoImage = cover.Image ?? cover.src ?? undefined;
+
+// ---------- 结构化数据：BlogPosting + BreadcrumbList ----------
+// 加密文章不输出（页面本身已 noindex），避免给搜索引擎矛盾信号。
+const siteOrigin = import.meta.env.SITE
+  ? new URL(import.meta.env.SITE)
+  : new URL("https://forrestgump618.github.io");
+const personId = `${new URL("/about/", siteOrigin).href}#person`;
+const articleImage = new URL(
+  typeof seoImage === "string" ? seoImage : (seoImage?.src ?? "/og/default.png"),
+  siteOrigin,
+).href;
+
+const breadcrumbItems = [
+  { "@type": "ListItem", position: 1, name: "首页", item: new URL("/", siteOrigin).href },
+  ...(post.data.categories ?? []).map((category, index) => ({
+    "@type": "ListItem",
+    position: index + 2,
+    name: category,
+    item: new URL(toCategoryHref(category), siteOrigin).href,
+  })),
+  {
+    "@type": "ListItem",
+    position: (post.data.categories?.length ?? 0) + 2,
+    name: post.data.title,
+    item: permalink,
+  },
+];
+
+const articleJsonLd: Record<string, unknown>[] = isEncrypted
+  ? []
+  : [
+      {
+        "@type": "BlogPosting",
+        "@id": `${permalink}#article`,
+        mainEntityOfPage: permalink,
+        headline: post.data.title,
+        description: postDescription,
+        image: [articleImage],
+        datePublished: new Date(post.data.date).toISOString(),
+        dateModified: new Date(post.data.updated ?? post.data.date).toISOString(),
+        author: { "@id": personId },
+        publisher: { "@id": personId },
+        inLanguage: currentLocale,
+        articleSection: post.data.categories?.[0],
+        keywords: post.data.tags?.length ? post.data.tags.join(", ") : undefined,
+        wordCount: stats.wordCount > 0 ? stats.wordCount : undefined,
+        isAccessibleForFree: true,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: breadcrumbItems,
+      },
+    ];
 ---
 
 <Layout
@@ -282,13 +392,17 @@ const seoImage = cover.Image ?? cover.src ?? undefined;
   publishedTime={new Date(post.data.date).toISOString()}
   modifiedTime={post.data.updated ? new Date(post.data.updated).toISOString() : undefined}
   tags={post.data.tags ?? undefined}
+  jsonLd={articleJsonLd}
 >
   <Fragment slot="head">
     {isEncrypted && <meta name="robots" content="noindex, nofollow" />}
   </Fragment>
 
-  <div class="article wrap" data-pagefind-ignore={isEncrypted ? "all" : undefined}>
-    <Breadcrumb categories={post.data.categories ?? undefined} />
+  <div
+    class:list={["article wrap", { "article--solo": !hasToc }]}
+    data-pagefind-ignore={isEncrypted ? "all" : undefined}
+  >
+    <Breadcrumb categories={post.data.categories ?? undefined} current={post.data.title} />
 
     <article
       itemscope
@@ -368,7 +482,7 @@ const seoImage = cover.Image ?? cover.src ?? undefined;
 
       <ArticleToc toc={toc} variant="mobile" />
 
-      <div class="article-layout">
+      <div class:list={["article-layout", { "article-layout--solo": !hasToc }]}>
         <div class="article-body">
           <div
             class="body md"
@@ -390,7 +504,7 @@ const seoImage = cover.Image ?? cover.src ?? undefined;
           </div>
 
           {!isEncrypted && post.data.tags && post.data.tags.length > 0 && (
-            <div class="tags">
+            <div class="tags" data-pagefind-ignore>
               {post.data.tags.map((tag) => (
                 <a href={toTagHref(tag)} rel="tag">
                   <i class="icon i-ri-price-tag-3-line" aria-hidden="true" />
@@ -404,8 +518,57 @@ const seoImage = cover.Image ?? cover.src ?? undefined;
         {!isEncrypted && <ArticleToc toc={toc} variant="desktop" />}
       </div>
 
+      {(backlinks.length > 0 || outgoingLinks.length > 0) && (
+        <section class="related backlinks bi-links" aria-labelledby="backlinks-heading" data-pagefind-ignore>
+          <div class="bi-links__head">
+            <h2 class="related__title" id="backlinks-heading">双向链接 · 知识网络</h2>
+            <span class="bi-links__meta">
+              {backlinks.length} 篇引用本文 · {outgoingLinks.length} 篇站内出链
+            </span>
+          </div>
+          <div class="bi-links__grid">
+            {backlinks.length > 0 && (
+              <div class="bi-links__col">
+                <p class="bi-links__label">
+                  <span class="i-ri-links-line" aria-hidden="true"></span>
+                  反向链接（引用了本文）
+                </p>
+                <ul class="related__list">
+                  {backlinks.map((item) => (
+                    <li>
+                      <a href={toPostHref(item.slug)}>
+                        <span class="related__date">{formatDateShort(new Date(item.date))}</span>
+                        <span class="related__text">{item.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {outgoingLinks.length > 0 && (
+              <div class="bi-links__col">
+                <p class="bi-links__label">
+                  <span class="i-ri-arrow-right-up-line" aria-hidden="true"></span>
+                  站内出链（本文提及）
+                </p>
+                <ul class="related__list">
+                  {outgoingLinks.map((item) => (
+                    <li>
+                      <a href={toPostHref(item.slug)}>
+                        <span class="related__date">{formatDateShort(new Date(item.date))}</span>
+                        <span class="related__text">{item.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {relatedPosts.length > 0 && (
-        <section class="related" aria-labelledby="related-heading">
+        <section class="related" aria-labelledby="related-heading" data-pagefind-ignore>
           <h2 class="related__title" id="related-heading">相关阅读</h2>
           <ul class="related__list">
             {relatedPosts.map((related) => (
@@ -420,27 +583,29 @@ const seoImage = cover.Image ?? cover.src ?? undefined;
         </section>
       )}
 
-      <PostFooter
-        date={post.data.date}
-        updated={post.data.updated}
-        permalink={permalink}
-        title={post.data.title}
-        author={author}
-        siteName={siteName}
-        showCopyright={true}
-        showReward={false}
-        license={post.data.license}
-      />
+      <div data-pagefind-ignore>
+        <PostFooter
+          date={post.data.date}
+          updated={post.data.updated}
+          permalink={permalink}
+          title={post.data.title}
+          author={author}
+          siteName={siteName}
+          showCopyright={true}
+          showReward={false}
+          license={post.data.license}
+        />
+      </div>
     </article>
   </div>
 
-  <div class="wrap">
+  <div class:list={["wrap", { "article--solo": !hasToc }]}>
     <PostNav prevPost={prevPost} nextPost={nextPost} />
   </div>
 
   {
     !isEncrypted && commentsEnabled && (
-      <div id="comments" class="comment wrap">
+      <div id="comments" class:list={["comment wrap", { "article--solo": !hasToc }]}>
         <WalineComments
           client:visible
           serverURL={walineConfig.serverURL}

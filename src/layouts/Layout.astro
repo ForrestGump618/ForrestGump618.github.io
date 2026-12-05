@@ -11,6 +11,8 @@ import FloatingToolbar from "@/components/FloatingToolbar.svelte";
 import Footer from "@/components/footer/Footer.astro";
 import ImageZoom from "@/components/ImageZoom.svelte";
 import NavBar from "@/components/navbar/NavBar.svelte";
+import PointerCraft from "@/components/shell/PointerCraft.svelte";
+import HoverPreviewCard from "@/components/shell/HoverPreviewCard.svelte";
 import SEO from "@/components/SEO.astro";
 import PageHeader from "@/components/shell/PageHeader.astro";
 import type { RelatedPost, TocItem, QuickNavigation } from "@/components/sidebar/SidebarTypes";
@@ -24,8 +26,10 @@ import "@/styles/palette.css";
 import "@/styles/tokens.css";
 import "@/styles/style.css";
 import "@/styles/navigation.css";
+import "@/styles/liquid-glass.css";
 import "@/styles/mdx-components.css";
 import "@/styles/icons.css";
+import "@/styles/cursor.css";
 
 import type { ImageMetadata } from "astro";
 
@@ -56,6 +60,8 @@ interface Props {
   publishedTime?: string;
   modifiedTime?: string;
   tags?: string[];
+  /** SEO：附加的结构化数据节点（会与站点级 WebSite / Person 一起放进 @graph） */
+  jsonLd?: Record<string, unknown>[];
   /** 标题区的栏目名（不传时按路径推断） */
   eyebrow?: string;
 }
@@ -71,6 +77,7 @@ const {
   publishedTime,
   modifiedTime,
   tags,
+  jsonLd,
   eyebrow,
 } = Astro.props;
 
@@ -93,6 +100,40 @@ const documentTitle = pageTitle
     ? pageTitle
     : `${pageTitle} · ${siteLabel}`
   : siteLabel;
+
+// ---------- 结构化数据（JSON-LD）----------
+// 站点级节点：WebSite + Person；页面可通过 jsonLd 追加自己的节点（BlogPosting、BreadcrumbList…）
+const siteOrigin = Astro.site ?? new URL("https://forrestgump618.github.io");
+const siteUrl = new URL("/", siteOrigin).href;
+const aboutUrl = new URL("/about/", siteOrigin).href;
+const personId = `${aboutUrl}#person`;
+const websiteId = `${siteUrl}#website`;
+const authorName = sidebarConfig.author ?? brandTitle;
+const sameAs = Object.values(sidebarConfig.social ?? {})
+  .map((value) => (typeof value === "string" ? value : value?.url))
+  .filter((url): url is string => Boolean(url) && /^https?:\/\//.test(url));
+
+const structuredData: Record<string, unknown>[] = [
+  {
+    "@type": "WebSite",
+    "@id": websiteId,
+    url: siteUrl,
+    name: siteName,
+    alternateName: siteLabel,
+    description: sidebarConfig.description ?? undefined,
+    inLanguage: currentLocale,
+    publisher: { "@id": personId },
+  },
+  {
+    "@type": "Person",
+    "@id": personId,
+    name: authorName,
+    url: aboutUrl,
+    description: sidebarConfig.description ?? undefined,
+    sameAs: sameAs.length > 0 ? sameAs : undefined,
+  },
+  ...(jsonLd ?? []),
+];
 ---
 
 <!doctype html>
@@ -198,6 +239,9 @@ const documentTitle = pageTitle
     />
     <meta name="generator" content={Astro.generator} />
 
+    <!-- color-scheme 基线：默认交给系统偏好，脚本只在用户显式覆盖时改写它 -->
+    <meta name="color-scheme" content="light dark" />
+
     <!-- 首屏渲染前同步主题，避免暗色用户闪白（FOUC） -->
     <script is:inline>
       (function () {
@@ -211,6 +255,8 @@ const documentTitle = pageTitle
                 ? "dark"
                 : "light";
           document.documentElement.dataset.theme = theme;
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute("content", theme);
         } catch (e) {
           /* 存储不可用时保持默认亮色 */
         }
@@ -225,6 +271,7 @@ const documentTitle = pageTitle
       publishedTime={publishedTime}
       modifiedTime={modifiedTime}
       tags={tags}
+      jsonLd={structuredData}
     />
 
     <Analytics />
@@ -262,6 +309,8 @@ const documentTitle = pageTitle
             if (hydrated()) return;
             var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
             document.documentElement.dataset.theme = next;
+            var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+            if (schemeMeta) schemeMeta.setAttribute("content", next);
             themeBtn.setAttribute(
               "aria-label",
               next === "dark" ? "切换到浅色模式" : "切换到深色模式",
@@ -368,14 +417,14 @@ const documentTitle = pageTitle
       import { initPageTransition } from "@/toolkit/ui/pageTransition";
       import { initPressRing } from "@/toolkit/ui/pressRing";
       import { initScrollReveal } from "@/toolkit/ui/scrollReveal";
+      import { initLiquidGlass } from "@/toolkit/ui/liquidGlass";
 
-      // 烟花开关先读本机偏好；store 依赖 Svelte 运行时，
-      // 排进与岛水合相同的空闲释放队列，避免首屏为一个小开关拉入整包运行时。
-      let fireworksOn = true;
+      // 点击烟花默认关闭，避免干扰长文阅读；可在命令面板（Ctrl+K）按需开启
+      let fireworksOn = false;
       try {
-        fireworksOn = window.localStorage.getItem("echo-fireworks") !== "off";
+        fireworksOn = window.localStorage.getItem("echo-fireworks") === "on";
       } catch {
-        /* 存储不可用时默认开启 */
+        fireworksOn = false;
       }
       const syncFireworksStore = () => {
         void import("@/stores/fireworksStore").then(({ fireworksEnabled }) => {
@@ -389,6 +438,7 @@ const documentTitle = pageTitle
       initScrollReveal(document, window);
       initPageTransition(document, window);
       initPressRing(document, window);
+      initLiquidGlass(document, window);
       initFireworks(document, window, {
         isEnabled: () => fireworksOn,
       });
@@ -422,12 +472,12 @@ const documentTitle = pageTitle
 
       const visibilityTitleConfigData = parseVisibilityTitleConfig();
       const config = {
-        enable: visibilityTitleConfigData.enable ?? true,
+        enable: visibilityTitleConfigData.enable ?? false,
         leaveTitle:
-          visibilityTitleConfigData.leaveTitle ?? "(╥﹏╥) 不要走嘛...",
+          visibilityTitleConfigData.leaveTitle ?? "Echo · Learn-Record",
         returnTitle:
-          visibilityTitleConfigData.returnTitle ?? "(๑•̀ㅂ•́)و✧ 欢迎回来！",
-        restoreDelay: visibilityTitleConfigData.restoreDelay ?? 3000,
+          visibilityTitleConfigData.returnTitle ?? "Echo · Learn-Record",
+        restoreDelay: visibilityTitleConfigData.restoreDelay ?? 2000,
       };
 
       if (config.enable) {
@@ -473,8 +523,12 @@ const documentTitle = pageTitle
       }
     </script>
 
+    <!-- 精细指针点击反馈与全站文章悬停摘要卡片 -->
+    <PointerCraft client:idle />
+    <HoverPreviewCard client:idle />
+
     <!-- 文章代码复制与图片灯箱依赖这两个自定义元素，必须保留 -->
-    <div class="hidden">
+    <div class="hidden" aria-hidden="true">
       <CodeBlock client:idle />
       <ImageZoom client:idle />
     </div>
