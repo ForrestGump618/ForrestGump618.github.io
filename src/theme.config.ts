@@ -74,6 +74,11 @@ export default defineConfig({
       icon: "i-ri-star-line",
     },
     {
+      text: "AI4S 雷达",
+      href: "https://forrestgump618.github.io/ai4s-medicine-hot/",
+      icon: "i-ri-radar-line",
+    },
+    {
       text: "关于",
       href: "/about/",
       icon: "i-ri-user-3-line",
