@@ -16,3 +16,15 @@
     }
   }
 }
+
+/* 跨站切换：Echo ↔ AI4S ↔ 临床证据雷达 使用同源 Document View Transition。
+   菜单先柔和收起，随后浏览器在新旧页面快照之间交叉淡入并轻移。 */
+@view-transition { navigation: auto; }
+@keyframes site-leave { to { opacity: 0; transform: translateY(-4px) scale(0.997); } }
+@keyframes site-enter { from { opacity: 0; transform: translateY(6px) scale(0.998); } }
+::view-transition-old(root) { animation: site-leave 0.2s ease both; }
+::view-transition-new(root) { animation: site-enter 0.32s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)) both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important; }
+}

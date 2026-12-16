@@ -33,7 +33,7 @@
   <div class="network-dock__menu" id="network-dock-menu" role="menu" aria-label="科研站点网络" hidden>
     <div class="network-dock__head">
       <span class="network-dock__eyebrow">RESEARCH NETWORK</span>
-      <strong>我的三个科研站点</strong>
+      <strong>科研站点</strong>
     </div>
     <div class="network-dock__links">
       <div class="network-dock__link is-current" role="menuitem" aria-current="page">
@@ -65,7 +65,7 @@
         <span class="network-dock__arrow" aria-hidden="true">↗</span>
       </a>
     </div>
-    <div class="network-dock__foot"><span>ECHO · AI4S · CLINICAL EVIDENCE</span><span>3 / 3 在线</span></div>
+    <div class="network-dock__foot"><span>ECHO · AI4S · CLINICAL EVIDENCE</span><span>继续探索 →</span></div>
   </div>
 </div>
 
@@ -147,28 +147,31 @@
     left: 0;
     bottom: calc(100% + 0.75rem);
     width: min(340px, calc(100vw - 24px));
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.8rem;
     border: 1px solid var(--border-color, rgba(100, 116, 139, 0.22));
     border-radius: 1.1rem;
     background: var(--surface-raised, #ffffff);
     box-shadow: 0 28px 60px -24px rgba(15, 35, 70, 0.38), 0 4px 14px rgba(15, 35, 70, 0.06);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(6px) scale(0.97);
     transform-origin: bottom left;
-    animation: dock-pop 0.2s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)) both;
+    transition: opacity 0.18s ease, transform 0.24s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)), visibility 0.24s;
   }
 
   .network-dock__menu[hidden] {
     display: none;
   }
 
-  @keyframes dock-pop {
-    from {
-      opacity: 0;
-      transform: translateY(6px) scale(0.97);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .network-dock[data-open="true"] .network-dock__menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
   }
 
   .network-dock__head {
@@ -339,7 +342,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .network-dock__menu { animation: none; }
+    .network-dock__menu { transition: none; }
     .network-dock__toggle,
     .network-dock__chevron,
     .network-dock__arrow,
@@ -354,26 +357,81 @@
     const btn = root.querySelector<HTMLButtonElement>("[data-network-dock-toggle]");
     const menu = root.querySelector<HTMLElement>(".network-dock__menu");
     if (!btn || !menu) return;
+    let closeTimer: number | null = null;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finish = () => {
+      if (root.dataset.open !== "true") menu.hidden = true;
+    };
     const setOpen = (open: boolean) => {
-      menu.hidden = !open;
-      btn.setAttribute("aria-expanded", String(open));
-      root.dataset.open = String(open);
+      if (open) {
+        if (closeTimer !== null) window.clearTimeout(closeTimer);
+        menu.hidden = false;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            root.dataset.open = "true";
+            btn.setAttribute("aria-expanded", "true");
+          });
+        });
+      } else {
+        root.dataset.open = "false";
+        btn.setAttribute("aria-expanded", "false");
+        if (closeTimer !== null) window.clearTimeout(closeTimer);
+        closeTimer = window.setTimeout(finish, reduce ? 0 : 260);
+      }
     };
     btn.addEventListener("click", (event) => {
       event.stopPropagation();
-      setOpen(menu.hidden);
+      if (root.dataset.open === "true") setOpen(false);
+      else setOpen(true);
+    });
+    btn.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setOpen(true);
+        window.setTimeout(() => menu.querySelector<HTMLAnchorElement>("a.network-dock__link")?.focus(), 40);
+      }
+    });
+    menu.addEventListener("keydown", (event) => {
+      const items = Array.from(menu.querySelectorAll<HTMLAnchorElement>("a.network-dock__link"));
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement as HTMLAnchorElement);
+      if (event.key === "ArrowDown") { event.preventDefault(); items[(index + 1) % items.length].focus(); }
+      else if (event.key === "ArrowUp") { event.preventDefault(); items[(index - 1 + items.length) % items.length].focus(); }
+      else if (event.key === "Home") { event.preventDefault(); items[0].focus(); }
+      else if (event.key === "End") { event.preventDefault(); items[items.length - 1].focus(); }
     });
     document.addEventListener("click", (event) => {
       if (!(event.target instanceof Node) || !root.contains(event.target)) setOpen(false);
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !menu.hidden) {
+      if (event.key === "Escape" && root.dataset.open === "true") {
         setOpen(false);
         btn.focus();
       }
     });
+    const prefetched = new Set<string>();
+    const prefetch = (href: string) => {
+      if (!href || prefetched.has(href)) return;
+      prefetched.add(href);
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.as = "document";
+      link.href = href;
+      document.head.appendChild(link);
+    };
     root.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("pointerenter", () => prefetch((link as HTMLAnchorElement).href));
+      link.addEventListener("focus", () => prefetch((link as HTMLAnchorElement).href));
       link.addEventListener("click", () => setOpen(false));
+    });
+    btn.addEventListener("pointerenter", () => {
+      root.querySelectorAll<HTMLAnchorElement>("a.network-dock__link").forEach((link) => prefetch(link.href));
+    });
+    window.addEventListener("pageshow", () => {
+      closeTimer = null;
+      root.dataset.open = "false";
+      btn.setAttribute("aria-expanded", "false");
+      menu.hidden = true;
     });
   }
 
