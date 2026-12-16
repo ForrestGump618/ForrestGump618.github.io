@@ -1,6 +1,6 @@
 ---
 /**
- * 科研站点网络：在博客任意页面一键前往 AI4S 雷达与临床证据雷达。
+ * 站点导航：在博客任意页面一键前往 AI4S 雷达与临床证据雷达。
  * 固定于左下角，与右下角的阅读工具栏互不遮挡；移动端收起为图标。
  */
 ---
@@ -12,7 +12,7 @@
     aria-haspopup="true"
     aria-expanded="false"
     aria-controls="network-dock-menu"
-    aria-label="打开科研站点网络"
+    aria-label="打开站点导航"
     data-network-dock-toggle
   >
     <span class="network-dock__mark" aria-hidden="true">
@@ -30,10 +30,9 @@
     </svg>
   </button>
 
-  <div class="network-dock__menu" id="network-dock-menu" role="menu" aria-label="科研站点网络" hidden>
+  <div class="network-dock__menu" id="network-dock-menu" role="menu" aria-label="站点导航" hidden>
     <div class="network-dock__head">
       <span class="network-dock__eyebrow">RESEARCH NETWORK</span>
-      <strong>科研站点</strong>
     </div>
     <div class="network-dock__links">
       <div class="network-dock__link is-current" role="menuitem" aria-current="page">
@@ -158,9 +157,9 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(6px) scale(0.97);
+    transform: translateY(4px);
     transform-origin: bottom left;
-    transition: opacity 0.18s ease, transform 0.24s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)), visibility 0.24s;
+    transition: opacity 0.14s ease, transform 0.16s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)), visibility 0.16s;
   }
 
   .network-dock__menu[hidden] {
@@ -171,7 +170,7 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 
   .network-dock__head {
@@ -367,16 +366,14 @@
         if (closeTimer !== null) window.clearTimeout(closeTimer);
         menu.hidden = false;
         requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            root.dataset.open = "true";
-            btn.setAttribute("aria-expanded", "true");
-          });
+          root.dataset.open = "true";
+          btn.setAttribute("aria-expanded", "true");
         });
       } else {
         root.dataset.open = "false";
         btn.setAttribute("aria-expanded", "false");
         if (closeTimer !== null) window.clearTimeout(closeTimer);
-        closeTimer = window.setTimeout(finish, reduce ? 0 : 260);
+        closeTimer = window.setTimeout(finish, reduce ? 0 : 190);
       }
     };
     btn.addEventListener("click", (event) => {
