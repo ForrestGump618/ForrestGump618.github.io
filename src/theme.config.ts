@@ -79,6 +79,11 @@ export default defineConfig({
       icon: "i-ri-radar-line",
     },
     {
+      text: "临床证据雷达",
+      href: "https://forrestgump618.github.io/clinical-evidence-radar/",
+      icon: "i-ri-stethoscope-line",
+    },
+    {
       text: "关于",
       href: "/about/",
       icon: "i-ri-user-3-line",
