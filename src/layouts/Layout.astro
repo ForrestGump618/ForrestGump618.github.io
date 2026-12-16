@@ -10,6 +10,7 @@ import CodeBlock from "@/components/CodeBlock.svelte";
 import FloatingToolbar from "@/components/FloatingToolbar.svelte";
 import Footer from "@/components/footer/Footer.astro";
 import ImageZoom from "@/components/ImageZoom.svelte";
+import NetworkDock from "@/components/NetworkDock.astro";
 import NavBar from "@/components/navbar/NavBar.svelte";
 import PointerCraft from "@/components/shell/PointerCraft.svelte";
 import HoverPreviewCard from "@/components/shell/HoverPreviewCard.svelte";
@@ -410,6 +411,7 @@ const structuredData: Record<string, unknown>[] = [
     </div>
 
     <FloatingToolbar client:idle nyxPlayer={themeConfig.nyxPlayer} />
+    <NetworkDock />
 
     <script>
       import "@/toolkit/initMdxComponents";
