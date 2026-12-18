@@ -1,0 +1,124 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ROUTES } from "../support/routes";
+
+const BIOLIB_URL = "https://forrestgump618.github.io/BioLib/";
+
+async function readDesktopLayout(page: Page) {
+  return page.evaluate(() => {
+    const wordmark = document.querySelector(".wordmark")!.getBoundingClientRect();
+    const desktopNav = document.querySelector(".site-nav")!.getBoundingClientRect();
+    const tools = document.querySelector(".site-tools")!.getBoundingClientRect();
+    const search = document.querySelector<HTMLElement>(".tool-btn--search")!;
+    const searchLabel = document.querySelector<HTMLElement>(".tool-btn__label")!;
+    const shortcut = document.querySelector<HTMLElement>(".tool-btn__kbd")!;
+    const headerInner = document.querySelector(".site-header__inner")!;
+    const inner = headerInner.getBoundingClientRect();
+    const paddingRight = Number.parseFloat(getComputedStyle(headerInner).paddingRight);
+    return {
+      wordmarkRight: wordmark.right,
+      navLeft: desktopNav.left,
+      navRight: desktopNav.right,
+      toolsLeft: tools.left,
+      toolsRight: tools.right,
+      contentRight: inner.right - paddingRight,
+      searchWidth: search.getBoundingClientRect().width,
+      searchLabelDisplay: getComputedStyle(searchLabel).display,
+      shortcutDisplay: getComputedStyle(shortcut).display,
+      shortcutHeight: shortcut.getBoundingClientRect().height,
+    };
+  });
+}
+
+function expectHeaderFits(layout: Awaited<ReturnType<typeof readDesktopLayout>>) {
+  expect(layout.navLeft).toBeGreaterThanOrEqual(layout.wordmarkRight - 1);
+  expect(layout.navRight).toBeLessThanOrEqual(layout.toolsLeft + 1);
+  expect(layout.toolsRight).toBeLessThanOrEqual(layout.contentRight + 1);
+}
+
+test("@regression 桌面主导航与站点网络提供 BioLib 入口", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(ROUTES.home);
+
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  await expect(nav.getByRole("link", { name: "BioLib", exact: true })).toHaveAttribute(
+    "href",
+    BIOLIB_URL,
+  );
+
+  const dock = page.locator("[data-network-dock]");
+  const toggle = dock.getByRole("button", { name: "打开站点导航" });
+  const menu = dock.getByRole("menu", { name: "站点导航" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toBeHidden();
+
+  await toggle.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  const links = menu.locator("a.network-dock__link");
+  await expect(links).toHaveCount(3);
+  await expect(links.nth(0)).toBeFocused();
+  await page.keyboard.press("End");
+
+  const biolib = links.nth(2);
+  await expect(biolib).toBeFocused();
+  await expect(biolib).toHaveAttribute("href", BIOLIB_URL);
+  expect(await biolib.evaluate((element) => element.tagName)).toBe("A");
+  await expect(biolib.locator("strong")).toHaveText("BioLib");
+  await expect(biolib.locator("small")).toHaveText("形式化生物学与自动发现");
+  await expect(menu.getByRole("menuitem", { name: /BioLib.*形式化生物学与自动发现/ })).toHaveCount(
+    1,
+  );
+
+  await page.keyboard.press("ArrowUp");
+  await expect(links.nth(1)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(links.nth(0)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+  await expect(menu).toBeHidden();
+  await expect(dock.locator(".network-dock__foot")).toContainText("BIOLIB");
+});
+
+test("@regression @responsive BioLib 站点入口在窄桌面与移动端不造成横向溢出", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 720 });
+  await page.goto(ROUTES.home);
+
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  const navLink = nav.getByRole("link", { name: "BioLib", exact: true });
+  await expect(navLink).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(900);
+
+  const narrowLayout = await readDesktopLayout(page);
+  expectHeaderFits(narrowLayout);
+  expect(narrowLayout.searchWidth).toBeLessThanOrEqual(48);
+  expect(narrowLayout.searchLabelDisplay).toBe("none");
+
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await page.goto(ROUTES.home);
+  const wideLayout = await readDesktopLayout(page);
+  expectHeaderFits(wideLayout);
+  expect(wideLayout.searchLabelDisplay).not.toBe("none");
+  expect(wideLayout.shortcutDisplay).not.toBe("none");
+  expect(wideLayout.shortcutHeight).toBeLessThan(24);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(ROUTES.home);
+  await page.getByRole("button", { name: "打开站点导航" }).click();
+
+  const menu = page.getByRole("menu", { name: "站点导航" });
+  await expect(menu).toBeVisible();
+  const biolib = menu.locator(`a.network-dock__link[href="${BIOLIB_URL}"]`);
+  await biolib.scrollIntoViewIfNeeded();
+  await expect(biolib).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  const box = await menu.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+  expect(
+    await menu.evaluate((element) => element.scrollWidth - element.clientWidth),
+  ).toBeLessThanOrEqual(1);
+});

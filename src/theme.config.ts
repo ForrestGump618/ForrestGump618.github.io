@@ -84,6 +84,11 @@ export default defineConfig({
       icon: "i-ri-stethoscope-line",
     },
     {
+      text: "BioLib",
+      href: "https://forrestgump618.github.io/BioLib/",
+      icon: "i-ri-dna-line",
+    },
+    {
       text: "关于",
       href: "/about/",
       icon: "i-ri-user-3-line",

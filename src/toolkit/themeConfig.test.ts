@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import themeConfig from "../theme.config";
 import { DEFAULT_THEME_CONFIG } from "./themeConfig.defaults";
 import { defineConfig } from "./themeConfig";
 
@@ -100,5 +101,13 @@ describe("themeConfig", () => {
 
     expect(config.diagnostics?.suppressFsWatcherMaxListenersWarning).toBe(false);
     expect(DEFAULT_THEME_CONFIG.diagnostics?.suppressFsWatcherMaxListenersWarning).toBe(true);
+  });
+
+  it("在主导航中配置 BioLib 研究网络入口", () => {
+    expect(themeConfig.nav.find((item) => item.text === "BioLib")).toEqual({
+      text: "BioLib",
+      href: "https://forrestgump618.github.io/BioLib/",
+      icon: "i-ri-dna-line",
+    });
   });
 });

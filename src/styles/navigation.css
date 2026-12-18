@@ -307,7 +307,8 @@
   background: var(--surface-subtle);
 }
 
-@media (min-width: 900px) {
+/* 研究网络入口增加后，1024px 以下保留图标搜索，避免工具栏文字换行 */
+@media (min-width: 1024px) {
   .tool-btn__label,
   .tool-btn__kbd {
     display: inline-block;

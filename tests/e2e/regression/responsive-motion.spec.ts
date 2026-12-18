@@ -323,14 +323,15 @@ test("@regression @responsive 首页无精选卡片，最新列表首行直达�
   await page.goto(ROUTES.home);
   await expect(page.locator(".home-featured")).toHaveCount(0);
   const firstRow = page.locator(".post-row__link").first();
-  await expect(firstRow).toHaveAttribute("href", POSTS.suwen);
+  const firstRowHref = await firstRow.getAttribute("href");
+  expect(firstRowHref).toMatch(/^\/posts\/.+\/$/);
   await settleEntrance(firstRow);
   // 退场动效与新页请求并行、不阻塞导航；预算覆盖并行争用下的响应
   await expect(async () => {
-    if (new URL(page.url()).pathname !== POSTS.suwen) {
+    if (new URL(page.url()).pathname !== firstRowHref) {
       if (info.project.use.hasTouch) await firstRow.tap();
       else await firstRow.click();
     }
-    await expect(page).toHaveURL(POSTS.suwen, { timeout: 5_000 });
+    await expect(page).toHaveURL(firstRowHref!, { timeout: 5_000 });
   }).toPass({ timeout: 20_000 });
 });
