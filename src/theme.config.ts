@@ -1,3 +1,4 @@
+import { projects } from "./data/projects";
 // cannot use path alias here because unocss can not resolve it
 import { defineConfig } from "./toolkit/themeConfig";
 
@@ -13,7 +14,7 @@ export default defineConfig({
 
   brand: {
     title: "Echo",
-    subtitle: "Learn-Record",
+    subtitle: "医学、计算与科学探索",
     logo: "",
   },
 
@@ -34,91 +35,46 @@ export default defineConfig({
 
   nav: [
     {
-      href: "/",
-      text: "首页",
-      icon: "i-ri-home-line",
-    },
-    {
       text: "笔记",
       href: "/archives/",
-      icon: "i-ri-quill-pen-fill",
       dropbox: {
         enable: true,
         items: [
-          {
-            href: "/archives/",
-            text: "全部归档",
-            icon: "i-ri-archive-line",
-          },
-          {
-            href: "/categories/",
-            text: "专题分类",
-            icon: "i-ri-book-shelf-fill",
-          },
-          {
-            href: "/tags/",
-            text: "标签索引",
-            icon: "i-ri-price-tag-3-fill",
-          },
-          {
-            href: "/random/",
-            text: "随机阅读",
-            icon: "i-ri-dice-line",
-          },
+          { text: "全部笔记", href: "/archives/" },
+          { text: "专题分类", href: "/categories/" },
+          { text: "标签索引", href: "/tags/" },
+          { text: "写作统计", href: "/statistics/" },
         ],
       },
     },
     {
-      text: "工具箱",
-      href: "/stars/",
-      icon: "i-ri-star-line",
+      text: "项目",
+      href: "/projects/",
+      dropbox: { enable: true, items: projects.map(({ name, href }) => ({ text: name, href })) },
     },
     {
-      text: "AI4S 雷达",
-      href: "https://forrestgump618.github.io/ai4s-medicine-hot/",
-      icon: "i-ri-radar-line",
-    },
-    {
-      text: "临床证据雷达",
-      href: "https://forrestgump618.github.io/clinical-evidence-radar/",
-      icon: "i-ri-stethoscope-line",
-    },
-    {
-      text: "BioLib",
-      href: "https://forrestgump618.github.io/BioLib/",
-      icon: "i-ri-dna-line",
+      text: "资源",
+      href: "/resources/",
+      dropbox: {
+        enable: true,
+        items: [
+          { text: "科研工具箱", href: "/stars/" },
+          { text: "乳腺癌数据集", href: "/posts/乳腺癌组学资源/#datasets" },
+          { text: "推免历史资料", href: "/summer/" },
+        ],
+      },
     },
     {
       text: "关于",
       href: "/about/",
-      icon: "i-ri-user-3-line",
-    },
-    {
-      text: "更多",
-      icon: "i-ri-compass-3-line",
       dropbox: {
         enable: true,
         items: [
-          {
-            href: "/statistics/",
-            text: "写作统计",
-            icon: "i-ri-bar-chart-box-line",
-          },
-          {
-            href: "/summer/",
-            text: "推免资料",
-            icon: "i-ri-sun-line",
-          },
-          {
-            href: "/guestbook/",
-            text: "留言板",
-            icon: "i-ri-message-2-line",
-          },
-          {
-            href: "/friends/",
-            text: "友链",
-            icon: "i-ri-link",
-          },
+          { text: "个人介绍", href: "/about/" },
+          { text: "动态", href: "/moments/" },
+          { text: "实验场", href: "/playground/" },
+          { text: "留言板", href: "/guestbook/" },
+          { text: "友链", href: "/friends/" },
         ],
       },
     },

@@ -1,13 +1,21 @@
 ---
-title: 深度学习笔记（二）：PyTorch实现线性回归
+title: 深度学习笔记（二）：用 PyTorch 实现线性回归
 date: 2024-04-01
 tags:
   - 机器学习
   - 深度学习
-description: 本篇博文将介绍如何使用Pytorch库实现线性回归模型，并对代码进行详细解释。
 categories:
   - 深度学习
+
+topic: 人工智能
+kind: 教程
+updated: 2026-12-27
+description: "合成数据的好处是知道真实的权重和偏置。训练结束后，除了查看损失，还可以把估计参数与生成数据时用的参数逐一比较，验证整个训练循环。"
+series: 深度学习
+part: 2
 ---
+
+合成数据的好处是知道真实的权重和偏置。训练结束后，除了查看损失，还可以把估计参数与生成数据时用的参数逐一比较，验证整个训练循环。
 
 ## 导入所需的库
 
@@ -176,7 +184,7 @@ net = nn.Sequential(nn.Linear(2, 1))  # 使用输入大小为2和输出大小为
 
 # 初始化线性层的权重
 net[0].weight.data.normal_(0, 0.01)  # 从均值为0、标准差为0.01的正态分布中初始化权重
-net[0].weight.data.fill_(0)          # 将偏置填充为0
+net[0].bias.data.zero_()          # 将偏置填充为0
 
 # 定义损失函数
 loss = nn.MSELoss()
@@ -191,9 +199,11 @@ for epoch in range(num_epochs):
     # 遍历数据的批次
     for X, y in data_iter:
         # 前向传播：通过将X传递给模型来计算预测的y
-        l = loss(X, y)  # 计算预测和真实标签之间的损失
+        l = loss(net(X), y.reshape(-1, 1))  # 计算预测和真实标签之间的损失
         # 反向传播：计算损失相对于模型参数的梯度
         trainer.zero_grad()  # 在反向传播之前将梯度置零
         l.backward()         # 反向传播以计算梯度
+        trainer.step()  # 用梯度更新参数
 
+print(net[0].weight.detach(), net[0].bias.detach())
 ```

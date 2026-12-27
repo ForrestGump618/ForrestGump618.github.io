@@ -181,7 +181,7 @@
 
   <div class="dialog-body" bind:this={viewport}>
     {#if messages.length === 0}
-      <p class="dialog-empty">{t("aboutDialog.runtime.noDialogContent")}</p>
+      <p class="dialog-empty">{nodeMap.get(startId)?.text ?? intro}</p>
     {:else}
       {#each messages as message (message.id)}
         <div class="message-row" class:is-user={message.speaker === "user"}>

@@ -1,114 +1,78 @@
 ---
-/**
- * 首页：个人 Hero + 编辑式内容区 + 可玩实验室。
- * 只使用真实内容图片（科研图表、笔记配图），不再随机取风景图填充。
- */
 import Layout from "@/layouts/Layout.astro";
-import HomeHero from "@/components/shell/HomeHero.astro";
-import HomeContent from "@/components/home/HomeContent.astro";
-import { avatar } from "@/components/Images.astro";
+import {avatar} from "@/components/Images.astro";
+import {Image} from "astro:assets";
+import ProjectMark from "@/components/ProjectMark.astro";
+import { projects } from "@/data/projects";
 import { getCollection } from "astro:content";
-import themeConfig from "@/theme.config";
-import { toCategoryHref, toPostHref } from "@/toolkit/posts/url";
-import { getReadingStats } from "@/toolkit/posts/readingStats";
-
-const allPosts = await getCollection("posts");
-const publishedPosts = allPosts
-  .filter((post) => !post.data.draft)
-  .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-// 首页只展示一页最新笔记，分页统一放在归档
-const pageSize = themeConfig.home?.pageSize ?? 6;
-const pagePosts = publishedPosts.slice(0, pageSize);
-
-// 专题：按真实分类聚合，附带最近三篇（分类内按日期倒序）
-const categoryCounts = new Map<string, number>();
-for (const post of publishedPosts) {
-  for (const category of post.data.categories ?? []) {
-    categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
-  }
-}
-
-const categories = [...categoryCounts.entries()]
-  .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"))
-  .map(([name, count]) => ({
-    name,
-    count,
-    href: toCategoryHref(name),
-    recent: publishedPosts
-      .filter((post) => post.data.categories?.includes(name))
-      .slice(0, 3)
-      .map((post) => ({ title: post.data.title, href: toPostHref(post.id) })),
-  }));
-
-const tagCount = new Set(publishedPosts.flatMap((post) => post.data.tags ?? [])).size;
-const totalWords = publishedPosts.reduce(
-  (sum, post) => sum + getReadingStats(post.body ?? "").wordCount,
-  0,
-);
-
-// 构建近期写作节律（按有发文的最近 14 个活跃月份或连续窗口，展示节奏感）
-const monthMap = new Map<string, number>();
-for (const post of publishedPosts) {
-  const y = post.data.date.getFullYear();
-  const m = String(post.data.date.getMonth() + 1).padStart(2, "0");
-  const key = `${y}-${m}`;
-  monthMap.set(key, (monthMap.get(key) ?? 0) + 1);
-}
-const sortedMonthEntries = [...monthMap.entries()].toSorted((a, b) => a[0].localeCompare(b[0]));
-const maxMonthCount = Math.max(1, ...sortedMonthEntries.map(([, c]) => c));
-const activity = sortedMonthEntries.slice(-14).map(([label, count]) => ({
-  label,
-  count,
-  ratio: count / maxMonthCount,
-}));
-
-const brandConfig = themeConfig.brand ?? {};
-const sidebarConfig = themeConfig.sidebar ?? {};
-const footerConfig = themeConfig.footer ?? {};
-
-const social = Object.entries(sidebarConfig.social ?? {}).map(([key, value]) => ({
-  label: key === "github" ? "GitHub" : key === "email" ? "邮箱" : key,
-  href: value.url,
-  icon: value.icon,
-}));
-
-const pageTitle = `${brandConfig.title || "Echo"} — ${brandConfig.subtitle || "Learn-Record"}`;
+import { toPostHref } from "@/toolkit/posts/url";
+const posts=(await getCollection("posts",p=>!p.data.draft&&!p.data.encrypted)).toSorted((a,b)=>+b.data.date-+a.data.date)
+const topics=[...new Set(posts.map(p=>p.data.topic).filter(Boolean))].map(name=>({name,count:posts.filter(p=>p.data.topic===name).length})).toSorted((a,b)=>b.count-a.count)
 ---
-
-<Layout
-  pageTitle={pageTitle}
-  indexPage={true}
-  seoTitle=""
-  description={sidebarConfig.description || "Forrest Gump 的个人博客与科研知识库"}
->
-  <div class="home wrap">
-    <HomeContent
-      posts={pagePosts}
-      pool={publishedPosts}
-      categories={categories}
-    >
-      <HomeHero slot="profile"
-        author={sidebarConfig.author || ""}
-        description={sidebarConfig.description || ""}
-        avatar={avatar}
-        stats={{
-          posts: publishedPosts.length,
-          categories: categoryCounts.size,
-          tags: tagCount,
-          since: footerConfig.since ?? 2023,
-          totalWords,
-        }}
-        social={social}
-        activity={activity}
-      />
-    </HomeContent>
+<Layout pageTitle="Echo · 医学、计算与科学探索" indexPage={true} seoTitle="Echo · 医学、计算与科学探索" description="Forrest Gump 的研究笔记与开源项目，关注肿瘤学、生物信息学和医学人工智能。">
+ <div class="wrap home">
+  <section class="intro">
+   <div class="byline"><span>Forrest Gump</span><i></i>个人研究手记</div>
+   <h1>医学、计算与科学探索。</h1>
+   <p>记录我在临床医学与生物信息学之间的学习、研究和工具开发。</p>
+   <nav aria-label="个人链接"><a href="https://github.com/ForrestGump618"><span class="i-ri-github-fill"></span>GitHub</a><a href="/about/"><span class="i-ri-user-3-line"></span>关于我</a><a href="/rss.xml"><span class="i-ri-rss-line"></span>RSS</a></nav>
+   <div class="illustration"><Image class="profile__avatar" src={avatar} width={288} height={288} widths={[160,288,480,576]} sizes="(max-width:730px) 128px, 268px" loading="eager" fetchpriority="high" alt="Forrest Gump 的自嘲熊头像"/></div>
+  </section>
+  <section aria-labelledby="work">
+   <header><h2 id="work">正在做的项目</h2><a href="/projects/">全部项目 <span aria-hidden="true">→</span></a></header>
+   <div class="projects">{projects.map((p,index)=><a href={p.href} class="project" style={`--mark:${p.color}`}>
+     <div class="mark"><ProjectMark index={index}/><span aria-hidden="true">{index?'↗':'→'}</span></div>
+     <h3>{p.name}</h3><p>{p.brief}</p>
+   </a>)}</div>
+  </section>
+  <div class="reading">
+   <section class="home-list post-list"><header><h2>最近的写作</h2><a href="/archives/">全部笔记 <span aria-hidden="true">→</span></a></header>
+    {posts.slice(0,6).map(({id,data})=><a class="note post-row post-row__link" href={toPostHref(id)}><time datetime={data.date.toISOString()}>{data.date.toISOString().slice(0,10).replaceAll('-','.')}</time><strong>{data.title}</strong><small>{data.kind}</small></a>)}
+   </section>
+   <section><header><h2>研究与知识专题</h2></header>
+    {topics.map(t=><a class="topic" href={`/archives/?topic=${encodeURIComponent(t.name!)}`}>{t.name}<small>{t.count} 篇</small></a>)}
+   </section>
   </div>
+ </div>
 </Layout>
+<style>
+.home{padding-bottom:4rem;font-family:var(--font-sans)}
+.intro{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(17rem,23vw,20rem);margin:1rem 0 2rem}
+.illustration{position:absolute;width:43%;right:0;top:50%;transform:translateY(-50%);color:var(--primary-color);pointer-events:none}
+.byline,.intro nav,.intro a,header,.mark,.topic,.note{display:flex;align-items:center}
+.byline{gap:14px;color:var(--primary-color);font-size:.9rem}
+.byline span{font:italic 1.24rem Georgia,serif}
+.byline i{width:28px;height:1px;background:currentColor}
+.intro h1{font:700 clamp(2rem,4vw,3.45rem)/1.35 var(--font-display);margin:1.1rem 0 .7rem;letter-spacing:-.03em}
+.intro p,.project p,small,time{color:var(--text-color-muted)}
+.intro p{font-size:clamp(.98rem,1.3vw,1.1rem);max-width:55%;line-height:1.85;margin:0}
+.intro nav{gap:1.7rem;margin-top:1.65rem;font-size:.94rem}
+.intro a{gap:.5rem}.intro a span{font-size:1.12rem}
+.home a{color:inherit;text-decoration:none;border:0}
+.home a:hover,.home header a{color:var(--primary-color)}
+header,.mark,.topic{justify-content:space-between}
+header{margin-bottom:1.3rem}
+header a{font-size:.9rem}header a span{margin-left:5px}
+h2{font:700 1.55rem/1.4 var(--font-display);margin:0}
+.projects{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:var(--hairline);padding-top:1.5rem}
+.projects .project{padding:0 1.65rem;border-left:var(--hairline)}
+.mark{color:var(--mark)}.mark span{align-self:flex-start;color:var(--text-color-muted);font-size:1.18rem}
+.projects .project:first-child{padding-left:0;border:none}.projects .project:last-child{padding-right:0}.project:hover h3{color:var(--primary-color)}
+.project h3{font:650 1.18rem/1.35 var(--font-sans);margin:.72rem 0 .32rem}
+.project p{margin:0;font-size:.92rem}
+.reading{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(13rem,1fr);gap:7%;margin-top:3.1rem}
+.reading header{margin:0;padding-bottom:1rem;border-bottom:1px solid var(--border-color-muted)}
+.reading .topic,.reading .note{padding:1rem 0;gap:1.15rem;border-bottom:1px solid var(--border-color)}
+.note strong{font-weight:500;line-height:1.6}.note small{margin-left:auto}
+small,time{font-size:.86rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:920px){.projects{grid-template-columns:1fr 1fr;row-gap:1.75rem}.projects .project:nth-child(odd){border:none;padding-left:0}.note small{display:none}.intro{min-height:16rem}.reading{gap:5%}}
+@media(max-width:730px){.reading{display:block}.reading section+section{margin-top:2.5rem}.intro{margin:2.2rem 0}.intro h1{font-size:clamp(1.52rem,6.8vw,2.5rem)}.intro p{max-width:100%}.illustration{position:static;transform:none;width:min(86%,320px);margin:.8rem auto 0}.intro nav{margin-top:1rem}.projects .project{padding:0 .65rem}.projects .project:nth-child(even){padding-right:0}.project h3{font-size:1rem}.project p{font-size:.8rem}.mark :global(svg){width:34px;height:34px}.reading .note{display:grid;align-items:start;gap:.28rem}h2{font-size:1.3rem}.reading{margin-top:2.35rem}}
+</style>
 
 <style>
-  .home {
-    container-type: inline-size;
-    padding-top: clamp(1.25rem, 4vw, 3.25rem);
-  }
+.illustration{display:grid;place-items:center;}
+:global([data-theme=dark]) .profile__avatar{mix-blend-mode:normal}
+:global([data-theme=dark]) .mark :global(svg){filter:brightness(1.45)}
+.profile__avatar{width:clamp(180px,16vw,230px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;mix-blend-mode:multiply}
+@media(max-width:730px){.illustration{order:-1;width:100%;margin:0 0 1.35rem}.profile__avatar{width:126px}.intro{align-items:center;text-align:center}.intro p{max-width:23em;text-wrap:balance}.intro h1{margin-top:.7rem}.intro nav{gap:1.3rem}}
 </style>

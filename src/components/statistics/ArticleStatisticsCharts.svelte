@@ -150,14 +150,15 @@
     }
   }
 
-  /** 将离散有发文月份补全为连续自然月，避免跨年空窗被错误压缩成等距相邻点 */
-  function buildContinuousMonthly(items: MonthlyPostCount[]): MonthlyPostCount[] {
-    if (items.length <= 1) return items;
-    const map = new Map(items.map((item) => [item.label, item.count]));
     const parseYm = (label: string) => {
       const [y, m] = label.split("-").map(Number);
       return Number.isFinite(y) && Number.isFinite(m) ? y * 12 + (m - 1) : null;
     };
+
+  /** 将离散有发文月份补全为连续自然月，避免跨年空窗被错误压缩成等距相邻点 */
+  function buildContinuousMonthly(items: MonthlyPostCount[]): MonthlyPostCount[] {
+    if (items.length <= 1) return items;
+    const map = new Map(items.map((item) => [item.label, item.count]));
     const first = parseYm(items[0].label);
     const last = parseYm(items[items.length - 1].label);
     if (first === null || last === null || last - first > 72) return items;

@@ -16,6 +16,13 @@ const posts = defineCollection({
   schema: ({ image }) =>
     z.object({
       title: z.string(),
+      topic: z.string().optional(),
+      kind: z.string().optional(),
+      series: z.string().optional(),
+      part: z.number().optional(),
+      atlas: z.boolean().optional(),
+      summaryFromDescription: z.boolean().optional(),
+      doi: z.string().optional(),
       description: z.string().optional(),
       date: z.date().refine((date) => !Number.isNaN(date.getTime()), {
         message: "Invalid date format",

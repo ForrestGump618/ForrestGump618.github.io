@@ -4,12 +4,17 @@ tags:
   - 单细胞测序
   - 生物信息学
 date: 2024-05-03
-updated: 2026-10-24
 categories:
   - 生物信息学
-description: LINGER（LIfelong neural Network for GEne Regulation，即终生基因调控神经网络）是一种新颖的方法，用于从单细胞多组学数据中推断基因调控网络（GRN）。
 cover: ./LINGER.png
+
+topic: 生物信息学
+kind: 教程
+updated: 2026-12-27
+description: "在 PBMC 示例里，先检查 RNA 和 ATAC 的细胞条码、细胞类型名称与参考版本是否一致。读结果时可以选一个转录因子，顺着调控元件追到靶基因，逐层核对每条边的依据。"
 ---
+
+在 PBMC 示例里，先检查 RNA 和 ATAC 的细胞条码、细胞类型名称与参考版本是否一致。读结果时可以选一个转录因子，顺着调控元件追到靶基因，逐层核对每条边的依据。
 
 # 前言
 

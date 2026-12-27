@@ -1,5 +1,5 @@
 ---
-title: 实操：把chatGPT接入智能音箱？
+title: 用 XiaoGPT 把 ChatGPT 接入智能音箱
 tags:
   - LLM
   - AI
@@ -7,8 +7,14 @@ tags:
 date: 2024-03-18
 categories:
   - 随笔
-description: 基于GITHUB项目xiaogpt，把chatGPT接入智能音箱！
+
+topic: 计算与开发
+kind: 教程
+updated: 2026-12-27
+description: "这是一份基于当时版本的 XiaoGPT 接入记录。可以把排查分成音箱识别、服务请求和语音回放三个环节，分别验证。配置文件里的账号与密钥请留在本机，分享日志前先脱敏。"
 ---
+
+这是一份基于当时版本的 XiaoGPT 接入记录。可以把排查分成音箱识别、服务请求和语音回放三个环节，分别验证。配置文件里的账号与密钥请留在本机，分享日志前先脱敏。
 
 ## 前言
 

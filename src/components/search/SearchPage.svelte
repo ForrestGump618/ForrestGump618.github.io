@@ -135,7 +135,7 @@
       id: "cmd-random",
       kind: "page",
       title: "随机读一篇笔记",
-      subtitle: "漫游全站 49 篇学习记录",
+      subtitle: metaLoaded ? `从 ${posts.length} 篇笔记中随机阅读` : "随机阅读",
       keywords: "random shuffle 随机 漫游",
       icon: "i-ri-shuffle-line",
       href: "/random/",
@@ -289,14 +289,21 @@
   function switchToFulltext() {
     scope = "fulltext";
     void loadPagefind().then(() => {
-      requestAnimationFrame(() => {
-        const pfInput = panelElement?.querySelector<HTMLInputElement>("pagefind-input input");
-        if (pfInput && query.trim()) {
-          pfInput.value = query.trim();
-          pfInput.dispatchEvent(new Event("input", { bubbles: true }));
-          pfInput.focus();
+      // Pagefind 自定义元素升级后才有输入框。
+      function focusInput(attempt: number) {
+        if (!panelElement?.open || scope !== "fulltext") return;
+        const input = panelElement.querySelector<HTMLInputElement>("pagefind-input input");
+        if (!input) {
+          if (attempt < 40) requestAnimationFrame(() => focusInput(attempt+1));
+          return;
         }
-      });
+        if (query.trim()) {
+          input.value = query.trim();
+          input.dispatchEvent(new Event("input",{bubbles:true}));
+        }
+        input.focus({preventScroll:true});
+      }
+      requestAnimationFrame(() => focusInput(0));
     });
   }
 
@@ -438,6 +445,12 @@
         getComputedPaddingInlineEnd: () => window.getComputedStyle(document.body).paddingInlineEnd,
       });
       void ensureMeta();
+      const pendingTab = panelElement.dataset.pendingTab;
+      if (pendingTab !== undefined) {
+        delete panelElement.dataset.pendingTab;
+        const tab = panelElement.querySelectorAll<HTMLButtonElement>('[role="tab"]')[Number(pendingTab)];
+        queueMicrotask(() => tab?.click());
+      }
     }
     return () => {
       unlock?.();
@@ -477,7 +490,7 @@
         bind:this={searchInput}
         type="search"
         class="sp__input"
-        placeholder="搜索 49 篇科研笔记、标签或快捷指令…"
+        placeholder={metaLoaded ? `搜索 ${posts.length} 篇笔记、标签或指令…` : "搜索笔记、标签或指令…"}
         aria-label="搜索笔记与指令"
         autocomplete="off"
         spellcheck="false"
@@ -534,7 +547,7 @@
         requestAnimationFrame(() => searchInput?.focus());
       }}
     >
-      笔记 <span>{posts.length || 49}</span>
+      笔记 <span>{metaLoaded ? posts.length : "…"}</span>
     </button>
     <button
       type="button"
@@ -591,7 +604,7 @@
             {#if !isDev && query.trim()}
               <button type="button" class="sp__fallback-btn" onclick={switchToFulltext}>
                 <span class="i-ri-file-search-line" aria-hidden="true"></span>
-                使用 Pagefind 在 9,000+ 正文词汇中深度搜索「{query}」
+                在全部正文中搜索「{query}」
               </button>
             {/if}
           </div>

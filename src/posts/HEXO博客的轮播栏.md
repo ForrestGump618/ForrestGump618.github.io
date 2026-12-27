@@ -6,8 +6,14 @@ tags:
   - HEXO
 categories:
   - 开源
-description: HEXO博客的轮播栏的CSS实现。
+
+topic: 计算与开发
+kind: 教程
+updated: 2026-12-27
+description: "这份轮播栏代码保留了当时的 Hexo 主题结构。移植时先检查首页模板能否输出第一张图，再启用动画。图片路径和容器高度都正确后，切换效果才有调试的意义。"
 ---
+
+这份轮播栏代码保留了当时的 Hexo 主题结构。移植时先检查首页模板能否输出第一张图，再启用动画。图片路径和容器高度都正确后，切换效果才有调试的意义。
 
 ## CSS样式设计
 
@@ -379,4 +385,4 @@ carousel:
 
 ## 参考
 
-[在Hexo+NexT博客中添加主页轮播图 | CodeHeap (gitee.io)](https://jrbcode.gitee.io/posts/4b12cb59.html)
+CodeHeap，《在 Hexo + NexT 博客中添加主页轮播图》（原链接已失效，保留题名供检索）。

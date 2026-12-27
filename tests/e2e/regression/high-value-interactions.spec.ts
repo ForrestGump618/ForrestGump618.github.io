@@ -10,6 +10,7 @@ test("@critical 搜索命中后可点击结果跳转到对应文章", async ({ p
   await page.goto(ROUTES.home);
   await openSearchDialog(page);
 
+  await page.getByRole("tab", { name: "正文全文" }).click();
   const searchInput = page.locator("pagefind-input input");
   await expect(searchInput).toBeVisible();
 

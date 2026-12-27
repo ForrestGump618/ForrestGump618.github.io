@@ -1,0 +1,35 @@
+---
+import cohorts from '@/data/cohorts.json'
+---
+<section id="datasets">
+<h2>单细胞与空间队列</h2>
+<p>2026 年 12 月 27 日核对 GEO 记录。样本数按库内记录统计，患者数按研究设计统计。</p>
+<input type="search" id="cohort-filter" placeholder="检索编号、组织、药物或测序方法" aria-label="筛选队列"/>
+<div role="status" id="cohort-count">共 {cohorts.length} 条记录</div>
+{cohorts.map(c=><section class="cohort"><header><strong>{c.id}</strong><button type="button" data-copy={c.id}>复制编号</button></header>
+<h3>{c.title}</h3><small>{c.tissue} · {c.method}</small><p>{c.note}</p><nav class="research-links"><a href={`https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=${c.id}`}>查看 GEO 原始记录 ↗</a><a href={`https://doi.org/${c.doi}`}>DOI {c.doi}</a></nav></section>)}
+</section>
+<script>
+const filter=document.querySelector<HTMLInputElement>('#cohort-filter')
+const cards=[...document.querySelectorAll<HTMLElement>('.cohort')]
+function applyFilter(){
+ if (!filter) return
+ const q=filter.value.trim().toLowerCase()
+ for(const card of cards)card.hidden=!card.textContent?.toLowerCase().includes(q)
+ const count=cards.filter(c=>!c.hidden).length
+ document.querySelector('#cohort-count')!.textContent=count?'匹配 '+count+' 条记录':'没有匹配项，请尝试其他关键词。'
+}
+filter?.addEventListener('input',applyFilter)
+if (filter?.value) applyFilter()
+for(const b of document.querySelectorAll<HTMLButtonElement>('.cohort button'))b.addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(b.dataset.copy!);b.textContent='已复制'}catch{b.textContent='请手动复制编号'}
+ setTimeout(()=>{b.textContent='复制编号'},1800)
+})
+</script>
+<style>
+#datasets{margin:2rem 0;overflow-wrap:anywhere}input{width:100%;background:var(--surface-raised);color:inherit;border:1px solid var(--border-color-muted);border-radius:6px;padding:.65rem .9rem}
+.cohort{border-top:var(--hairline);padding:1.4rem 0}
+header{display:flex;justify-content:space-between;color:var(--primary-color)}
+button{background:none;border:var(--hairline);border-radius:5px;color:inherit;cursor:pointer;padding:.2rem .6rem}
+h3{margin:.5rem 0;font-size:1.2rem}small,#cohort-count{color:var(--text-color-muted)}#cohort-count{font-size:.9rem;margin:.6rem 0}
+</style>

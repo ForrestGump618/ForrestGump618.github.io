@@ -72,6 +72,7 @@
     "oxlint": "^1.72.0",
     "oxlint-tsgolint": "^0.24.0",
     "prisma": "^7.9.0",
+    "svelte-check": "4.3.4",
     "turbo": "^2.10.3",
     "unocss": "^66.7.4"
   },

@@ -32,8 +32,16 @@ jobs:
           # 上游 onnxruntime CUDA 二进制包已 404；静态构建只需 CPU EP
           ONNXRUNTIME_NODE_INSTALL_CUDA: skip
 
+      - name: Generate static DeepSeek abstracts
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: bun scripts/summarize.ts
+
       - name: Build
         run: bun run build
+
+      - name: Verify public pages and internal links
+        run: bun scripts/verify-site.ts
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

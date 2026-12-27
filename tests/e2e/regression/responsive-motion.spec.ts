@@ -7,7 +7,7 @@ async function checkHomeLayout(page: Page) {
     //  webfont swap 会重排文字高度：稳定性断言须在字体就绪后测量，
     //  否则 decode 窗口内恰好发生 swap 会被误判为图片布局抖动
     await document.fonts.ready;
-    const profile = document.querySelector(".profile")!;
+    const profile = document.querySelector(".intro")!;
     const image = profile.querySelector("img")!;
     const before = profile.getBoundingClientRect();
     await image.decode();
@@ -17,7 +17,7 @@ async function checkHomeLayout(page: Page) {
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
       localOverflow: profile.scrollWidth - profile.clientWidth,
-      avatar: image.getBoundingClientRect().width - image.getBoundingClientRect().height,
+      illustration: image.getBoundingClientRect().width,
       imageShift: Math.abs(before.height - after.height),
       sideBySide: before.right <= article.left,
       topDifference: Math.abs(before.top - article.top),
@@ -27,13 +27,13 @@ async function checkHomeLayout(page: Page) {
 
   expect(layout.content).toBe(layout.viewport);
   expect(layout.localOverflow).toBeLessThanOrEqual(1);
-  expect(Math.abs(layout.avatar)).toBeLessThanOrEqual(1);
+  expect(layout.illustration).toBeGreaterThan(100);
   expect(layout.imageShift).toBeLessThanOrEqual(1);
   if (layout.sideBySide) expect(layout.topDifference).toBeLessThanOrEqual(1);
   else expect(layout.stackGap).toBeGreaterThan(0);
 }
 
-test("@regression @responsive 首页头像尺寸稳定，发布列表按时间倒序", async ({ page }, info) => {
+test("@regression @responsive 自嘲熊头像尺寸稳定，发布列表按时间倒序", async ({ page }, info) => {
   const widths = info.project.use.isMobile
     ? [info.project.use.viewport!.width]
     : [375, 768, 900, 1024, 1440];
@@ -41,7 +41,7 @@ test("@regression @responsive 首页头像尺寸稳定，发布列表按时间�
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(ROUTES.home);
-    await expect(page.locator(".profile h1")).toHaveText("Forrest Gump");
+    await expect(page.locator(".intro h1")).toHaveText("医学、计算与科学探索。");
     await checkHomeLayout(page);
   }
 
@@ -87,8 +87,9 @@ test("@regression @responsive 冷启动搜索按一次即打开，关闭后恢�
     if (info.project.use.hasTouch) await trigger.tap();
     else await trigger.click();
     await expect(dialog).toHaveAttribute("open", "");
-    await expect(dialog.locator(".search-panel__loading")).toBeVisible();
+    await expect(dialog.locator(".sp__input")).toBeVisible();
     expect(heavyLoads).toEqual([]);
+    await dialog.getByRole("tab", { name: "正文全文" }).click();
   } finally {
     hydration.resolve();
   }
@@ -178,8 +179,8 @@ test("@regression @responsive 水合前头部开关即可用，水合后状态�
 test("@regression 桌面下拉跨区悬停、键盘聚焦和 Escape 可连续操作", async ({ page }) => {
   await page.goto(ROUTES.home);
   const nav = page.getByRole("navigation", { name: "主导航" });
-  const trigger = nav.getByRole("button", { name: "文章子菜单" });
-  const category = nav.getByRole("link", { name: "分类", exact: true });
+  const trigger = nav.getByRole("button", { name: "笔记子菜单" });
+  const category = nav.getByRole("link", { name: "专题分类", exact: true });
 
   await expect(trigger).toBeEnabled();
   await trigger.hover();
@@ -195,6 +196,8 @@ test("@regression 桌面下拉跨区悬停、键盘聚焦和 Escape 可连续操
 
   await trigger.focus();
   await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("link", { name: "全部笔记", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(category).toBeFocused();
   await page.keyboard.press("Escape");
@@ -256,7 +259,7 @@ test("@regression @responsive 移动菜单可中途反向，开启和关闭时�
   await activate();
   await page
     .getByRole("navigation", { name: "移动端导航" })
-    .getByRole("link", { name: "标签", exact: true })
+    .getByRole("link", { name: "标签索引", exact: true })
     .click();
   await expect(page).toHaveURL("/tags/");
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -305,11 +308,11 @@ test("@regression @responsive 首页无精选卡片，最新列表首行直达�
   // 两段导航各自带重试预算，整体放宽
   test.setTimeout(60_000);
   await page.goto(ROUTES.home);
-  const profile = page.locator(".profile");
+  const profile = page.locator(".intro");
   const about = profile.getByRole("link", { name: "关于我" });
   await expect(about).toHaveCSS("text-decoration-line", "none");
   await expect(profile.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", /github.com/);
-  await expect(profile.getByRole("link", { name: "邮箱" })).toHaveAttribute("href", /^mailto:/);
+  await expect(profile.getByRole("link", { name: "RSS" })).toHaveAttribute("href", "/rss.xml");
   await settleEntrance(about);
   // WebKit 在并行争用下偶发丢失 tap 合成的 click；链接本身损坏时重试仍会失败
   await expect(async () => {
@@ -323,7 +326,9 @@ test("@regression @responsive 首页无精选卡片，最新列表首行直达�
   await page.goto(ROUTES.home);
   await expect(page.locator(".home-featured")).toHaveCount(0);
   const firstRow = page.locator(".post-row__link").first();
-  const firstRowHref = await firstRow.getAttribute("href");
+  const firstRowHref = await firstRow.evaluate(
+    (a) => new URL(a.getAttribute("href")!, location.href).pathname,
+  );
   expect(firstRowHref).toMatch(/^\/posts\/.+\/$/);
   await settleEntrance(firstRow);
   // 退场动效与新页请求并行、不阻塞导航；预算覆盖并行争用下的响应
@@ -332,6 +337,6 @@ test("@regression @responsive 首页无精选卡片，最新列表首行直达�
       if (info.project.use.hasTouch) await firstRow.tap();
       else await firstRow.click();
     }
-    await expect(page).toHaveURL(firstRowHref!, { timeout: 5_000 });
+    await expect(page).toHaveURL(firstRowHref, { timeout: 5_000 });
   }).toPass({ timeout: 20_000 });
 });

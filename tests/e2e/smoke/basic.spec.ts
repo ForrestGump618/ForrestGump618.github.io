@@ -10,7 +10,7 @@ test("@smoke 首页、分页与文章页面可访问", async ({ page }) => {
 
   const page2Response = await page.goto(ROUTES.page2);
   expect(page2Response?.ok()).toBeTruthy();
-  await expect(page).toHaveURL(ROUTES.page2);
+  await expect(page).toHaveURL(ROUTES.archives);
 
   const postResponse = await page.goto(POSTS.helloWorld);
   expect(postResponse?.ok()).toBeTruthy();

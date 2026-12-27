@@ -4,7 +4,7 @@ function hasH1Descendant(node: Readonly<MdastNode>): boolean {
   if (node.type === "heading" && node.depth === 1) return true;
   if ("children" in node && Array.isArray(node.children)) {
     for (const child of node.children) {
-      if (hasH1Descendant(child as Readonly<MdastNode>)) return true;
+      if (hasH1Descendant(child)) return true;
     }
   }
   return false;
@@ -19,8 +19,8 @@ export default function demoteH1(): MdastPluginDefinition {
   return defineMdastPlugin({
     name: "demote-h1",
     heading(node, ctx) {
-      let shouldDemote = ctx.data.__demoteH1 as boolean | undefined;
-      if (shouldDemote === undefined) {
+      let shouldDemote = ctx.data.demoteH1;
+      if (typeof shouldDemote !== "boolean") {
         if (node.depth === 1) {
           shouldDemote = true;
         } else {
@@ -32,12 +32,12 @@ export default function demoteH1(): MdastPluginDefinition {
           }
           shouldDemote = hasH1Descendant(root);
         }
-        ctx.data.__demoteH1 = shouldDemote;
+        ctx.data.demoteH1 = shouldDemote;
       }
 
       if (!shouldDemote) return;
       if (node.depth >= 1 && node.depth < 6) {
-        const nextDepth = (node.depth + 1) as 2 | 3 | 4 | 5 | 6;
+        const nextDepth = ([1,2,3,4,5,6,6] as const)[node.depth];
         ctx.setProperty(node, "depth", nextDepth);
       }
     },

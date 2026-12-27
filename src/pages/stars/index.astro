@@ -2,7 +2,8 @@
 import Layout from "@/layouts/Layout.astro";
 import { starCategories } from "@/data/stars";
 
-const description = "高频使用的生物信息学数据库、学术检索引擎、AI 科研助手与开发效率工具。";
+const description = "按使用场景找工具。2026 年 12 月 27 日检查了链接，可达状态仅反映当次访问结果。";
+const all=starCategories.flatMap(c=>c.items)
 const totalCount = starCategories.reduce((sum, category) => sum + category.items.length, 0);
 
 const getHost = (url: string) => {
@@ -37,6 +38,8 @@ const getHost = (url: string) => {
         </p>
       </div>
 
+      <div class="tool-filters">{(["use","status","access"] as const).map((key,i)=>
+<label>{["使用场景","收录状态","链接检查"][i]} <select data-field={key}><option value="">全部</option>{[...new Set(all.map(t=>t[key]))].map(v=><option>{v}</option>)}</select></label>)}</div>
       <div class="stars-pills" role="group" aria-label="按分类筛选">
         <button type="button" class="stars-pill is-active" data-stars-cat="all">
           全部 <span>{totalCount}</span>
@@ -60,9 +63,9 @@ const getHost = (url: string) => {
             const host = getHost(item.site);
             return (
               <li
-                data-stars-item
+                data-stars-item data-use={item.use} data-status={item.status} data-access={item.access}
                 data-cat={category.key}
-                data-text={`${item.nickname} ${item.content} ${category.label} ${host}`.toLowerCase()}
+                data-text={`${item.nickname} ${item.use} ${item.content} ${category.label} ${host}`.toLowerCase()}
               >
                 <a
                   href={item.site}
@@ -75,7 +78,7 @@ const getHost = (url: string) => {
                     <span class="star-card__arrow i-ri-arrow-right-up-line" aria-hidden="true"></span>
                   </span>
                   <span class="star-card__desc">{item.content}</span>
-                  {host && <span class="star-card__host">{host}</span>}
+                  <small>{item.use} · {item.status} {item.access==="待复核"?" · 链接待复核":""}</small>{host && <span class="star-card__host">{host}</span>}
                 </a>
               </li>
             );
@@ -106,6 +109,7 @@ const getHost = (url: string) => {
 
     if (!input || !count || !empty || items.length === 0) return;
 
+    const fields=[...document.querySelectorAll<HTMLSelectElement>(".tool-filters select")]
     const total = items.length;
     let activeCat = "all";
 
@@ -116,7 +120,7 @@ const getHost = (url: string) => {
       for (const item of items) {
         const catOk = activeCat === "all" || item.dataset.cat === activeCat;
         const queryOk = !query || (item.dataset.text ?? "").includes(query);
-        const hit = catOk && queryOk;
+        const hit = catOk && queryOk && fields.every(f=>!f.value||item.dataset[f.dataset.field!]==f.value);
         item.hidden = !hit;
         if (hit) matched += 1;
       }
@@ -127,7 +131,7 @@ const getHost = (url: string) => {
       }
 
       count.textContent =
-        query || activeCat !== "all" ? `匹配 ${matched} / ${total} 项` : `共 ${total} 项精选`;
+        query || activeCat !== "all" || fields.some(f=>f.value) ? `匹配 ${matched} / ${total} 项` : `共 ${total} 项精选`;
       empty.hidden = matched > 0;
       if (clearButton) clearButton.hidden = !query;
     };
@@ -150,7 +154,9 @@ const getHost = (url: string) => {
       apply(true);
     };
 
+    for (const field of fields) field.addEventListener("change",()=>apply(true))
     const reset = () => {
+      for (const field of fields) field.value=""
       input.value = "";
       setCat("all");
       input.focus();
@@ -427,4 +433,11 @@ const getHost = (url: string) => {
     border-color: var(--primary-color);
     color: var(--primary-color);
   }
+</style>
+
+<style>
+.tool-filters{display:flex;flex-wrap:wrap;gap:.7rem 1.4rem;font-size:.9rem}
+.tool-filters select{color:inherit;background:var(--surface-raised);padding:.3rem .6rem;border:var(--hairline);border-radius:5px}
+.star-card small{color:var(--primary-color);font-size:.79rem}
+[data-stars-item][hidden]{display:none}
 </style>

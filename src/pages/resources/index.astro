@@ -1,0 +1,9 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import {getCollection} from 'astro:content'
+import {toPostHref} from '@/toolkit/posts/url'
+const resources=(await getCollection('posts',p=>!p.data.draft&&!p.data.encrypted&&p.data.kind==='资源索引')).toSorted((a,b)=>+b.data.date-+a.data.date)
+---
+<Layout pageTitle="研究资源" description="按研究问题查找数据、分析工具和课程材料。">
+<div class="wrap research-list"><section><h2>常用入口</h2><nav class="research-links"><a href="/stars/">科研工具箱</a><a href="/posts/乳腺癌组学资源/#datasets">乳腺癌队列检索</a><a href="/summer/">医学推免历史资料</a></nav></section>
+{resources.map(({id,data})=><section><h2><a href={toPostHref(id)}>{data.title}</a></h2><p>{data.description}</p></section>)}</div></Layout>

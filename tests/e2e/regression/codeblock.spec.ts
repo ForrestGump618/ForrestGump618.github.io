@@ -14,7 +14,7 @@ test("@regression CodeBlock 复制有可见反馈，全屏可进出", async ({ p
   await expect(codeBlock).toBeVisible();
 
   await codeBlock.getByRole("button", { name: "复制代码" }).click();
-  await expect(codeBlock.locator(".copy-status")).toHaveText(
+  await expect(codeBlock.locator(".copy-status:visible")).toHaveText(
     browserName === "chromium" ? "已复制" : /已复制|复制失败，已选中代码/,
   );
 
@@ -29,6 +29,7 @@ test("@regression CodeBlock 复制有可见反馈，全屏可进出", async ({ p
     .toBe("hidden");
 
   await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
   await expect(codeBlock.getByRole("button", { name: "进入全屏" })).toBeVisible();
 });
 

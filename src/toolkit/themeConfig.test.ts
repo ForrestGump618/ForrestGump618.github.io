@@ -103,11 +103,11 @@ describe("themeConfig", () => {
     expect(DEFAULT_THEME_CONFIG.diagnostics?.suppressFsWatcherMaxListenersWarning).toBe(true);
   });
 
-  it("在主导航中配置 BioLib 研究网络入口", () => {
-    expect(themeConfig.nav.find((item) => item.text === "BioLib")).toEqual({
+  it("项目子菜单包含 BioLib 并保留四个主导航入口", () => {
+    expect(themeConfig.nav.map(x=>x.text)).toEqual(["笔记","项目","资源","关于"]);
+    expect(themeConfig.nav.find(x=>x.text==="项目")?.dropbox?.items?.find((item) => item.text === "BioLib")).toEqual({
       text: "BioLib",
       href: "https://forrestgump618.github.io/BioLib/",
-      icon: "i-ri-dna-line",
     });
   });
 });

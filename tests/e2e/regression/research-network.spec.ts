@@ -40,6 +40,7 @@ test("@regression 桌面主导航与站点网络提供 BioLib 入口", async ({ 
   await page.goto(ROUTES.home);
 
   const nav = page.getByRole("navigation", { name: "主导航" });
+  await nav.getByRole("button", { name: "项目子菜单" }).click();
   await expect(nav.getByRole("link", { name: "BioLib", exact: true })).toHaveAttribute(
     "href",
     BIOLIB_URL,
@@ -87,6 +88,7 @@ test("@regression @responsive BioLib 站点入口在窄桌面与移动端不造�
   await page.goto(ROUTES.home);
 
   const nav = page.getByRole("navigation", { name: "主导航" });
+  await nav.getByRole("button", { name: "项目子菜单" }).click();
   const navLink = nav.getByRole("link", { name: "BioLib", exact: true });
   await expect(navLink).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(900);

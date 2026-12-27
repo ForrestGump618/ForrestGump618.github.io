@@ -3,6 +3,9 @@
  * 文章详情页：编辑式长文阅读。
  * 结构：面包屑 → 标题区 → 封面（真实图片才显示）→ 正文 + 右侧目录 → 标签 → 相关阅读 → 版权 → 上下篇 → 评论。
  */
+import {summarySource} from "@/toolkit/posts/summary"
+import summaries from "@/data/summaries.json"
+import Cohorts from "@/components/post/Cohorts.astro"
 import Layout from "@/layouts/Layout.astro";
 import Breadcrumb from "@/components/post/Breadcrumb.astro";
 import PostFooter from "@/components/post/PostFooter.astro";
@@ -260,7 +263,7 @@ const toc: TocItem[] = isEncrypted
       level: heading.depth,
     }));
 
-const hasToc = !isEncrypted && toc.filter((item) => item.level >= 2 && item.level <= 3).length > 1;
+const hasToc = post.data.kind!=="随笔" && !isEncrypted && toc.filter((item) => item.level >= 2 && item.level <= 3).length > 1;
 
 const stats = getReadingStats(post.body ?? "");
 
@@ -271,42 +274,9 @@ const commentsConfig = themeConfig.comments ?? {};
 const walineConfig = commentsConfig.waline ?? {};
 const commentsEnabled = commentsConfig.enable !== false;
 
-const hycConfig = themeConfig.hyc ?? {};
-const aiSummaryConfig = hycConfig.aiSummary ?? {};
-const aiSummaryEnable = aiSummaryConfig.enable !== false;
-const aiSummaryTitle = aiSummaryConfig.title ?? "AI 摘要";
-const aiSummaryShowModel = aiSummaryConfig.showModel === true;
-
-interface PostAiSummary {
-  content: string | null;
-  model: string | null;
-}
-
-let aiSummary: PostAiSummary | null = null;
-
-if (!isEncrypted && hycConfig.enable === true && aiSummaryEnable) {
-  try {
-    const { getPostSummary } = await import("@hyacine/cli/api");
-
-    if (typeof getPostSummary !== "function") {
-      throw new TypeError("getPostSummary is not available in current @hyacine/cli");
-    }
-
-    const summaryResult = (await getPostSummary(post.id)) as {
-      summary?: { content?: string | null; model?: string | null };
-    } | null;
-
-    if (summaryResult?.summary?.content) {
-      aiSummary = {
-        content: summaryResult.summary.content,
-        model: summaryResult.summary.model ?? null,
-      };
-    }
-  } catch {
-    aiSummary = null;
-  }
-}
-
+const source=summarySource(post.data,post.body??"")
+const aiSummary=source ? (summaries as Record<string,string>)[source.hash] : undefined
+const series=post.data.series && !isEncrypted ? (await getCollection("posts",p=>!p.data.draft&&!p.data.encrypted&&p.data.series===post.data.series)).toSorted((a,b)=>(a.data.part??0)-(b.data.part??0)) : []
 const postPath = toPostHref(post.id);
 const permalink = import.meta.env.SITE
   ? new URL(postPath, import.meta.env.SITE).toString()
@@ -426,7 +396,7 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
       <header class="post-head">
         {post.data.categories && post.data.categories.length > 0 && (
           <p class="post-head__eyebrow">
-            {post.data.categories.map((category) => (
+            {post.data.topic} · {post.data.kind} {post.data.categories.filter(c=>c!==post.data.topic&&c!==post.data.kind&&!["科研工具","工具","开源","医学课程"].includes(c)).map((category) => (
               <a href={`/categories/${encodeURIComponent(category)}/`}>{category}</a>
             ))}
           </p>
@@ -459,7 +429,10 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
         </p>
       </header>
 
-      {hasHeroImage && (
+      {aiSummary && <AiSummaryCard summary={aiSummary}/>}
+      {post.data.doi && <p class="research-links"><a href={"https://doi.org/"+post.data.doi}>原始论文 · DOI {post.data.doi} ↗</a></p>}
+      {post.data.kind==="项目日志" && <p class="research-links"><a href="/projects/">全部项目</a>{post.id==="eve"&&<a href="/projects/eve/">Eve 概览与下载</a>}</p>}
+      {hasHeroImage && !post.data.series && (
         <figure class="post-cover">
           <CoverMedia
             cover={cover}
@@ -471,19 +444,12 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
         </figure>
       )}
 
-      {!isEncrypted && aiSummary?.content && (
-        <AiSummaryCard
-          summary={aiSummary.content}
-          model={aiSummary.model}
-          title={aiSummaryTitle}
-          showModel={aiSummaryShowModel}
-        />
-      )}
-
       <ArticleToc toc={toc} variant="mobile" />
 
-      <div class:list={["article-layout", { "article-layout--solo": !hasToc }]}>
+      <div class:list={["article-layout", {"with-series":series.length>0, "article-layout--solo": !hasToc }]}>
+        {series.length>0 && <nav class="series-nav" aria-label="系列文章" data-pagefind-ignore><strong>{post.data.series}</strong>{series.map(x=><a href={toPostHref(x.id)} aria-current={x.id===post.id?"page":undefined}>{x.data.part}. {x.data.title.split("：").at(-1)}</a>)}</nav>}
         <div class="article-body">
+          {post.data.atlas && !isEncrypted && <Cohorts/>}
           <div
             class="body md"
             itemprop="articleBody"
@@ -618,3 +584,13 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
     )
   }
 </Layout>
+
+<style>
+.series-nav{display:flex;gap:.6rem 1rem;flex-wrap:wrap;align-content:start;align-items:baseline;font-size:.88rem}
+.series-nav a{color:var(--text-color-muted);line-height:1.6}
+.series-nav [aria-current]{color:var(--primary-color);font-weight:bold}
+@media(min-width:1180px){
+.article-layout.with-series{grid-template-columns:10rem minmax(0,1fr) 12rem;gap:2rem}
+.series-nav{position:sticky;top:6rem;align-self:start;flex-direction:column;max-height:calc(100vh - 7rem);overflow:auto}
+}
+</style>

@@ -13,6 +13,9 @@ test("@regression @responsive 点击文章链接立即导航并并行播放退�
   const firstRow = page.locator(".post-row__link").first();
   await expect(firstRow).toBeVisible();
   await settleEntrance(firstRow);
+  const destination = await firstRow.evaluate(
+    (a) => new URL(a.getAttribute("href")!, location.href).pathname,
+  );
 
   // 用 MutationObserver + sessionStorage 记录退场类名与动画名：
   // 退场类名与导航同步发起，文档随后被替换，sessionStorage 可跨导航读取
@@ -35,11 +38,11 @@ test("@regression @responsive 点击文章链接立即导航并并行播放退�
   });
 
   await expect(async () => {
-    if (new URL(page.url()).pathname !== POSTS.suwen) {
+    if (new URL(page.url()).pathname !== destination) {
       if (info.project.use.hasTouch) await firstRow.tap();
       else await firstRow.click();
     }
-    await expect(page).toHaveURL(POSTS.suwen, { timeout: 5_000 });
+    await expect(page).toHaveURL(destination, { timeout: 5_000 });
   }).toPass({ timeout: 20_000 });
 
   const observed = await page.evaluate(() => sessionStorage.getItem("exit-observed"));
@@ -70,7 +73,7 @@ test("@regression 文章页入场动画按区块错峰挂载", async ({ page }, 
     expect(await animationName(".post-head__eyebrow")).toBe("post-enter-rise");
     expect(await animationName(".post-head__title")).toBe("post-enter-rise");
     expect(await animationName(".post-head__meta")).toBe("post-enter-rise");
-    expect(await animationName(".body.md")).toBe("post-enter-rise");
+    expect(await animationName(".body.md")).toBe("post-enter-fade");
     expect(await animationName(".toc--desktop")).toBe("post-enter-side");
   }
 
@@ -89,13 +92,16 @@ test("@regression Ctrl+点击在新标签页打开且不播放退场", async ({ 
   const firstRow = page.locator(".post-row__link").first();
   await expect(firstRow).toBeVisible();
   await settleEntrance(firstRow);
+  const destination = await firstRow.evaluate(
+    (a) => new URL(a.getAttribute("href")!, location.href).pathname,
+  );
 
   // Ctrl+点击在 headless Chromium 中按“新标签页”而非 window.open 弹窗打开，
   // 用 context 的 page 事件捕获（page 的 popup 事件不会触发）
   const popupPromise = page.context().waitForEvent("page");
   await firstRow.click({ modifiers: ["Control"] });
   const popup = await popupPromise;
-  await popup.waitForURL(POSTS.suwen);
+  await popup.waitForURL(destination);
 
   await expect(page).toHaveURL(ROUTES.home);
   await expect(page.locator("html")).not.toHaveClass(/is-page-exiting/);
@@ -123,13 +129,16 @@ test("@regression @responsive 进入文章后回退，内容恢复不透明", as
   const firstRow = page.locator(".post-row__link").first();
   await expect(firstRow).toBeVisible();
   await settleEntrance(firstRow);
+  const destination = await firstRow.evaluate(
+    (a) => new URL(a.getAttribute("href")!, location.href).pathname,
+  );
 
   await expect(async () => {
-    if (new URL(page.url()).pathname !== POSTS.suwen) {
+    if (new URL(page.url()).pathname !== destination) {
       if (info.project.use.hasTouch) await firstRow.tap();
       else await firstRow.click();
     }
-    await expect(page).toHaveURL(POSTS.suwen, { timeout: 5_000 });
+    await expect(page).toHaveURL(destination, { timeout: 5_000 });
   }).toPass({ timeout: 20_000 });
 
   await page.goBack();

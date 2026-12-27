@@ -1,5 +1,5 @@
 ---
-title: 基于NLP的密钥解码工具：Ciphey
+title: Ciphey 与 Docker：早期软件笔记
 date: 2024-03-26
 tags:
   - 开源
@@ -7,9 +7,16 @@ tags:
   - Docker
 categories:
   - 开源
-description: "Ciphey 旨在成为一种工具，用于自动执行许多解密和解码，例如多种基本编码，经典密码，哈希或更高级的加密技术。如果您对密码学不太了解，或者想在自己进行密文处理之前快速检查密文，那么 Ciphey 会是一个有用的工具。"
 cover: ./index.gif
+
+topic: 计算与开发
+kind: 研究笔记
+summaryFromDescription: true
+updated: 2026-12-27
+description: "早期软件笔记归档。文中保留了当时的开发环境和术语，所引项目与软件版本以原始记录为准。"
 ---
+
+早期软件笔记归档。文中保留了当时的开发环境和术语，所引项目与软件版本以原始记录为准。
 
 # 前言
 

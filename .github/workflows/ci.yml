@@ -55,6 +55,9 @@ jobs:
       - name: Build site
         run: bun run build
 
+      - name: Verify public pages and internal links
+        run: bun scripts/verify-site.ts
+
       - name: Run lint
         run: bun run lint
 

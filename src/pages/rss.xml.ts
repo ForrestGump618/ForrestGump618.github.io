@@ -8,7 +8,7 @@ import { toPostHref } from "@/toolkit/posts/url";
 export async function GET(context: APIContext) {
   const posts = await getCollection("posts");
   const published = posts
-    .filter((post) => !post.data.draft)
+    .filter((post) => !post.data.draft && !post.data.encrypted)
     .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
   const siteName = themeConfig.siteName;
@@ -20,7 +20,7 @@ export async function GET(context: APIContext) {
     description,
     // 项目路由要求保留尾斜杠
     trailingSlash: true,
-    site: context.site ?? "https://preview.astro.kaitaku.xyz",
+    site: context.site ?? "https://forrestgump618.github.io",
     items: published.map((post) => ({
       title: post.data.title,
       description:

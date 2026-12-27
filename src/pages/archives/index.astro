@@ -23,7 +23,7 @@ const totalPosts = publishedPosts.length;
 
 const categoryCounts = new Map<string, number>();
 for (const post of publishedPosts) {
-  const cat = post.data.categories?.at(-1);
+  const cat = post.data.topic ?? post.data.categories?.at(-1);
   if (cat) categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
 }
 const filterCategories = [...categoryCounts.entries()]
@@ -47,6 +47,7 @@ const archiveYears = years.map((year) => {
         day: string;
         dateTime: string;
         category?: string;
+        kind?:string;
       }[];
     }
   >();
@@ -65,7 +66,8 @@ const archiveYears = years.map((year) => {
       href: toPostHref(post.id),
       day: `${fmtNum(month)}-${fmtNum(postDate.getDate())}`,
       dateTime: postDate.toISOString(),
-      category: post.data.categories?.at(-1),
+      kind:post.data.kind,
+      category: post.data.topic ?? post.data.categories?.at(-1),
     });
 
     months.set(month, monthEntry);
@@ -89,11 +91,14 @@ const archiveYears = years.map((year) => {
 ---
 
 <Layout
-  pageTitle="研究时间轴与归档"
+  pageTitle="笔记归档"
   description={`Echo 全部 ${totalPosts} 篇学习笔记与研究记录的交互式时间轴，跨 ${years.length} 个年份。`}
 >
   <div class="wrap archive-page">
     <div class="timeline-controls">
+      <nav class="research-links"><a href="/statistics/">写作统计</a><a href="/tags/">标签索引</a><a href="/categories/">专题分类</a></nav>
+      <label>内容类型 <select id="kind"><option value="">全部类型</option>{[...new Set(publishedPosts.map(p=>p.data.kind))].map(k=><option>{k}</option>)}</select></label>
+      <small id="matches" role="status"></small>
       <nav class="archive-years-nav" aria-label="按年份跳转">
         {archiveYears.map((y) => (
           <a class="archive-year-pill" href={`#year-${y.year}`}>
@@ -137,7 +142,7 @@ const archiveYears = years.map((year) => {
               </h3>
               <ul class="archive-list archive-list--timeline">
                 {month.posts.map((post) => (
-                  <li data-tl-item data-tl-item-cat={post.category ?? ""}>
+                  <li data-tl-item data-kind={post.kind} data-tl-item-cat={post.category ?? ""}>
                     <a class="archive-item" href={post.href}>
                       <span class="archive-item__node" aria-hidden="true"></span>
                       <time datetime={post.dateTime}>{post.day}</time>
@@ -167,7 +172,10 @@ const archiveYears = years.map((year) => {
     const yearSections = [...document.querySelectorAll<HTMLElement>("[data-tl-year]")];
     if (pills.length === 0 || items.length === 0) return;
 
+    const kind=document.querySelector<HTMLSelectElement>("#kind")!
+    let selected="all"
     const applyFilter = (cat: string) => {
+      selected=cat
       for (const pill of pills) {
         const active = pill.dataset.tlCat === cat;
         pill.classList.toggle("is-active", active);
@@ -176,7 +184,14 @@ const archiveYears = years.map((year) => {
 
       flipGridReflow(items, () => {
         for (const item of items) {
-          item.hidden = cat !== "all" && item.dataset.tlItemCat !== cat;
+          item.hidden = (cat !== "all" && item.dataset.tlItemCat !== cat) || (!!kind.value&&item.dataset.kind!==kind.value);
+        }
+        const n=items.filter(i=>!i.hidden).length
+        document.querySelector("#matches")!.textContent=n?"共 "+n+" 篇":"没有符合两个条件的笔记，请调整筛选。"
+        for(const a of document.querySelectorAll<HTMLAnchorElement>(".archive-year-pill")){
+          const k=document.querySelector(a.hash)?.querySelectorAll("[data-tl-item]:not([hidden])").length??0
+          a.hidden=!k
+          a.querySelector("span")!.textContent=String(k)
         }
         for (const month of months) {
           const monthVisible = month.querySelectorAll("[data-tl-item]:not([hidden])").length;
@@ -193,6 +208,9 @@ const archiveYears = years.map((year) => {
       });
     };
 
+    kind.addEventListener("change",()=>applyFilter(selected))
+    const target=new URLSearchParams(location.search).get("topic")
+    if(target&&pills.some(p=>p.dataset.tlCat===target))applyFilter(target)
     for (const pill of pills) {
       pill.addEventListener("click", () => applyFilter(pill.dataset.tlCat ?? "all"));
     }
@@ -452,4 +470,9 @@ const archiveYears = years.map((year) => {
       display: none;
     }
   }
+</style>
+<style>
+#kind{background:var(--surface-raised);border:var(--hairline);padding:.3rem .65rem;border-radius:4px;color:inherit}
+.timeline-controls{flex-wrap:wrap}
+.archive-page [hidden]{display:none!important}
 </style>

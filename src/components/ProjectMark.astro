@@ -1,0 +1,9 @@
+---
+const {index}=Astro.props
+---
+<svg aria-hidden="true" viewBox="0 0 40 40" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+{index===0 && <g fill="currentColor" stroke="none"><path d="M2 14 21 3l17 9-20 10Z"/><path opacity=".66" d="m2 21 6-3.5 10 5.6 14-7.2 6 3-20 11Z"/><path opacity=".36" d="m2 28 6-3.5 10 6.5 14-7.4 6 3L18 38Z"/></g>}
+{index===1 && <g>{[0,60,120].map(r=><ellipse cx="20" cy="20" rx="7" ry="18" transform={`rotate(${r} 20 20)`}/>) }<circle fill="currentColor" cx="20" cy="20" r="1.7"/></g>}
+{index===2 && <g><circle cx="20" cy="20" r="16" opacity=".5"/><path stroke-width="2.7" d="M2 21h10l4-10 7 19 4-9h11"/><path d="M20 4a16 16 0 0 1 16 16"/></g>}
+{index===3 && <g transform="rotate(38 20 20)"><path stroke-width="2.7" d="M10 1c0 19 20 19 20 38M30 1C30 20 10 20 10 39"/><path opacity=".65" d="M11 6h18M13 11h14M16 16h8M16 24h8M13 29h14M11 34h18"/></g>}
+</svg>

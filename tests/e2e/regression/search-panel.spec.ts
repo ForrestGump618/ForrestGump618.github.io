@@ -18,7 +18,7 @@ test("@regression 搜索面板支持按钮关闭并恢复页面滚动", async ({
 
   const searchDialog = await openSearchDialog(page);
 
-  const searchInput = page.locator("pagefind-input input");
+  const searchInput = page.getByLabel("搜索笔记与指令");
   await expect(searchInput).toBeVisible();
   await expect(searchInput).toBeFocused();
 
@@ -30,7 +30,7 @@ test("@regression 搜索面板支持按钮关闭并恢复页面滚动", async ({
     })
     .toBe("hidden");
 
-  await page.getByRole("button", { name: "Close search", exact: true }).click();
+  await page.getByRole("button", { name: "关闭命令面板", exact: true }).click();
   await expect(searchDialog).not.toBeVisible();
 
   await expect
@@ -45,9 +45,9 @@ test("@regression 搜索面板支持按钮关闭并恢复页面滚动", async ({
 test("@regression 输入框聚焦时 Ctrl/Cmd+K 不应触发搜索面板", async ({ page }) => {
   await page.goto(ROUTES.home);
 
-  const searchDialog = page.getByRole("dialog", { name: "Search" });
+  const searchDialog = page.getByRole("dialog", { name: "全站搜索与快捷指令" });
   const closeSearchButton = page.getByRole("button", {
-    name: "Close search",
+    name: "关闭命令面板",
     exact: true,
   });
   const shortcut = process.platform === "darwin" ? "Meta+K" : "Control+K";

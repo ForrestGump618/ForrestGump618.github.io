@@ -1,0 +1,10 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import AboutDialog from "@/components/AboutDialog.svelte"
+import {aboutDialogNodes} from "@/data/dialog"
+import QuoteLine from "@/components/home/QuoteLine.astro"
+import HomeContent from '@/components/home/HomeContent.astro'
+import {getCollection} from 'astro:content'
+const pool=(await getCollection('posts',p=>!p.data.draft&&!p.data.encrypted)).toSorted((a,b)=>+b.data.date-+a.data.date)
+---
+<Layout pageTitle="实验场" description="动手试试统计效能与暂退法，或玩一局反应速度测试。"><div class="wrap"><QuoteLine/><HomeContent posts={pool}/><AboutDialog client:visible title="快速对话" authorName="Forrest Gump" nodes={aboutDialogNodes}/></div></Layout>

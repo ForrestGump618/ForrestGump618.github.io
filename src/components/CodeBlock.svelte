@@ -2,6 +2,7 @@
 
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import { lockBodyScroll } from "@/toolkit/ui/scrollLock";
   import ArrowDownSLine from "@/assets/icons/arrow-down-s-line.svg";
   import ArrowUpSLine from "@/assets/icons/arrow-up-s-line.svg";
   import FullscreenLine from "@/assets/icons/fullscreen-line.svg";
@@ -15,6 +16,13 @@
   let isCollapsed = $state(false);
   let shouldShowCollapse = $state(false);
   let isFullscreen = $state(false);
+  $effect(() => {
+    if (!isFullscreen) return;
+    return lockBodyScroll(document, {
+      innerWidth: window.innerWidth,
+      getComputedPaddingInlineEnd: () => getComputedStyle(document.body).paddingInlineEnd,
+    });
+  });
   let fullscreenHtml = $state("");
   let fsDialog = $state<HTMLDialogElement | null>(null);
   let codeblockElement = $state<HTMLElement | null>(null);
@@ -428,8 +436,8 @@
     color: var(--codeblock-action-color);
     background-color: currentColor;
     forced-color-adjust: none;
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 2.125rem;
+    height: 2.125rem;
     border-radius: 0.42rem;
     mask-size: 1rem;
     mask-repeat: no-repeat;

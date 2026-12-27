@@ -1,7 +1,7 @@
 ---
 /**
  * 站点导航：在博客任意页面一键前往 AI4S 雷达、临床证据雷达与 BioLib。
- * 固定于左下角，与右下角的阅读工具栏互不遮挡；移动端收起为图标。
+ * 收在页尾，避免在窄屏遮住正文。
  */
 ---
 
@@ -48,7 +48,7 @@
             <path d="M7.3 11.2h1.9l1.1-2.5 1.7 4.4 1.3-2.5h1.5"></path>
           </svg>
         </span>
-        <span class="network-dock__copy"><strong>AI4S 雷达</strong><small>医学 AI 研究索引</small></span>
+        <span class="network-dock__copy"><strong>AI4S Medicine</strong><small>医学 AI 研究索引</small></span>
         <span class="network-dock__arrow" aria-hidden="true">↗</span>
       </a>
       <a class="network-dock__link" role="menuitem" href="https://forrestgump618.github.io/clinical-evidence-radar/">
@@ -465,3 +465,9 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initNetworkDock, { once: true });
   else initNetworkDock();
 </script>
+
+<style>
+div.network-dock{position:relative;inset:auto;margin:0 auto 1.5rem;width:min(var(--container),100% - 2 * var(--gutter));z-index:3}
+div.network-dock .network-dock__menu{position:absolute;bottom:calc(100% + .6rem);left:0;width:min(21rem,100%);border-radius:8px}
+div.network-dock .network-dock__mark{background:var(--primary-color)}
+</style>

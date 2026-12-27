@@ -8,6 +8,7 @@ async function openSearchPanel(page: import("@playwright/test").Page) {
   await page.goto(ROUTES.home);
   await openSearchDialog(page);
 
+  await page.getByRole("tab", { name: "正文全文" }).click();
   const searchInput = page.locator("pagefind-input input");
   await expect(searchInput).toBeVisible();
 

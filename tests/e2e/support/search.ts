@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 export async function openSearchDialog(page: Page) {
   const trigger = page.locator("#search");
-  const dialog = page.getByRole("dialog", { name: "Search" });
+  const dialog = page.getByRole("dialog", { name: "全站搜索与快捷指令" });
   await expect(trigger).toBeEnabled();
   await trigger.click();
   await expect(dialog).toBeVisible();

@@ -1,77 +1,13 @@
 ---
-interface Props {
-  summary?: string | null;
-  title?: string;
-  model?: string | null;
-  showModel?: boolean;
-}
-
-const { summary, title = "AI 摘要", model, showModel = false } = Astro.props;
-
-const normalizedSummary = typeof summary === "string" ? summary.trim() : "";
+const {summary}=Astro.props
 ---
-
-{
-  normalizedSummary.length > 0 && (
-    <section class="ai-summary-card" aria-label="AI 摘要">
-      <div class="ai-summary-card__title">
-        <i class="icon i-ri-robot-2-line" />
-        <span>{title}</span>
-      </div>
-
-      <p class="ai-summary-card__content">{normalizedSummary}</p>
-
-      {showModel && model && (
-        <div class="ai-summary-card__meta">
-          <i class="icon i-ri-cpu-line" />
-          <span>{model}</span>
-        </div>
-      )}
-    </section>
-  )
-}
-
+<details class="ai-summary-card" open data-pagefind-ignore>
+<summary>AI 摘要 <span>DeepSeek</span></summary>
+<p class="ai-summary-card__content">{summary}</p>
+</details>
 <style>
-  .ai-summary-card {
-    position: relative;
-    margin: 1.25rem 0 1.75rem;
-    padding: 1.05rem 1.25rem;
-    border-radius: var(--radius-lg, 14px);
-    background: linear-gradient(
-      135deg,
-      color-mix(in oklab, var(--primary-color) 6%, var(--surface-raised)),
-      var(--surface-raised)
-    );
-    border: 1px solid color-mix(in oklab, var(--primary-color) 20%, var(--border-color));
-  }
-
-  .ai-summary-card__title {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: var(--primary-color);
-    font-size: 0.82rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    margin-bottom: 0.55rem;
-  }
-
-  .ai-summary-card__content {
-    margin: 0;
-    font-size: 0.93rem;
-    line-height: 1.8;
-    color: var(--text-color);
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-
-  .ai-summary-card__meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    margin-top: 0.65rem;
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.75rem;
-    color: var(--text-color-muted);
-  }
+details{max-width:var(--reading-width);padding:1.05rem 0;border-block:var(--hairline);margin:1.4rem 0 2rem}
+summary{cursor:pointer;color:var(--primary-color);font-weight:600;font-size:.92rem}
+span{float:right;font:italic 1rem Georgia}
+p{margin:.55rem 0 0;line-height:1.85;font-size:1rem}
 </style>

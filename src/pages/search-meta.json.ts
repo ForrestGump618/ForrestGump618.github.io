@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import themeConfig from "@/theme.config";
+import { summarySource } from "@/toolkit/posts/summary";
+import summaries from "@/data/summaries.json";
 import { getReadingStats, toReadableText } from "@/toolkit/posts/readingStats";
 import { toPostHref } from "@/toolkit/posts/url";
 
@@ -26,20 +27,6 @@ export const GET: APIRoute = async () => {
     .filter((post) => !post.data.draft && !post.data.encrypted)
     .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
-  let getPostSummaryFn:
-    | ((id: string) => Promise<{ summary?: { content?: string | null } } | null>)
-    | null = null;
-  if (themeConfig.hyc?.enable === true && themeConfig.hyc?.aiSummary?.enable !== false) {
-    try {
-      const mod = await import("@hyacine/cli/api");
-      if (typeof mod.getPostSummary === "function") {
-        getPostSummaryFn = mod.getPostSummary;
-      }
-    } catch {
-      getPostSummaryFn = null;
-    }
-  }
-
   const hrefMap = new Map<string, { encoded: string; decoded: string; noSlash: string }>();
   for (const post of published) {
     const encoded = toPostHref(post.id);
@@ -54,15 +41,8 @@ export const GET: APIRoute = async () => {
   const posts: SearchMetaPost[] = await Promise.all(
     published.map(async (post) => {
       const stats = getReadingStats(post.body ?? "");
-      let aiText: string | null = null;
-      if (getPostSummaryFn) {
-        try {
-          const r = await getPostSummaryFn(post.id);
-          if (r?.summary?.content) aiText = r.summary.content;
-        } catch {
-          aiText = null;
-        }
-      }
+      const source = summarySource(post.data, post.body ?? "");
+      const aiText = source ? (summaries as Record<string, string>)[source.hash] : undefined;
       const fallbackText =
         post.data.description?.trim() || toReadableText(post.body ?? "").slice(0, 140);
       const summary = (aiText ?? fallbackText).replace(/\s+/g, " ").trim().slice(0, 180);
@@ -99,8 +79,8 @@ export const GET: APIRoute = async () => {
         href: toPostHref(post.id),
         title: post.data.title,
         summary,
-        category: post.data.categories?.[0] ?? "笔记",
-        tags: post.data.tags ?? [],
+        category: post.data.topic ?? post.data.categories?.[0] ?? "笔记",
+        tags: [...new Set([post.data.kind ?? "笔记", ...(post.data.tags ?? [])])],
         date: dateStr,
         readTime: stats.readTime,
         wordCount: stats.wordCount,

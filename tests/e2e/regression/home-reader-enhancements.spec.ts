@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { POSTS, ROUTES } from "../support/routes";
 
 test("@regression 漫览画廊可放大浏览并进入原文", async ({ page }) => {
-  await page.goto(ROUTES.home);
+  await page.goto("/playground/");
   const gallery = page.locator(".gallery-grid");
   await expect(gallery).toBeVisible();
   const cards = gallery.locator(".gallery-card");
@@ -36,9 +36,15 @@ test("@regression 收藏页即时检索、计数与空态恢复", async ({ page 
   const items = page.locator("[data-stars-item]");
   const total = await items.count();
   expect(total).toBeGreaterThan(0);
-  await expect(count).toHaveText(`共 ${total} 个收藏`);
+  await expect(count).toHaveText(`共 ${total} 项精选`);
 
-  await input.fill("z-lib");
+  await page.locator('select[data-field="use"]').selectOption({ label: "查数据" });
+  await expect(page.locator("[data-stars-item]:visible").first()).toHaveAttribute(
+    "data-use",
+    "查数据",
+  );
+  await page.locator('select[data-field="use"]').selectOption("");
+  await input.fill("GWAS");
   await expect(count).toContainText("匹配");
   const matched = await page.locator("[data-stars-item]:not([hidden])").count();
   expect(matched).toBeGreaterThan(0);
@@ -50,7 +56,7 @@ test("@regression 收藏页即时检索、计数与空态恢复", async ({ page 
 
   await page.locator("[data-stars-reset]").click();
   await expect(page.locator("[data-stars-empty]")).toBeHidden();
-  await expect(count).toHaveText(`共 ${total} 个收藏`);
+  await expect(count).toHaveText(`共 ${total} 项精选`);
   await expect(input).toBeFocused();
 });
 
@@ -101,17 +107,17 @@ test("@regression 目录高亮随滚动前进与回退，指示条可见", async
   expect(midHref).toBeTruthy();
 });
 
-test("@regression 探索分组键盘可展开、进入子项并退出", async ({ page }) => {
+test("@regression 资源分组键盘可展开、进入子项并退出", async ({ page }) => {
   await page.goto(ROUTES.home);
   const nav = page.getByRole("navigation", { name: "主导航" });
-  const trigger = nav.getByRole("button", { name: "探索", exact: true });
+  const trigger = nav.getByRole("button", { name: "资源子菜单", exact: true });
   await expect(trigger).toBeEnabled();
 
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
-  const firstSub = nav.getByRole("link", { name: "收藏", exact: true });
+  const firstSub = nav.getByRole("link", { name: "科研工具箱", exact: true });
   await expect(firstSub).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
@@ -119,7 +125,7 @@ test("@regression 探索分组键盘可展开、进入子项并退出", async ({
 });
 
 test("@regression 实验室反应速度完整一局：犯规、变绿、成绩与最佳记录", async ({ page }) => {
-  await page.goto(ROUTES.home);
+  await page.goto("/playground/");
   const pad = page.locator(".reaction__pad");
   await pad.scrollIntoViewIfNeeded();
   await expect(pad).toHaveAttribute("data-hydrated", "true");
@@ -147,7 +153,7 @@ test("@regression 实验室反应速度完整一局：犯规、变绿、成绩�
 
 test("@regression 格言换一句与光晕暂停开关", async ({ page }, info) => {
   const reduced = info.project.use.contextOptions?.reducedMotion === "reduce";
-  await page.goto(ROUTES.home);
+  await page.goto("/playground/");
   const quote = page.locator(".quote__text");
   const before = await quote.textContent();
   const quoteNext = page.locator(".quote__next");
@@ -172,7 +178,7 @@ test("@regression 格言换一句与光晕暂停开关", async ({ page }, info) 
 
 test("@regression 阅读进度条随滚动伸缩，滚动入场标记生效", async ({ page }, info) => {
   const reduced = info.project.use.contextOptions?.reducedMotion === "reduce";
-  await page.goto(ROUTES.home);
+  await page.goto("/playground/");
   const progress = page.locator(".site-header__progress");
   const scaleX = () =>
     progress.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a);
@@ -201,37 +207,26 @@ test("@regression 点击烟花画布存在且开关状态持久化", async ({ pa
   const canvas = page.locator("canvas.fireworks-canvas");
   const toolbar = page.locator(".floating-toolbar");
   await expect(toolbar).toHaveAttribute("data-hydrated", "true");
-  const toggle = page.getByRole("button", { name: "关闭点击烟花" });
   if (reduced) {
     await expect(canvas).toHaveCount(0);
     return;
   }
   await expect(canvas).toHaveCount(1);
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-
-  // 点击页面任意处应产生粒子画布绘制（不报错且画布尺寸正确）
+  const runCommand = async (title: string) => {
+    await page.locator("#search").click();
+    await page.getByLabel("搜索笔记与指令").fill("烟花");
+    await page.getByRole("option").filter({ hasText: title }).click();
+    await expect(page.locator("#site-search")).not.toBeVisible();
+  };
+  await runCommand("开启点击烟花");
   await page.mouse.click(200, 300);
-  // width/height 属性由 canvas 尺寸属性反射，可直接读取
-  const sized = await canvas.evaluate(
-    (element) =>
-      Number(element.getAttribute("width")) > 0 && Number(element.getAttribute("height")) > 0,
-  );
-  expect(sized).toBe(true);
-
-  await toggle.click();
-  await expect(page.getByRole("button", { name: "开启点击烟花" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  expect(
+    await canvas.evaluate(
+      (el) => Number(el.getAttribute("width")) > 0 && Number(el.getAttribute("height")) > 0,
+    ),
+  ).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("echo-fireworks"))).toBe("on");
   await page.reload();
-  await expect(toolbar).toHaveAttribute("data-hydrated", "true");
-  await expect(page.getByRole("button", { name: "开启点击烟花" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
-  await page.getByRole("button", { name: "开启点击烟花" }).click();
-  await expect(page.getByRole("button", { name: "关闭点击烟花" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await runCommand("关闭点击烟花");
+  expect(await page.evaluate(() => localStorage.getItem("echo-fireworks"))).toBe("off");
 });
