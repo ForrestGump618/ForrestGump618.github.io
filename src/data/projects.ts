@@ -1,8 +1,14 @@
+export const researchOS = {
+  version: "v0.9.2",
+  description:
+    "Research OS 是以课题为中心的智能科研工作空间，连接文献、实验记录、数据分析与日程。内嵌智能体可跨会话跟进计划、调整排期、审阅论文和复算结果。",
+};
+
 export const projects = [
   {
     name: "Research OS",
-    brief: "桌面科研工作台",
-    text: "在课题里读论文、核对数据、安排下一次复核。从一条分析记录查回输入表和处理过程。",
+    brief: `智能科研工作空间 ${researchOS.version}`,
+    text: `${researchOS.version} 正式版。${researchOS.description}`,
     href: "/projects/researchos/",
     article: "Research OS：",
     repo: "ResearchOS",

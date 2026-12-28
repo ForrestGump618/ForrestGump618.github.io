@@ -1,12 +1,19 @@
 import { z } from "astro/zod";
 import { test, expect } from "@playwright/test";
+import { researchOS } from "../../../src/data/projects";
 
 test("@critical @responsive Research OS 从首页进入产品介绍并查看下载入口", async ({ page }) => {
   await page.goto("/");
   const project = page.locator("main .project").first();
   await expect(project).toContainText("Research OS");
+  await expect(project).toContainText(`智能科研工作空间 ${researchOS.version}`);
   await project.click();
   await expect(page).toHaveURL("/projects/researchos/");
+  await expect(page.getByRole("link", { name: `下载 ${researchOS.version}` })).toHaveAttribute(
+    "href",
+    `https://github.com/ForrestGump618/ResearchOS/releases/tag/${researchOS.version}`,
+  );
+  await expect(page.locator("main")).not.toContainText("下载练习表");
   await page.getByRole("link", { name: /查看功能介绍/ }).click();
   await expect(page).toHaveURL("/posts/researchos/");
   await expect(page.locator("h1").first()).toContainText("Research OS：个人科研工作台");
