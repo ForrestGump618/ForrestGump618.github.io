@@ -187,7 +187,7 @@ const getHost = (url: string) => {
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
-    margin-bottom: 2.25rem;
+    margin-block: 2rem 2.75rem;
   }
 
   .stars-toolbar {
@@ -284,7 +284,7 @@ const getHost = (url: string) => {
     background: var(--surface-raised);
     color: var(--text-color-muted);
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.78rem;
+    font-size: .875rem;
     cursor: pointer;
     transition: all 0.16s ease;
   }
@@ -310,6 +310,7 @@ const getHost = (url: string) => {
     color: var(--grey-0);
   }
 
+  .stars-section .star-card small {font-size:.8rem;color:var(--data-color)}
   .stars-section {
     margin-bottom: 2.5rem;
   }
@@ -322,7 +323,7 @@ const getHost = (url: string) => {
     padding-bottom: 0.55rem;
     border-bottom: var(--hairline);
     font-family: var(--font-serif, serif);
-    font-size: 1.08rem;
+    font-size: 1.4rem;
     font-weight: 600;
     color: var(--text-color);
   }
@@ -337,7 +338,7 @@ const getHost = (url: string) => {
   .stars-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(15.5rem, 100%), 1fr));
-    gap: 0.75rem;
+    gap: 0 1.75rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -369,7 +370,7 @@ const getHost = (url: string) => {
 
   .star-card__name {
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.92rem;
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--text-color);
     transition: color 0.16s ease;
@@ -392,7 +393,7 @@ const getHost = (url: string) => {
   }
 
   .star-card__desc {
-    font-size: 0.78rem;
+    font-size: .875rem;
     line-height: 1.6;
     color: var(--text-color-muted);
     overflow: hidden;
@@ -437,7 +438,7 @@ const getHost = (url: string) => {
 
 <style>
 .tool-filters{display:flex;flex-wrap:wrap;gap:.7rem 1.4rem;font-size:.9rem}
-.tool-filters select{color:inherit;background:var(--surface-raised);padding:.3rem .6rem;border:var(--hairline);border-radius:5px}
-.star-card small{color:var(--primary-color);font-size:.79rem}
+.tool-filters select{color:inherit;background:var(--surface-raised);padding:.3rem .6rem;border:var(--hairline);border-radius:0}
+
 [data-stars-item][hidden]{display:none}
 </style>

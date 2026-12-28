@@ -22,3 +22,45 @@ test("@critical 禁用脚本仍有摘要、正文和项目入口", async ({ brow
   await expect(page.locator(".research-list section")).toHaveCount(4);
   await page.close();
 });
+
+test("@critical @responsive 专题滚动可暂停，减少动态效果时保留静态入口，首屏保留左图右文", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const reduced = info.project.use.contextOptions?.reducedMotion === "reduce";
+  const rail = page.getByRole("navigation", { name: "研究专题速览" });
+  const track = rail.locator(".track");
+  await expect(rail).toHaveAttribute("data-running", "true");
+  await expect(rail.getByRole("link").first()).toHaveAttribute("href", /^\/archives\/\?topic=/);
+  const button = rail.locator("button");
+  if (reduced) {
+    await expect(button).toBeHidden();
+    await expect(track).toHaveCSS("animation-name", "none");
+    await expect(rail.locator('[aria-hidden="true"].group')).toBeHidden();
+  } else {
+    await expect(track).not.toHaveCSS("animation-name", "none");
+    await button.click();
+    await expect(button).toHaveAccessibleName("继续专题滚动");
+    await expect(track).toHaveCSS("animation-play-state", "paused");
+    await button.click();
+    await expect(track).toHaveCSS("animation-play-state", "running");
+  }
+  const intro = page.locator(".intro");
+  await expect(intro.locator("img")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(intro.locator("h1")).toHaveText("Stay hungry. Stay foolish.");
+  await expect(intro.locator("p, .byline, .illustration")).toHaveCount(0);
+  const positions = await intro.evaluate((element) => {
+    const image = element.querySelector("img")!.getBoundingClientRect();
+    const title = element.querySelector("h1")!.getBoundingClientRect();
+    return { imageRight: image.right, titleLeft: title.left, bottom: image.bottom, top: title.top };
+  });
+  expect(positions.imageRight).toBeLessThanOrEqual(positions.titleLeft);
+  expect(positions.top).toBeLessThan(positions.bottom);
+  await expect(page.locator(".intro .action").first()).toHaveAttribute("href", "/archives/");
+  await page.goto("/posts/eve/");
+  const summary = page.locator(".ai-summary-card");
+  await summary.locator("summary").click();
+  await expect(summary).not.toHaveAttribute("open", "");
+  await summary.locator("summary").click();
+  await expect(summary.locator("p")).toBeVisible();
+});

@@ -6,7 +6,7 @@ export const projects = [
     href: "/projects/eve/",
     article: "Eve：",
     repo: "Eve",
-    color: "#bf6642",
+    color: "var(--signal)",
   },
   {
     name: "AI4S Medicine",
@@ -15,7 +15,7 @@ export const projects = [
     href: "https://forrestgump618.github.io/ai4s-medicine-hot/",
     article: "AI4S Medicine",
     repo: "ai4s-medicine-hot",
-    color: "#4278aa",
+    color: "var(--data-color)",
   },
   {
     name: "临床证据雷达",
@@ -24,7 +24,7 @@ export const projects = [
     href: "https://forrestgump618.github.io/clinical-evidence-radar/",
     article: "",
     repo: "",
-    color: "#388465",
+    color: "var(--signal)",
   },
   {
     name: "BioLib",
@@ -33,6 +33,6 @@ export const projects = [
     href: "https://forrestgump618.github.io/BioLib/",
     article: "BioLib",
     repo: "BioLib",
-    color: "#8064aa",
+    color: "var(--data-color)",
   },
 ];

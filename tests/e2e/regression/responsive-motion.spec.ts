@@ -41,7 +41,7 @@ test("@regression @responsive 自嘲熊头像尺寸稳定，发布列表按时�
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(ROUTES.home);
-    await expect(page.locator(".intro h1")).toHaveText("医学、计算与科学探索。");
+    await expect(page.locator(".intro h1")).toHaveText("Stay hungry. Stay foolish.");
     await checkHomeLayout(page);
   }
 

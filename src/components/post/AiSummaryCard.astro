@@ -6,8 +6,35 @@ const {summary}=Astro.props
 <p class="ai-summary-card__content">{summary}</p>
 </details>
 <style>
-details{max-width:var(--reading-width);padding:1.05rem 0;border-block:var(--hairline);margin:1.4rem 0 2rem}
-summary{cursor:pointer;color:var(--primary-color);font-weight:600;font-size:.92rem}
-span{float:right;font:italic 1rem Georgia}
-p{margin:.55rem 0 0;line-height:1.85;font-size:1rem}
+  details {
+    max-width: var(--reading-width);
+    margin: 1.5rem 0 2.25rem;
+    border-left: 5px solid var(--mint);
+    padding: 1rem clamp(1rem, 2vw, 1.5rem);
+    background: var(--surface-subtle);
+  }
+  summary {
+    cursor: pointer;
+    color: var(--text-color);
+    font-size: 1rem;
+    font-weight: 750;
+  }
+  span {
+    float: right;
+    color: var(--data-color);
+    font: 700 .9rem/1.7 var(--font-sans);
+  }
+  p {margin: .6rem 0 0;line-height: 1.8;font-size: 1rem}
+  @media (prefers-reduced-motion:no-preference) {
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+      details {interpolate-size:allow-keywords}
+      details::details-content {
+        overflow:clip;
+        height:0;
+        opacity:0;
+        transition:height var(--dur-2) var(--ease-out),opacity var(--dur-2) ease-out,content-visibility var(--dur-2) allow-discrete;
+      }
+      details[open]::details-content {height:auto;opacity:1}
+    }
+  }
 </style>

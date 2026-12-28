@@ -225,7 +225,7 @@ const archiveYears = years.map((year) => {
 
 <style>
   .archive-page {
-    max-width: 56rem;
+    max-width: var(--container);
     padding-top: clamp(1rem, 3vw, 2rem);
   }
 
@@ -258,9 +258,9 @@ const archiveYears = years.map((year) => {
     background: var(--surface-raised);
     color: var(--text-color-muted);
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.76rem;
+    font-size: .875rem;
     cursor: pointer;
-    transition: all 0.14s cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color .15s, color .15s, border-color .15s;
   }
 
   .timeline-pill span {
@@ -295,7 +295,7 @@ const archiveYears = years.map((year) => {
     left: -1.42rem;
     width: 0.48rem;
     height: 0.48rem;
-    border-radius: 50%;
+    border-radius: 0;
     background: var(--surface-raised);
     border: 1.5px solid var(--primary-color);
     transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
@@ -427,7 +427,7 @@ const archiveYears = years.map((year) => {
     grid-template-columns: 3.4rem minmax(0, 1fr) auto;
     gap: 0.9rem;
     align-items: center;
-    padding: 0.55rem 0.1rem;
+    padding: .85rem .1rem;
     border: 0;
     border-bottom: var(--hairline);
     text-decoration: none;
@@ -443,7 +443,7 @@ const archiveYears = years.map((year) => {
 
   .archive-item__title {
     font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: 0.98rem;
+    font-size: 1.05rem;
     line-height: 1.55;
     color: var(--text-color, #23211d);
     overflow-wrap: break-word;
@@ -472,7 +472,7 @@ const archiveYears = years.map((year) => {
   }
 </style>
 <style>
-#kind{background:var(--surface-raised);border:var(--hairline);padding:.3rem .65rem;border-radius:4px;color:inherit}
+#kind{background:var(--surface-raised);border:var(--hairline);padding:.3rem .65rem;border-radius:0;color:inherit}
 .timeline-controls{flex-wrap:wrap}
 .archive-page [hidden]{display:none!important}
 </style>

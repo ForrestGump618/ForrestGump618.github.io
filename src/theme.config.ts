@@ -14,7 +14,7 @@ export default defineConfig({
 
   brand: {
     title: "Echo",
-    subtitle: "医学、计算与科学探索",
+    subtitle: "Stay hungry. Stay foolish.",
     logo: "",
   },
 
