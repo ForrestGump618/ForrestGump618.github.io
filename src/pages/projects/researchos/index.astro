@@ -1,0 +1,35 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { Image } from "astro:assets";
+import overview from "@/assets/images/researchos-overview.png";
+---
+<Layout pageTitle="Research OS" description="把文献、数据、分析和待办放在同一个课题里的桌面科研工作台。支持 Windows 和 macOS。">
+  <div class="wrap research-list">
+    <section>
+      <nav class="research-links" aria-label="Research OS 项目入口">
+        <a href="/posts/researchos/">跟着四行数据做一次复核 →</a>
+        <a href="https://github.com/ForrestGump618/ResearchOS/releases/tag/v0.7.1">下载 0.7.1 ↗</a>
+        <a href="https://github.com/ForrestGump618/ResearchOS">GitHub ↗</a>
+      </nav>
+      <Image src={overview} alt="Research OS 课题总览，左侧是最近更新与分析结果，右侧是待办、日程与讨论" widths={[480, 840, 1440]} sizes="(max-width: 960px) 94vw, 960px" loading="eager" />
+    </section>
+    <section data-scroll-reveal>
+      <h2>接着上次的进度做</h2>
+      <p>从课题总览点进最近一次运行，核对输入表、分析方案和纳入记录。遇到缺失的数据，就在当前课题下留一条待办，约好复核时间。</p>
+      <nav class="research-links"><a href="/examples/researchos/TNBC_QA.csv" download>下载练习表 · 4 行虚构数据</a><a href="https://github.com/ForrestGump618/ResearchOS/blob/main/docs/quick-start.md">查看操作步骤 ↗</a></nav>
+    </section>
+    <section data-scroll-reveal>
+      <h2>在论文里留个记号</h2>
+      <p>收录文献后，可以在阅读器里给原句加批注。下次改稿时，沿着页码回到上下文，看看当时为什么选中这句话。</p>
+      <img src="/images/researchos/reader.png" width="1440" height="900" loading="lazy" alt="示例报告的页内高亮和批注"/>
+    </section>
+    <section data-scroll-reveal>
+      <h2>第一次打开</h2>
+      <p>Windows x64 可选安装包或免安装包，macOS 提供 Universal 版。先建一个空白工作区，导入练习表。若连接远程模型，留意助手可读取的目录和发送给模型的内容。</p>
+      <nav class="research-links"><a href="https://github.com/ForrestGump618/ResearchOS/releases/">所有版本与校验文件 ↗</a><a href="https://github.com/ForrestGump618/ResearchOS/blob/main/使用与升级.md">使用与升级 ↗</a></nav>
+    </section>
+  </div>
+</Layout>
+<style>
+  img {display:block;margin-top:1.5rem;max-width:60rem}
+</style>

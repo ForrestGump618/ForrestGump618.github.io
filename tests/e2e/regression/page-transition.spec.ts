@@ -57,7 +57,7 @@ test("@regression @responsive 点击文章链接立即导航并并行播放退�
 
 test("@regression 文章页入场动画按区块错峰挂载", async ({ page }, info) => {
   const reduced = isReducedProject(info);
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
   await expect(page.locator(".post-head__title")).toBeVisible();
 
   const animationName = (selector: string) =>
@@ -109,7 +109,7 @@ test("@regression Ctrl+点击在新标签页打开且不播放退场", async ({ 
 });
 
 test("@regression 文章目录锚点不触发退场动效", async ({ page }) => {
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
   await settleArticleEntrance(page);
 
   const tocLink = page.locator(".toc--desktop .toc__list a").first();
@@ -118,7 +118,7 @@ test("@regression 文章目录锚点不触发退场动效", async ({ page }) => 
   expect(href?.startsWith("#")).toBe(true);
 
   await tocLink.click();
-  await expect(page).toHaveURL(new RegExp(`${POSTS.suwen}#`));
+  await expect(page).toHaveURL(new RegExp(`${POSTS.researchOS}#`));
   await expect(page.locator("html")).not.toHaveClass(/is-page-exiting/);
 });
 

@@ -87,8 +87,12 @@ test("@regression @responsive 冷启动搜索按一次即打开，关闭后恢�
     if (info.project.use.hasTouch) await trigger.tap();
     else await trigger.click();
     await expect(dialog).toHaveAttribute("open", "");
-    await expect(dialog.locator(".sp__input")).toBeVisible();
+    await expect(dialog.locator(".sp__input")).toBeFocused();
     expect(heavyLoads).toEqual([]);
+    await dialog.getByRole("button", { name: "关闭命令面板" }).click();
+    await expect(dialog).not.toHaveAttribute("open", "");
+    await trigger.click();
+    await expect(dialog).toHaveAttribute("open", "");
     await dialog.getByRole("tab", { name: "正文全文" }).click();
   } finally {
     hydration.resolve();
@@ -96,7 +100,7 @@ test("@regression @responsive 冷启动搜索按一次即打开，关闭后恢�
   await expect(trigger).toBeEnabled();
   const input = dialog.locator("pagefind-input input");
   await expect(input).toBeFocused();
-  await input.fill("Eve");
+  await input.fill("Research OS");
   await expect(dialog.locator("pagefind-results a").first()).toBeVisible();
   expect(heavyLoads.length).toBeGreaterThan(0);
 
@@ -283,7 +287,7 @@ test("@regression @responsive 系统减少动画偏好作用于菜单和搜索",
 });
 
 test("@regression @responsive 文章图片可键盘预览，退出后可以立即再次打开", async ({ page }) => {
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
   const image = page.locator(".post-content image-zoom img[tabindex='0']").first();
   // 首张触发图可能是懒加载外部徽章：先滚入视口触发加载，
   // 避免 WebKit 在并行争用下对未加载懒图判 hidden

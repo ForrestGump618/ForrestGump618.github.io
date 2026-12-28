@@ -6,7 +6,7 @@ test("@regression CodeBlock 复制有可见反馈，全屏可进出", async ({ p
   if (browserName === "chromium") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   }
-  const response = await page.goto(POSTS.suwen);
+  const response = await page.goto(POSTS.researchOS);
   expect(response?.ok()).toBeTruthy();
 
   const codeBlock = page.locator(".post-content > code-block").first();
@@ -34,7 +34,7 @@ test("@regression CodeBlock 复制有可见反馈，全屏可进出", async ({ p
 });
 
 test("@regression CodeBlock 操作按钮满足触屏尺寸", async ({ page }) => {
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
   const codeBlock = page.locator(".post-content > code-block").first();
   await codeBlock.scrollIntoViewIfNeeded();
 

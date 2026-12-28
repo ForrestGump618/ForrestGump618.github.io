@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { POSTS } from "../support/routes";
 
 test("@critical 文章目录可跳转并高亮当前章节", async ({ page }) => {
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
 
   const tocLinks = page.locator(".toc--desktop .toc__item a");
   await expect(tocLinks.first()).toBeVisible();
@@ -26,7 +26,7 @@ test("@critical 文章目录可跳转并高亮当前章节", async ({ page }) =>
 });
 
 test("@critical 阅读进度、返回顶部与代码块全屏可用", async ({ page }) => {
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
 
   await page.evaluate(() => {
     document.documentElement.style.scrollBehavior = "auto";

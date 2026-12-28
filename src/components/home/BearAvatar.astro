@@ -1,0 +1,129 @@
+---
+import { Image } from "astro:assets";
+import bear from "@/assets/bear-line.png";
+---
+
+<button class="bear" type="button" aria-label="和自嘲熊打招呼" disabled>
+  <Image
+    class="profile__avatar"
+    src={bear}
+    width={416}
+    height={416}
+    widths={[160, 240, 320, 416, 640, 832]}
+    sizes="(max-width: 600px) 34vw, (max-width: 1280px) 32vw, 416px"
+    format="webp"
+    quality={92}
+    loading="eager"
+    fetchpriority="high"
+    alt="握着拉环的自嘲熊线稿"
+    draggable="false"
+  />
+  <!-- 与原图共用坐标系，只覆盖眼睛所在的小块白色区域。 -->
+  <svg viewBox="0 0 1254 1254" aria-hidden="true" fill="#090807">
+    <g fill="#fdfdfd">
+      <ellipse cx="530" cy="429" rx="46" ry="37" />
+      <ellipse cx="677" cy="422" rx="46" ry="37" />
+    </g>
+    <g class="gaze">
+      <g class="eyes">
+        <ellipse cx="530" cy="429" rx="24" ry="13" transform="rotate(-23 530 429)" />
+        <ellipse cx="677" cy="422" rx="23" ry="13" transform="rotate(14 677 422)" />
+      </g>
+    </g>
+    <path class="smile" d="M505 438q22-34 49-4 M652 427q24-32 50-1"
+      fill="none" stroke="#090807" stroke-width="14" stroke-linecap="round" />
+    <g class="cheeks" fill="#ff8891">
+      <ellipse cx="443" cy="502" rx="54" ry="26" transform="rotate(-9 443 502)" />
+      <ellipse cx="762" cy="488" rx="54" ry="26" transform="rotate(7 762 488)" />
+    </g>
+    <g class="hello">
+      <path d="M221 220C198 196 128 167 139 121C148 86 195 88 210 122C222 79 271 72 284 105C301 150 242 196 221 220Z"
+        fill="var(--coral)" stroke="#090807" stroke-width="12" stroke-linejoin="round" />
+      <path d="M115 217l-32 9 M129 251l-18 23" fill="none" stroke="var(--coral)" stroke-width="13" stroke-linecap="round" />
+    </g>
+  </svg>
+</button>
+
+<script>
+  const bear = document.querySelector<HTMLButtonElement>(".bear");
+  const gaze = bear?.querySelector<SVGGElement>(".gaze");
+  if (bear && gaze) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const reset = () => gaze.removeAttribute("transform");
+    // 眼睛朝光标看，最大偏移约为一只眼睛宽度的四分之一。
+    const look = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || reduced.matches) return;
+      const rect = bear.getBoundingClientRect();
+      const dx = (event.clientX - rect.left) / rect.width - 0.48;
+      const dy = (event.clientY - rect.top) / rect.height - 0.34;
+      const distance = Math.max(0.32, Math.hypot(dx, dy));
+      gaze.setAttribute("transform", `translate(${12 * dx / distance} ${10 * dy / distance})`);
+    };
+    bear.addEventListener("pointerenter", look);
+    bear.addEventListener("pointermove", look);
+    bear.addEventListener("pointerleave", reset);
+    bear.addEventListener("pointercancel", reset);
+    reduced.addEventListener("change", reset);
+    let timer: number;
+    bear.addEventListener("click", () => {
+      clearTimeout(timer);
+      bear.classList.add("happy");
+      timer = window.setTimeout(() => bear.classList.remove("happy"), 1050);
+    });
+    bear.disabled = false;
+  }
+</script>
+
+<style>
+  .bear {
+    grid-row: 1 / -1;
+    justify-self: center;
+    width: min(100%, 32vw, 416px);
+    aspect-ratio: 1;
+    padding: 0;
+    position: relative;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bear:disabled {cursor: default; opacity: 1}
+  .profile__avatar {width: 100%; height: auto; background: transparent}
+  svg {position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
+  .bear:disabled svg {display: none}
+  .cheeks, .hello, .smile, .happy .gaze {opacity: 0}
+  .happy :is(.cheeks,.hello,.smile), .bear:focus-visible .cheeks {opacity: 1}
+  @media (hover: hover) and (pointer: fine) {
+    .bear:hover .cheeks {opacity: 1}
+  }
+  @media (max-width: 740px) {
+    .bear {grid-row: 1; width: 100%}
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .eyes {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: blink 12s linear infinite;
+    }
+    /* 一次自然眨眼，中间穿插一次双眨。 */
+    @keyframes blink {
+      0%, 18%, 19.6%, 51%, 52.6%, 54%, 55.6%, 83%, 84.6%, 100% {transform: scaleY(1)}
+      18.7%, 51.7%, 54.7%, 83.7% {transform: scaleY(.14)}
+    }
+    .gaze {transition: transform var(--dur-1) var(--ease-out)}
+    .cheeks {transition: opacity var(--dur-2) var(--ease-out)}
+    .happy .hello {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: heart 1050ms var(--ease-out) both;
+    }
+    @keyframes heart {
+      from {opacity: 0; transform: translateY(50%) rotate(-16deg) scale(.72)}
+      25% {opacity: 1; transform: translateY(0) rotate(6deg) scale(1.06)}
+      50%, 72% {opacity: 1; transform: translateY(-4%)}
+      to {opacity: 0; transform: translateY(-30%)}
+    }
+  }
+</style>

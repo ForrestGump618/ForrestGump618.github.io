@@ -50,13 +50,12 @@ export const postCovers: Record<string, CoverSpec> = {
     credit: "素问仓库截图（Apache-2.0）",
     mode: "fit",
   },
-  "Eve：科研工作台与使用方法": {
+  researchos: {
     kind: "scientific",
-    // 取自 Eve 的 eve-v1.0.0-20261030-r2 发布验收截图。
-    image: "assets/images/eve-workbench-dashboard.png",
-    alt: "Eve 科研工作台研究总览：课题进度、运行质量、Token 趋势与后续计划",
-    caption: "Eve 1.0.0 研究总览：课题、运行、资源用量与后续计划",
-    credit: "Eve 1.0.0 验收截图",
+    image: "assets/images/researchos-overview.png",
+    alt: "Research OS 随访研究总览，四行数据中有三行纳入，来自两名患者",
+    caption: "课题总览中同时列出纳入行数和患者人数。",
+    credit: "Research OS 0.7.1 示例工作区",
     mode: "fit",
     band: true,
   },

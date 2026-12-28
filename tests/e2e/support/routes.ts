@@ -17,7 +17,7 @@ export const ROUTES = {
  */
 export const POSTS = {
   helloWorld: "/posts/hello-world/",
-  suwen: "/posts/eve/",
+  researchOS: "/posts/researchos/",
   linger: "/posts/linger从单细胞多组学数据推断基因调控网络/",
   heart: "/posts/心脏听诊总结/",
   literature: "/posts/文献阅读自上而下描述肿瘤发展的时空动力学/",

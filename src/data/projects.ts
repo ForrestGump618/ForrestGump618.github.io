@@ -1,11 +1,11 @@
 export const projects = [
   {
-    name: "Eve",
-    brief: "科研桌面智能体",
-    text: "从检索文献、运行分析到核对图表，在一个工作区保留完整研究记录。",
-    href: "/projects/eve/",
-    article: "Eve：",
-    repo: "Eve",
+    name: "Research OS",
+    brief: "桌面科研工作台",
+    text: "在课题里读论文、核对数据、安排下一次复核。从一条分析记录查回输入表和处理过程。",
+    href: "/projects/researchos/",
+    article: "Research OS：",
+    repo: "ResearchOS",
     color: "var(--signal)",
   },
   {

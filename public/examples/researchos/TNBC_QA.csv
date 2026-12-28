@@ -1,0 +1,5 @@
+patient_id,sample_id,timepoint,TIL_pct,pCR
+SIM01,B01,baseline,10,1
+SIM01,B02,baseline,20,1
+SIM02,B03,baseline,30,0
+SIM03,B04,baseline,40,

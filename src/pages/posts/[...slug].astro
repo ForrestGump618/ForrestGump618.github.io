@@ -402,7 +402,11 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
           </p>
         )}
 
-        <h1 class="post-head__title" itemprop="headline">{post.data.title}</h1>
+        <h1 class="post-head__title" itemprop="headline">{
+          post.data.kind === "项目日志"
+            ? post.data.title.split(/(?<=[：，])/u).map(part => <span>{part}</span>)
+            : post.data.title
+        }</h1>
 
         <p class="post-head__meta">
           <time datetime={new Date(post.data.date).toISOString()} itemprop="datePublished">
@@ -431,7 +435,7 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
 
       {aiSummary && <AiSummaryCard summary={aiSummary}/>}
       {post.data.doi && <p class="research-links"><a href={"https://doi.org/"+post.data.doi}>原始论文 · DOI {post.data.doi} ↗</a></p>}
-      {post.data.kind==="项目日志" && <p class="research-links"><a href="/projects/">全部项目</a>{post.id==="eve"&&<a href="/projects/eve/">Eve 概览与下载</a>}</p>}
+      {post.data.kind==="项目日志" && <p class="research-links"><a href="/projects/">全部项目</a>{post.id==="researchos"&&<a href="/projects/researchos/">Research OS 概览与下载</a>}</p>}
       {hasHeroImage && !post.data.series && (
         <figure class="post-cover">
           <CoverMedia

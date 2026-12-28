@@ -189,7 +189,7 @@
       id: "cmd-about",
       kind: "page",
       title: "关于 Forrest Gump",
-      subtitle: "开源项目 Eve / celltogwas 与快速对话",
+      subtitle: "开源项目 Research OS / celltogwas 与快速对话",
       keywords: "about 关于 个人简介 联系",
       icon: "i-ri-user-3-line",
       href: "/about/",
@@ -516,6 +516,7 @@
       type="button"
       class="sp__close"
       onclick={closeSearch}
+      data-search-close
       aria-label="关闭命令面板"
     >
       <kbd>ESC</kbd>

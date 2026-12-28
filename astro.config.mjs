@@ -65,6 +65,10 @@ if (themeConfig.diagnostics?.suppressFsWatcherMaxListenersWarning !== false) {
 export default defineConfig({
   site: "https://forrestgump618.github.io",
   trailingSlash: "always",
+  redirects: {
+    "/posts/eve/": "/posts/researchos/",
+    "/projects/eve/": "/projects/researchos/",
+  },
   build: {
     format: "directory",
     // 内联全部样式表：省掉移动端首屏的阻塞式 CSS 请求往返

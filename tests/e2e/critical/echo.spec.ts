@@ -15,7 +15,7 @@ test("@critical 研究首页保留自嘲熊，专题按学科与类型交叉筛�
 });
 test("@critical 禁用脚本仍有摘要、正文和项目入口", async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
-  await page.goto("/posts/eve/");
+  await page.goto("/posts/researchos/");
   await expect(page.locator("details.ai-summary-card[open]")).toContainText("DeepSeek");
   await expect(page.locator(".post-content")).toContainText("工作台");
   await page.goto("/projects/");
@@ -57,7 +57,7 @@ test("@critical @responsive 专题滚动可暂停，减少动态效果时保留�
   expect(positions.imageRight).toBeLessThanOrEqual(positions.titleLeft);
   expect(positions.top).toBeLessThan(positions.bottom);
   await expect(page.locator(".intro .action").first()).toHaveAttribute("href", "/archives/");
-  await page.goto("/posts/eve/");
+  await page.goto("/posts/researchos/");
   const summary = page.locator(".ai-summary-card");
   await summary.locator("summary").click();
   await expect(summary).not.toHaveAttribute("open", "");

@@ -64,7 +64,7 @@ test("@regression 章节链接复制有 toast 反馈", async ({ page, context, b
   if (browserName === "chromium") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   }
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
   const copyButton = page.locator(".post-content h2 .heading-copy").first();
   await copyButton.scrollIntoViewIfNeeded();
   await copyButton.click();
@@ -74,7 +74,7 @@ test("@regression 章节链接复制有 toast 反馈", async ({ page, context, b
 });
 
 test("@regression 目录高亮随滚动前进与回退，指示条可见", async ({ page }) => {
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
   const links = page.locator(".toc--desktop .toc__item a");
   expect(await links.count()).toBeGreaterThan(2);
   const indicator = page.locator(".toc--desktop .toc__indicator");
@@ -195,9 +195,19 @@ test("@regression 阅读进度条随滚动伸缩，滚动入场标记生效", as
     await expect(card).toHaveClass(/scroll-reveal-in/, { timeout: 3000 });
   }
 
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(scaleX, { timeout: 3000 }).toBeGreaterThan(0.9);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  // 懒加载的画廊图片会撑高页面，按最新页面高度定位到底部。
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() =>
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+        );
+        return scaleX();
+      },
+      { timeout: 3000 },
+    )
+    .toBeGreaterThan(0.9);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect.poll(scaleX, { timeout: 3000 }).toBeLessThan(0.05);
 });
 

@@ -33,7 +33,7 @@ test("@regression 移动端抽屉菜单可打开、导航并关闭", async ({ pa
 
 test("@regression 移动端文章目录可展开", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
 
   const tocSummary = page.locator(".toc--mobile .toc__summary");
   await expect(tocSummary).toBeVisible();
@@ -45,7 +45,7 @@ test("@regression 移动端文章目录可展开", async ({ page }) => {
 });
 
 test("@regression 文章页返回顶部按钮在长文中可用", async ({ page }) => {
-  await page.goto(POSTS.suwen);
+  await page.goto(POSTS.researchOS);
   const toolbar = page.locator(".floating-toolbar");
   await expect(toolbar).toHaveAttribute("data-hydrated", "true");
 

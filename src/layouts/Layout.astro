@@ -343,8 +343,8 @@ const structuredData: Record<string, unknown>[] = [
           var openPanel = function () {
             if (hydrated() || dialog.open) return;
             dialog.showModal();
-            var close = dialog.querySelector(".search-panel__close");
-            if (close) close.focus({ preventScroll: true });
+            var input = dialog.querySelector('input[type="search"]');
+            if (input) input.focus({ preventScroll: true });
           };
           searchBtn.addEventListener("click", openPanel);
           // 记录脚本加载期间的最后一次检索范围选择，交给组件接续。
@@ -354,10 +354,10 @@ const structuredData: Record<string, unknown>[] = [
             if (tab) dialog.dataset.pendingTab = String(Array.from(dialog.querySelectorAll('[role="tab"]')).indexOf(tab));
           });
           dialog.addEventListener("close", function () {
-            delete dialog.dataset.pendingTab;
+            if (!dialog.open) delete dialog.dataset.pendingTab;
           });
           // 水合前关闭按钮也得可用：boot 能开面板，就必须能关面板
-          var closeBtn = dialog.querySelector(".search-panel__close");
+          var closeBtn = dialog.querySelector("[data-search-close]");
           if (closeBtn) {
             closeBtn.addEventListener("click", function () {
               if (hydrated() || !dialog.open) return;
