@@ -413,22 +413,13 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
             {formatDateLong(new Date(post.data.date))}
           </time>
           {post.data.updated && (
-            <>
-              <span class="post-head__dot" aria-hidden="true">·</span>
-              <span>更新于 {formatDateShort(new Date(post.data.updated))}</span>
-            </>
+            <span>更新于 {formatDateShort(new Date(post.data.updated))}</span>
           )}
           {stats.readTime > 0 && (
-            <>
-              <span class="post-head__dot" aria-hidden="true">·</span>
-              <span>约 {stats.readTime} 分钟</span>
-            </>
+            <span>约 {stats.readTime} 分钟</span>
           )}
           {stats.wordCount > 0 && (
-            <>
-              <span class="post-head__dot" aria-hidden="true">·</span>
-              <span>{stats.wordCount.toLocaleString("zh-CN")} 字</span>
-            </>
+            <span>{stats.wordCount.toLocaleString("zh-CN")} 字</span>
           )}
         </p>
       </header>

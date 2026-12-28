@@ -1,118 +1,62 @@
 ---
-title: "Research OS：四行数据，为什么只有两个点？"
+title: "Research OS：个人科研工作台"
 date: 2026-12-28
 tags: [科研, ResearchOS, 数据分析]
 categories: [工具]
 draft: false
 topic: 计算与开发
 kind: 项目日志
-description: "一份四行的模拟随访表，藏着一次重复采样和一个空白结局。用 Research OS 从图上的两个点查回原表，顺便给下次组会留一条能接着做的笔记。"
+summaryFromDescription: true
+description: "Research OS 是一款开源的个人科研工作台，提供 Windows 和 macOS 版本。在同一个课题中，可以检索 PubMed、批注 PDF、分析和复算数据，用看板和甘特图安排进度。AI 研究助手可以根据项目文件创建任务、查询数据并整理笔记。"
 ---
 
-想象一下，组会上有人指着你的散点图问了一句。
+**Research OS** 是一款面向个人研究者的开源桌面工作台。你可以在同一个课题里查阅文献、分析数据、安排研究进度，也可以直接用自然语言把这些工作交给研究助手。
 
-> 这个 15，是哪份样本测出来的？
+[下载 Research OS](https://github.com/ForrestGump618/ResearchOS/releases/latest) · [GitHub 源码](https://github.com/ForrestGump618/ResearchOS) · [使用手册](https://github.com/ForrestGump618/ResearchOS/blob/main/使用与升级.md)
 
-你打开原表，从头看到尾，只有 10、20、30、40。没有 15。
+## 课题管理
 
-我做 [Research OS](https://github.com/ForrestGump618/ResearchOS) 时，一直惦记着这种场面。出图那天，谁都记得自己怎么算的。过了两个月，桌面上只剩一张 PNG、三版 Excel，还有一个叫“最终版”的文件夹。
+打开课题，总览页会显示最近更新的资料、最新分析结果和今天的日程。点击一条结果，可以查看对应的分析方案和原始数据。
 
-所以在这个桌面科研工作台里，我把原表、分析方案和每次运行分开存，又让它们在同一个课题里互相指得上。拿这四行数据试试，就知道为什么要费这点事。
+**看板**用于跟进任务进度，**甘特图**展示各项工作的起止时间。同一项任务可以分几次安排在日历上。
 
-> 下面用的是 0.7.1 版配套的四行虚构数据。拿它练习查数就好，别从中推断治疗效果。
+## AI 研究助手
 
-## 拿张纸，先数一遍
+连接本地项目文件夹后，助手可以阅读项目说明、整理文件、查询数据，也可以直接创建任务、安排日程，把结果保存为课题笔记。
 
-[下载这张表 · TNBC_QA.csv](/examples/researchos/TNBC_QA.csv)
+> 读一下项目计划书，把下个月要交付的材料列出来，按截止日期建好任务。
 
-为了让表格在手机上也看得清，我把四行都相同的时间点 `baseline` 省掉了。TIL 是这里用来画图的浸润比例，pCR 是分组用的病理完全缓解结局。表里用 1 表示达到，0 表示未达到。
-
-| 患者      | 样本 | TIL | pCR  |
-| --------- | ---- | --: | :--: |
-| **SIM01** | B01  | 10% |  1   |
-| **SIM01** | B02  | 20% |  1   |
-| SIM02     | B03  | 30% |  0   |
-| SIM03     | B04  | 40% | 空白 |
-
-第一列里，SIM01 出现了两次。要是画每份样本，这两行当然都该留着。可这张图想让**一个点代表一个人**，所以我在这个例子里约定，同一个人的两次读数先取平均。
-
-再看最后一行。SIM03 有读数，缺的是结局。我会把这条记录留在原表里，等补齐后再分组。
-
-下面这张小图用了同一把尺子，从 0% 到 40%。点一下读数，可以查回原表。
-
-<div class="sample-trace">
-<details>
-<summary><b>15%</b><span>pCR = 1</span><span>查原始读数</span></summary>
-<p><strong>SIM01</strong> 有两份样本。B01 测得 10%，B02 测得 20%。两次读数取平均，(10 + 20) ÷ 2 = 15。组里只有这一个人。</p>
-</details>
-<details>
-<summary><b>30%</b><span>pCR = 0</span><span>查原始读数</span></summary>
-<p><strong>SIM02</strong> 只有一份样本 B03，读数为 30%。B04 的结局还没填，暂时不在这个组里。</p>
-</details>
-</div>
-
-这张小表藏了个坑。即使误把前两行当成两个人，算出来的均值也恰好是 15%。**只对均值，你会以为自己算对了。** 看一眼旁边的样本量，才知道一个人被算了两遍。
-
-## 回到工作台，找那三行记录
-
-[Research OS 0.7.1](https://github.com/ForrestGump618/ResearchOS/releases/tag/v0.7.1) 有 Windows 安装版、免安装版和 macOS 版。第一次打开，可以到 **设置 → 工作区** 新建一个练习空间。建好「随访研究」课题，进入 **数据集 → 新建数据集**，导入刚才的 CSV。我给它起名叫「基线队列」。
-
-在分析方案里，把读数列设为 `TIL_pct`，独立单位选 `patient_id`，分组列选 `pCR`。最容易选错的是中间这一项。选了 `sample_id`，B01 和 B02 就各占一个位置。
+助手执行时，你可以随时补充要求，或撤回尚未提交的安排。点击回复下方的记录名称，就能打开新建的任务或笔记。
 
 <figure class="md-figure">
-  <img src="/images/researchos/datasets.png" alt="Research OS 数据集列表，基线队列、浸润比例方案、描述统计和本机复算分别列出" width="1440" height="900" loading="lazy" />
-  <figcaption>图 1 · 从下往上读，依次能找到方案、原表和两次运行。来源为 Research OS 0.7.1 示例工作区。</figcaption>
+  <img src="/images/researchos/assistant.png" alt="研究助手根据补充要求撤回初稿安排，只保留校对终稿任务" width="1440" height="900" loading="lazy" />
+  <figcaption>对话中调整任务安排。来源：Research OS 0.7.1</figcaption>
 </figure>
 
-再回到文章开头那张总览图，左侧写着「纳入 3 / 4」，旁边又写「患者 2」。这回就读得通了。四行里有三行带结局，其中两行属于同一人。
+## 文献检索与阅读
 
-我还会看一眼「仅描述统计」这几个字。两组各一个人，算完均值，这次练习就可以收工。再点一次本机复算，得到的依然是这批人的结果。复算多出一条运行记录，样本量照旧。
+在 **PubMed** 中按关键词、检索式或文献编号查找论文，直接收录到课题，持续追踪新发表的研究。文献列表支持复制引文，也可以按 RIS 或 BibTeX 格式导出题录文本。
 
-## 如果把空白顺手填成 0 呢？
-
-<details class="missing-example">
-<summary>想好之后，展开看看哪一个点会动</summary>
-<p>SIM03 会被分到 pCR = 0 组。这个组原本只有 SIM02，均值为 30%。现在变成两个人，均值为 (30 + 40) ÷ 2 = <strong>35%</strong>。按人画图时还会多出一个 40% 的点。原来的两个点都没动，变的是组均值和人数。</p>
-</details>
-
-我会在看板上留一条「核对 SIM03 的结局」，把半小时的核查会排在这条任务下面。开完会，日程结束了。要是 B04 那格还空着，任务就继续留着。
-
-## 给下次组会留一条能用的笔记
-
-我会把下面这段话交给智能工作台。想自己算也很方便，打开上面的表格就够了。
-
-```text
-打开「随访研究」里的「基线队列」。
-按 patient_id 汇总 TIL_pct，同一人多份样本先取均值。
-再按 pCR 分组，列出每组的人数、均值和样本编号。
-把结局空白的编号单列出来。只做描述统计。
-存成「队列复核」笔记，关联原表。
-```
-
-如果助手只回了「15% 和 30%」，我会再追问一句，**“把算出 15% 的两行给我看看。”** 等它列出 B01 和 B02，再去数据集里核对运行记录。写图注时要用到的是当时那次运行，尤其是后来又补过数据的情况。
+内置 **PDF 阅读器**支持全文搜索、高亮、批注和书签。选中一段原文，可以继续检索相关文献，或让助手结合上下文生成阅读笔记。批注保留页码，点击即可回到原文。
 
 <figure class="md-figure">
-  <img src="/images/researchos/assistant.png" alt="研究助手收到补充要求，撤回暂存的初稿安排，只留下校对终稿任务" width="1440" height="900" loading="lazy" />
-  <figcaption>图 2 · 另一个小例子。临时改了主意，可以在执行中补一句。图里撤回的是尚未提交的安排。来源为 Research OS 0.7.1 示例工作区。</figcaption>
+  <img src="/images/researchos/reader.png" alt="PDF 阅读器左侧高亮原文，右侧显示批注和对应页码" width="1440" height="900" loading="lazy" />
+  <figcaption>在原文旁查看批注。来源：Research OS 0.7.1</figcaption>
 </figure>
 
-手头有篇参考文献，也可以在同一个课题里打开。在「探索」中用 PubMed 搜到论文，收录题录，再给有全文的条目打开阅读器。比如读到“中位随访时间为 12 个月”，我会划出原句，把页码和批注一起留下。等写到讨论部分，点开那条批注，再看看上下文说的究竟是哪一批人。
+## 数据分析与复算
+
+导入数据表后，可以指定分析单位、分组字段和缺失值处理方式，保存为分析方案。每次运行都会单独记录输入数据、纳入行数和计算结果。
+
+需要复核时，可以打开任一次运行，查看当时使用的方案和数据，在本机重新计算。复算结果单独保存，方便与原结果对照。
 
 <figure class="md-figure">
-  <img src="/images/researchos/reader.png" alt="示例 PDF 第 2 页，随访时间原句高亮，右侧批注保留页码" width="1440" height="900" loading="lazy" />
-  <figcaption>图 3 · 这份虚构报告用来演示批注，与上面的四行数据无关。来源为 Research OS 0.7.1 阅读器。</figcaption>
+  <img src="/images/researchos/datasets.png" alt="数据集页面展示原表、分析方案、首次运行和本机复算记录" width="1440" height="900" loading="lazy" />
+  <figcaption>同一张表的分析方案和两次运行记录。来源：Research OS 0.7.1</figcaption>
 </figure>
 
-工作区保存在本机。接入远程模型时，问题、选中的内容、文件路径和按需读取的文本可能会发往模型服务。练习时，可以单独建一个文件夹，里面只放这张示例表。
+## 下载与使用
 
-## 一周后再打开这张图
+Research OS 提供 [Windows 安装版、免安装版和 macOS 通用版](https://github.com/ForrestGump618/ResearchOS/releases/latest)。整理文献、管理课题和安排日程无需配置模型。使用研究助手时，可在设置中接入支持工具调用的模型。
 
-假设组会上又有人问起那个 15，我希望自己能很快答完这句话。
-
-> 同一个人，两份基线样本，分别是 10% 和 20%。图上画的是两次读数的平均值。你看，原表就在这里。
-
-这也是我判断一个科研工作台顺不顺手的办法。关掉窗口，隔一周再打开，看看还能不能把这句话说完整。
-
----
-
-[下载 0.7.1](https://github.com/ForrestGump618/ResearchOS/releases/tag/v0.7.1) · [GitHub 源码](https://github.com/ForrestGump618/ResearchOS) · [跟做示例](https://github.com/ForrestGump618/ResearchOS/blob/main/docs/quick-start.md)
+**数据存储**　工作区保存在本机。使用远程模型时，提问、所选内容、文件路径、助手读取的文本和查询结果可能会发送给模型服务。连接文件夹前，请确认其中的资料适合分享。

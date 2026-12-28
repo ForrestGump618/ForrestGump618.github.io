@@ -140,9 +140,6 @@ body .body.md {
 body .article--solo {
   max-width: min(var(--reading-width), 100% - 2 * var(--gutter));
 }
-body .post-head {
-  margin-bottom: 1.6rem;
-}
 body .post-head__title {
   font-family: var(--font-display);
   font-weight: 850;
@@ -212,26 +209,8 @@ body :focus-visible {
   }
 }
 
-body .article.wrap {
-  padding-top: 1.6rem;
-}
-body .post-head__eyebrow {
-  letter-spacing: 0.04em;
-}
-body .post-head__meta,
-body .breadcrumb {
-  font-size: 0.87rem;
-}
 body .series-nav a {
   text-decoration: none;
-}
-@media (max-width: 740px) {
-  body .article .post-head__meta {
-    font-size: 0.79rem;
-  }
-  body .article .breadcrumb {
-    margin-bottom: 1.25rem;
-  }
 }
 
 /* 阅读、导航、筛选控件共用无阴影的平面样式。 */
@@ -433,10 +412,6 @@ body .post-content :is(table, .table-container) {
 body .post-content :is(h2, h3) {
   font-weight: 800;
   letter-spacing: -0.015em;
-}
-body .post-head__eyebrow {
-  font-weight: 700;
-  color: var(--primary-color);
 }
 body .site-nav__dropdown,
 body #site-search {

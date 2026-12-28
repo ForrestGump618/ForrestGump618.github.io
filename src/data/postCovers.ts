@@ -53,8 +53,8 @@ export const postCovers: Record<string, CoverSpec> = {
   researchos: {
     kind: "scientific",
     image: "assets/images/researchos-overview.png",
-    alt: "Research OS 随访研究总览，四行数据中有三行纳入，来自两名患者",
-    caption: "课题总览中同时列出纳入行数和患者人数。",
+    alt: "Research OS 课题总览，左侧是最近更新和分析结果，右侧是待办与日程",
+    caption: "课题总览 · 最近更新、分析结果与日程",
     credit: "Research OS 0.7.1 示例工作区",
     mode: "fit",
     band: true,

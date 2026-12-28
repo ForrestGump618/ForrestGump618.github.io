@@ -26,7 +26,7 @@ test("@critical 文章目录可跳转并高亮当前章节", async ({ page }) =>
 });
 
 test("@critical 阅读进度、返回顶部与代码块全屏可用", async ({ page }) => {
-  await page.goto(POSTS.researchOS);
+  await page.goto(POSTS.linger);
 
   await page.evaluate(() => {
     document.documentElement.style.scrollBehavior = "auto";

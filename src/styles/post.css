@@ -7,6 +7,13 @@
    ============================================================ */
 
 /* ---------- 文章容器 ---------- */
+body:has(.site-main > .article) .site-header {
+  border-bottom: var(--hairline);
+}
+.article.wrap {
+  padding-top: clamp(2rem, 3.5vw, 3.25rem);
+}
+
 .article {
   max-width: min(72rem, calc(100% - 2 * var(--gutter, 1.5rem)));
 }
@@ -26,9 +33,10 @@
 
 /* ---------- 面包屑 ---------- */
 .breadcrumb {
-  margin: 0 0 clamp(1.5rem, 3vw, 2.5rem);
+  margin: 0 0 clamp(2rem, 3.4vw, 3rem);
   font-family: var(--font-sans, system-ui, sans-serif);
-  font-size: 0.76rem;
+  font-size: 0.9rem;
+  line-height: 1.65;
   color: var(--text-color-subtle, #8a857c);
 }
 
@@ -36,7 +44,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.5rem 0.65rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -45,7 +53,7 @@
 .breadcrumb li {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.5rem 0.65rem;
   min-width: 0;
 }
 
@@ -72,7 +80,7 @@
 }
 
 /* 当前页：非链接，用字重而非仅颜色区分；长标题单行截断（title 提供全文） */
-.breadcrumb__current {
+.breadcrumb .breadcrumb__current {
   display: inline-block;
   max-width: min(100%, 24rem);
   overflow: hidden;
@@ -83,7 +91,18 @@
   white-space: nowrap;
 }
 
-/* 触屏：面包屑字号很小，把可点区域补到 ≥24px（WCAG 2.2 最小目标尺寸） */
+.breadcrumb .breadcrumb__current::before {
+  margin-right: 0.65rem;
+}
+
+/* 小屏下标题紧随导航，路径只保留可点击的上级页面。 */
+@media (max-width: 740px) {
+  .breadcrumb .breadcrumb__current {
+    display: none;
+  }
+}
+
+/* 保持触屏可点击区域 ≥24px。 */
 @media (pointer: coarse) {
   .breadcrumb a {
     display: inline-flex;
@@ -99,19 +118,19 @@
 /* ---------- 文章标题区 ---------- */
 .post-head {
   max-width: 48rem;
-  margin: 0 0 clamp(1.75rem, 4vw, 2.75rem);
+  margin: 0 0 clamp(2rem, 3vw, 2.5rem);
 }
 
 .post-head__eyebrow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 0 0 1rem;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1.125rem;
   font-family: var(--font-sans, system-ui, sans-serif);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--primary-color, #7c3b52);
 }
 
@@ -144,9 +163,14 @@
 }
 
 .post-head__meta {
-  margin: 1.1rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.375rem 1.75rem;
+  overflow: clip;
+  margin: 1.35rem 0 0;
   font-family: var(--font-sans, system-ui, sans-serif);
-  font-size: 0.78rem;
+  font-size: clamp(0.875rem, 1.15vw, 0.9375rem);
   line-height: 1.8;
   color: var(--text-color-subtle, #8a857c);
   font-variant-numeric: tabular-nums;
@@ -156,8 +180,32 @@
   color: var(--text-color-muted, #6b675f);
 }
 
-.post-head__dot {
-  margin: 0 0.5rem;
+/* 分隔点放在列间距中央，换行到最左侧时自动裁去。 */
+.post-head__meta > span {
+  position: relative;
+}
+.post-head__meta > span::before {
+  position: absolute;
+  right: 100%;
+  width: 1.75rem;
+  content: "·" / "";
+  text-align: center;
+}
+
+/* 项目和 DOI 入口不能紧贴封面边框或正文。 */
+.post > .research-links {
+  gap: 0.85rem 1.75rem;
+  margin-block: 1.75rem clamp(1.5rem, 2.5vw, 2.25rem);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.post > .ai-summary-card:has(+ .research-links) {
+  margin-bottom: 1.75rem;
+}
+.post-cover .cover-media__caption {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.75;
 }
 
 /* ---------- 封面 ---------- */
@@ -608,103 +656,6 @@ html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E3620
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-sm, 4px);
-}
-
-/* 随访示例的两个点沿同一条 0–40% 刻度定位。 */
-.body.md .sample-trace,
-.body.md .missing-example {
-  margin-block: 1.5rem;
-  border-block: 1px solid var(--border-color-muted);
-  font: 400 1rem/1.75 var(--font-sans);
-}
-.body.md .sample-trace details {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.body.md .sample-trace details + details {
-  border-top: var(--hairline);
-}
-.body.md .sample-trace summary,
-.body.md .missing-example summary {
-  cursor: pointer;
-  color: var(--text-color);
-  padding: 0.9rem 0;
-  font-weight: 700;
-}
-.body.md .sample-trace summary {
-  display: grid;
-  grid-template-columns: 4.6rem 1fr auto;
-  gap: 0.85rem;
-  align-items: center;
-}
-.sample-trace summary::-webkit-details-marker {
-  display: none;
-}
-.sample-trace summary b {
-  grid-column: 2;
-  grid-row: 1;
-  position: relative;
-  padding-left: var(--position, 37.5%);
-  color: var(--data-color);
-  font-size: 1.1rem;
-}
-.sample-trace details + details b {
-  --position: 75%;
-}
-.sample-trace summary b::before {
-  content: "";
-  position: absolute;
-  height: 2px;
-  background: var(--border-color-muted);
-  top: 50%;
-  left: 0;
-  width: calc(var(--position, 37.5%) - 0.68rem);
-}
-.sample-trace summary b::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: var(--position, 37.5%);
-  transform: translate(-1.1rem, -50%);
-  width: 0.8rem;
-  height: 0.8rem;
-  background: var(--data-color);
-  border-radius: 50%;
-}
-.sample-trace summary span:first-of-type {
-  grid-area: 1 / 1;
-  font-size: 0.9rem;
-}
-.sample-trace summary span:last-child {
-  font-size: 0.82rem;
-  color: var(--primary-color);
-}
-.sample-trace summary span:last-child::after {
-  content: " ＋";
-}
-.sample-trace [open] summary span:last-child::after {
-  content: " －";
-}
-.body.md :is(.sample-trace, .missing-example) details p,
-.body.md .missing-example p {
-  margin: 0 0 1rem;
-  background: var(--surface-subtle);
-  padding: 0.85rem 1rem;
-}
-@media (max-width: 600px) {
-  .body.md .sample-trace summary {
-    grid-template-columns: 4rem minmax(0, 1fr) 1rem;
-    gap: 0.4rem;
-  }
-  .sample-trace summary span:last-child {
-    font-size: 0;
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .sample-trace summary span:last-child::after {
-    font-size: 1rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
