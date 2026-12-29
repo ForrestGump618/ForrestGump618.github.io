@@ -1,8 +1,10 @@
 ---
 title: 深度学习笔记（三）：PyTorch 实现 Softmax 回归
 tags:
-  - 机器学习
   - 深度学习
+  - PyTorch
+  - Softmax
+  - 回归分析
 date: 2024-04-02
 categories:
   - 深度学习

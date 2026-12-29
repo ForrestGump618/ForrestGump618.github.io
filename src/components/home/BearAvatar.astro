@@ -49,15 +49,28 @@ import bear from "@/assets/bear-line.png";
   const gaze = bear?.querySelector<SVGGElement>(".gaze");
   if (bear && gaze) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const reset = () => gaze.removeAttribute("transform");
+    let frame = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    const reset = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      gaze.removeAttribute("transform");
+    };
     // 眼睛朝光标看，最大偏移约为一只眼睛宽度的四分之一。
     const look = (event: PointerEvent) => {
       if (event.pointerType === "touch" || reduced.matches) return;
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+      frame = 0;
       const rect = bear.getBoundingClientRect();
-      const dx = (event.clientX - rect.left) / rect.width - 0.48;
-      const dy = (event.clientY - rect.top) / rect.height - 0.34;
+      const dx = (pointerX - rect.left) / rect.width - 0.48;
+      const dy = (pointerY - rect.top) / rect.height - 0.34;
       const distance = Math.max(0.32, Math.hypot(dx, dy));
       gaze.setAttribute("transform", `translate(${12 * dx / distance} ${10 * dy / distance})`);
+      });
     };
     bear.addEventListener("pointerenter", look);
     bear.addEventListener("pointermove", look);

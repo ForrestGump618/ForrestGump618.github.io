@@ -9,9 +9,10 @@ const posts=await getCollection('posts',p=>!p.data.draft&&!p.data.encrypted)
 <Layout pageTitle="科研项目" description="研究过程中写下的工具，从文献追踪到数据分析和证据核对。">
 <div class="wrap research-list">
 {projects.map((p,index)=>{
- const post=p.article&&posts.find(x=>x.data.title.startsWith(p.article))
+ const post=p.article&&posts.find(x=>x.id===p.article)
  return <section data-scroll-reveal><h2><span style={`color:${p.color}`}><ProjectMark index={index}/></span>{p.name}</h2>
- <p>{p.text}</p><nav class="research-links"><a href={p.href}>{index?'访问站点 ↗':'项目概览'}</a>{post&&<a href={toPostHref(post.id)}>{index?'项目笔记':'开发手记'}</a>}
+ <p>{p.text}</p><nav class="research-links"><a href={p.href}>{p.href.startsWith("/")?'项目概览':'访问站点 ↗' }</a>{post&&<a href={toPostHref(post.id)}>{p.href.startsWith("/")?'开发手记':'项目笔记' }</a>}
+ <a href={p.action.href.startsWith("#") ? p.href+p.action.href : p.action.href}>{p.action.label} {p.action.href.startsWith("#") ? "↗" : "→"}</a>
  {p.repo&&<a href={`https://github.com/ForrestGump618/${p.repo}`}>GitHub ↗</a>}</nav></section>
 })}
 </div></Layout>

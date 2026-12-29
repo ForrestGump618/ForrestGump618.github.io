@@ -116,18 +116,26 @@ const getHost = (url: string) => {
     const mutate = () => {
       const query = input.value.trim().toLowerCase();
       let matched = 0;
+      const counts = new Map<string, number>();
 
       for (const item of items) {
         const catOk = activeCat === "all" || item.dataset.cat === activeCat;
         const queryOk = !query || (item.dataset.text ?? "").includes(query);
-        const hit = catOk && queryOk && fields.every(f=>!f.value||item.dataset[f.dataset.field!]==f.value);
+        const eligible = queryOk && fields.every(f=>!f.value||item.dataset[f.dataset.field!]===f.value);
+        if(eligible) for(const key of ["all",item.dataset.cat!]) counts.set(key,(counts.get(key)??0)+1);
+        const hit = catOk && eligible;
         item.hidden = !hit;
         if (hit) matched += 1;
       }
 
       for (const section of sections) {
-        const visible = section.querySelector("[data-stars-item]:not([hidden])");
-        section.hidden = !visible;
+        const n = counts.get(section.dataset.catKey!) ?? 0;
+        section.querySelector(".stars-section__count")!.textContent=String(n);
+        section.hidden = !n || (activeCat!=="all" && activeCat!==section.dataset.catKey);
+      }
+      for(const pill of pills){
+        pill.setAttribute("aria-pressed", String(activeCat===pill.dataset.starsCat));
+        pill.querySelector("span")!.textContent=String(counts.get(pill.dataset.starsCat!)??0);
       }
 
       count.textContent =

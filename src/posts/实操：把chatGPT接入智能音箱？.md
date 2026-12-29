@@ -2,8 +2,9 @@
 title: 用 XiaoGPT 把 ChatGPT 接入智能音箱
 tags:
   - LLM
-  - AI
   - 智能音箱
+legacyTags:
+  - AI
 date: 2024-03-18
 categories:
   - 随笔

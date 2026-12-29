@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { loadSearchIndex, scoreMatch } from "@/toolkit/posts/searchIndex";
   import { onMount, tick } from "svelte";
   import type { SearchMetaPost } from "@/pages/search-meta.json";
   import { lockBodyScroll } from "@/toolkit/ui/scrollLock";
@@ -24,6 +25,7 @@
     shortcut?: string;
     run?: () => void;
     post?: SearchMetaPost;
+    badge?: string;
   }
 
   let panelElement = $state<HTMLDialogElement>();
@@ -36,7 +38,9 @@
   let query = $state("");
   let scope = $state<PaletteScope>("all");
   let selectedIndex = $state(0);
-  let posts = $state<SearchMetaPost[]>([]);
+  let posts = $state.raw<SearchMetaPost[]>([]);
+  let destinations = $state.raw<CommandItem[]>([]);
+  let metaFailed = $state(false);
   let metaLoaded = $state(false);
 
   let pfLoading = $state(false);
@@ -46,15 +50,16 @@
 
   async function ensureMeta() {
     if (metaLoaded) return;
+    metaFailed=false;
     try {
-      const res = await fetch("/search-meta.json");
-      if (res.ok) {
-        const data = (await res.json()) as { posts?: SearchMetaPost[] };
-        posts = data.posts ?? [];
-        metaLoaded = true;
-      }
+      const data=await loadSearchIndex();
+      posts=data.posts;
+      destinations=data.destinations.map(({title,href,subtitle,keywords,badge})=>({
+        title, href, subtitle, keywords, badge, id:"go-"+href,kind:"page",icon:"i-ri-compass-3-line",
+      }));
+      metaLoaded=true;
     } catch {
-      // ignore
+      metaFailed=true;
     }
   }
 
@@ -125,7 +130,7 @@
       id: "cmd-theme",
       kind: "action",
       title: pagefindTheme === "dark" ? "切换到浅色模式" : "切换到深色模式",
-      subtitle: "View Transition 径向主题切换",
+      subtitle: "切换页面明暗配色",
       keywords: "theme dark light 主题 浅色 深色 夜间",
       icon: pagefindTheme === "dark" ? "i-ri-sun-line" : "i-ri-moon-line",
       shortcut: "T",
@@ -180,7 +185,7 @@
       id: "cmd-tags",
       kind: "page",
       title: "标签索引",
-      subtitle: "高频主题卡片与细分标签云",
+      subtitle: "查找技术、疾病与工具关键词",
       keywords: "tags 标签 索引",
       icon: "i-ri-price-tag-3-line",
       href: "/tags/",
@@ -205,40 +210,20 @@
     },
   ]);
 
-  function scoreMatch(item: CommandItem, q: string): number {
-    if (!q) return 1;
-    const lower = q.toLowerCase();
-    const title = item.title.toLowerCase();
-    const sub = item.subtitle.toLowerCase();
-    const kw = item.keywords.toLowerCase();
-    if (title === lower) return 100;
-    if (title.startsWith(lower)) return 85;
-    if (title.includes(lower)) return 70;
-    if (kw.includes(lower)) return 50;
-    if (sub.includes(lower)) return 35;
-    // 多词 AND 匹配
-    const tokens = lower.split(/\s+/).filter(Boolean);
-    if (tokens.length > 1) {
-      const hay = `${title} ${sub} ${kw}`;
-      if (tokens.every((tok) => hay.includes(tok))) return 42;
-    }
-    return 0;
-  }
+  const postItems = $derived<CommandItem[]>(posts.map(post=>({
+    id:"post-"+post.slug,
+    kind:"post",
+    title:post.title,
+    subtitle:[post.category,post.date,post.readTime+" 分钟"].join(" · "),
+    keywords:[post.category,post.kind,...post.tags,post.summary].join(" "),
+    icon:"i-ri-article-line",
+    href:post.href,post,
+    badge:post.kind==="项目日志" ? "手记" : post.kind,
+  })));
 
   const results = $derived.by<CommandItem[]>(() => {
     if (scope === "fulltext") return [];
     const q = query.trim();
-
-    const postItems: CommandItem[] = posts.map((post) => ({
-      id: `post-${post.slug}`,
-      kind: "post",
-      title: post.title,
-      subtitle: `${post.category} · ${post.date} · ${post.readTime} 分钟`,
-      keywords: `${post.category} ${post.tags.join(" ")} ${post.summary}`,
-      icon: "i-ri-article-line",
-      href: post.href,
-      post,
-    }));
 
     const pool =
       scope === "posts"
@@ -246,8 +231,8 @@
         : scope === "commands"
           ? baseCommands
           : q
-            ? [...postItems, ...baseCommands]
-            : [...baseCommands.slice(0, 5), ...postItems.slice(0, 8)];
+            ? [...destinations,...postItems, ...baseCommands]
+            : [...postItems.slice(0, 3), ...destinations.slice(0,4), ...baseCommands.slice(0, 5)];
 
     if (!q) return pool;
 
@@ -269,7 +254,7 @@
   });
 
   $effect(() => {
-    if (scope === "fulltext" && !pfLoaded && !pfLoading && !isDev) {
+    if (scope === "fulltext" && !pfLoaded && !pfLoading && !pfFailed && !isDev) {
       void loadPagefind();
     }
   });
@@ -315,20 +300,25 @@
   }
 
   function onDialogKeydown(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode===229) return;
     if (event.key === "Escape") {
       event.preventDefault();
       void closeSearch();
       return;
     }
 
-    if (scope === "fulltext") {
-      if (event.key === "Tab" && !event.shiftKey) {
+    const target=event.target;
+    if (target instanceof HTMLButtonElement && target.getAttribute("role")==="tab") {
+      const tabs=[...panelElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      const idx=tabs.indexOf(target);
+      const next:Record<string,number>={ArrowRight:(idx+1)%tabs.length,ArrowLeft:(idx+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1};
+      if (Object.hasOwn(next,event.key)) {
         event.preventDefault();
-        scope = "all";
-        requestAnimationFrame(() => searchInput?.focus());
+        tabs[next[event.key]].focus();
       }
       return;
     }
+    if (scope === "fulltext" || target !== searchInput) return;
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -350,11 +340,6 @@
         event.preventDefault();
         switchToFulltext();
       }
-    } else if (event.key === "Tab") {
-      event.preventDefault();
-      const order: PaletteScope[] = ["all", "posts", "commands", "fulltext"];
-      const idx = order.indexOf(scope);
-      scope = order[(idx + 1) % order.length];
     }
   }
 
@@ -490,7 +475,7 @@
         bind:this={searchInput}
         type="search"
         class="sp__input"
-        placeholder={metaLoaded ? `搜索 ${posts.length} 篇笔记、标签或指令…` : "搜索笔记、标签或指令…"}
+        placeholder={metaLoaded ? `搜索 ${posts.length} 篇笔记、项目、关键词或指令…` : "搜索笔记、项目、关键词或指令…"}
         aria-label="搜索笔记与指令"
         autocomplete="off"
         spellcheck="false"
@@ -510,7 +495,7 @@
         </button>
       {/if}
     {:else}
-      <span class="sp__fulltext-title">Pagefind 全文正文检索引擎</span>
+      <span class="sp__fulltext-title">搜索笔记正文</span>
     {/if}
     <button
       type="button"
@@ -584,7 +569,7 @@
           全文索引加载失败。<button type="button" class="sp__retry" onclick={loadPagefind}>重试</button>
         </div>
       {:else if !pfLoaded}
-        <p class="sp__empty" role="status">正在加载 Pagefind 全文索引…</p>
+        <p class="sp__empty" role="status">正在加载正文索引…</p>
       {:else}
         <div class="pagefind-component-shell" data-testid="pagefind-component-shell">
           <pagefind-input
@@ -599,7 +584,12 @@
   {:else}
     <div class="sp__split">
       <div class="sp__list" role="listbox" aria-label="搜索结果" bind:this={listElement}>
-        {#if results.length === 0}
+        {#if metaFailed && scope !== "commands"}
+          <div role="status" class="sp__empty">索引加载失败。<button type="button" class="sp__retry" onclick={ensureMeta}>重试</button></div>
+        {/if}
+        {#if results.length === 0 && !metaLoaded && scope !== "commands"}
+          {#if !metaFailed}<div role="status" class="sp__empty">正在查找笔记与项目…</div>{/if}
+        {:else if results.length === 0}
           <div class="sp__empty">
             <p>未找到标题或标签匹配「{query}」的条目</p>
             {#if !isDev && query.trim()}
@@ -626,7 +616,7 @@
                 <span class="sp__row-sub">{item.subtitle}</span>
               </span>
               <span class="sp__row-badge">
-                {item.kind === "post" ? "笔记" : item.kind === "action" ? "指令" : "页面"}
+                {item.badge ?? (item.kind === "post" ? "笔记" : item.kind === "action" ? "指令" : "页面")}
               </span>
             </button>
           {/each}
@@ -635,7 +625,7 @@
               <span class="sp__row-icon i-ri-file-search-line" aria-hidden="true"></span>
               <span class="sp__row-main">
                 <span class="sp__row-title">在正文全文中搜索「{query}」</span>
-                <span class="sp__row-sub">切换到 Pagefind 正文级索引</span>
+                <span class="sp__row-sub">查找文章中的原句或编号</span>
               </span>
               <span class="sp__row-badge">全文</span>
             </button>
@@ -685,7 +675,7 @@
   <footer class="sp__footer">
     <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
     <span><kbd>↵</kbd> 打开</span>
-    <span><kbd>Tab</kbd> 切换范围</span>
+    <span><kbd>Tab</kbd> 移动焦点</span>
     <span class="sp__footer-right">Echo Spotlight</span>
   </footer>
 </dialog>

@@ -2,8 +2,9 @@
 title: 深度学习笔记（二）：用 PyTorch 实现线性回归
 date: 2024-04-01
 tags:
-  - 机器学习
   - 深度学习
+  - PyTorch
+  - 回归分析
 categories:
   - 深度学习
 

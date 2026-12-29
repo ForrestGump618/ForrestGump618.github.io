@@ -1,4 +1,5 @@
 ---
+import ReadingList from "@/components/post/ReadingList.astro";
 import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { structurePostsByDate } from "@/toolkit/posts/structurePostsByDate";
@@ -20,6 +21,8 @@ const years = Object.keys(structuredPosts)
   .toSorted((a, b) => b - a);
 
 const totalPosts = publishedPosts.length;
+const tags = [...new Set(publishedPosts.flatMap(p=>p.data.tags ?? []))].toSorted((a,b)=>a.localeCompare(b,"zh-CN"));
+const kinds = [...new Set(publishedPosts.map(p=>p.data.kind).filter(Boolean))];
 
 const categoryCounts = new Map<string, number>();
 for (const post of publishedPosts) {
@@ -42,6 +45,8 @@ const archiveYears = years.map((year) => {
       label: string;
       count: number;
       posts: {
+        id: string;
+        tags: string[];
         title: string;
         href: string;
         day: string;
@@ -62,6 +67,8 @@ const archiveYears = years.map((year) => {
     };
 
     monthEntry.posts.push({
+      id: post.id,
+      tags: post.data.tags ?? [],
       title: post.data.title || t("post.noContent"),
       href: toPostHref(post.id),
       day: `${fmtNum(month)}-${fmtNum(postDate.getDate())}`,
@@ -92,13 +99,18 @@ const archiveYears = years.map((year) => {
 
 <Layout
   pageTitle="笔记归档"
-  description={`Echo 全部 ${totalPosts} 篇学习笔记与研究记录的交互式时间轴，跨 ${years.length} 个年份。`}
+  description={`Echo 全部 ${totalPosts} 篇学习笔记与研究记录的时间轴，跨 ${years.length} 个年份。`}
 >
   <div class="wrap archive-page">
     <div class="timeline-controls">
       <nav class="research-links"><a href="/statistics/">写作统计</a><a href="/tags/">标签索引</a><a href="/categories/">专题分类</a></nav>
-      <label>内容类型 <select id="kind"><option value="">全部类型</option>{[...new Set(publishedPosts.map(p=>p.data.kind))].map(k=><option>{k}</option>)}</select></label>
-      <small id="matches" role="status"></small>
+      <div class="filters">
+        <label>体裁 <select id="kind"><option value="">全部类型</option>{kinds.map(k=><option>{k}</option>)}</select></label>
+        <label>关键词 <select id="tag"><option value="">全部关键词</option>{tags.map(tag=><option>{tag}</option>)}</select></label>
+        <button class="timeline-pill" id="saved" type="button" aria-pressed="false">本机待读 <span>0</span></button>
+        <button type="button" class="reset" id="reset-filter" hidden>清除筛选</button>
+      </div>
+
       <nav class="archive-years-nav" aria-label="按年份跳转">
         {archiveYears.map((y) => (
           <a class="archive-year-pill" href={`#year-${y.year}`}>
@@ -116,6 +128,9 @@ const archiveYears = years.map((year) => {
           </button>
         ))}
       </div>
+      <div class="filter-status"><strong id="matches" role="status">共 {totalPosts} 篇</strong>
+        <button class="reset" id="copy-archive" type="button" hidden>复制筛选链接</button>
+      </div>
     </div>
 
     {
@@ -129,7 +144,7 @@ const archiveYears = years.map((year) => {
         >
           <header class="archive-year__head">
             <h2>
-              <a href={yearEntry.href}>{yearEntry.year}</a>
+              <a href={yearEntry.href} title="查看全年笔记，清除筛选">{yearEntry.year}</a>
             </h2>
             <span class="archive-year__count" data-tl-year-count>{yearEntry.count} 篇</span>
           </header>
@@ -137,12 +152,12 @@ const archiveYears = years.map((year) => {
           {yearEntry.months.map((month) => (
             <div class="archive-month" data-tl-month>
               <h3 class="archive-month__title">
-                <a href={month.href}>{month.label}</a>
+                <a href={month.href} title="查看整月笔记，清除筛选">{month.label}</a>
                 <span class="archive-month__count">{month.count} 篇</span>
               </h3>
               <ul class="archive-list archive-list--timeline">
                 {month.posts.map((post) => (
-                  <li data-tl-item data-kind={post.kind} data-tl-item-cat={post.category ?? ""}>
+                  <li data-tl-item data-id={post.id} data-tags={JSON.stringify(post.tags)} data-kind={post.kind} data-tl-item-cat={post.category ?? ""}>
                     <a class="archive-item" href={post.href}>
                       <span class="archive-item__node" aria-hidden="true"></span>
                       <time datetime={post.dateTime}>{post.day}</time>
@@ -151,6 +166,7 @@ const archiveYears = years.map((year) => {
                         <span class="archive-item__cat">{post.category}</span>
                       )}
                     </a>
+                    <ReadingList compact id={post.id} title={post.title}/>
                   </li>
                 ))}
               </ul>
@@ -165,62 +181,96 @@ const archiveYears = years.map((year) => {
 <script>
   import { flipGridReflow } from "@/toolkit/ui/flipLayout";
 
-  const initTimelineFilter = () => {
-    const pills = [...document.querySelectorAll<HTMLButtonElement>("[data-tl-cat]")];
-    const items = [...document.querySelectorAll<HTMLElement>("[data-tl-item]")];
-    const months = [...document.querySelectorAll<HTMLElement>("[data-tl-month]")];
-    const yearSections = [...document.querySelectorAll<HTMLElement>("[data-tl-year]")];
-    if (pills.length === 0 || items.length === 0) return;
+  import { archiveUrl, getReadingList, type ArchiveFilter } from "@/toolkit/posts/discovery";
+  import { showToast } from "@/toolkit/ui/toast";
+  const pills = [...document.querySelectorAll<HTMLButtonElement>("[data-tl-cat]")];
+  const items = [...document.querySelectorAll<HTMLElement>("[data-tl-item]")];
+  const rows = items.map(el=>({el, tags:JSON.parse(el.dataset.tags!) as string[]}));
+  const months = [...document.querySelectorAll<HTMLElement>("[data-tl-month]")];
+  const years = [...document.querySelectorAll<HTMLElement>("[data-tl-year]")];
+  const kind = document.querySelector<HTMLSelectElement>("#kind")!;
+  const tag = document.querySelector<HTMLSelectElement>("#tag")!;
+  const saved = document.querySelector<HTMLButtonElement>("#saved")!;
+  const reset = document.querySelector<HTMLButtonElement>("#reset-filter")!;
+  const copy = document.querySelector<HTMLButtonElement>("#copy-archive")!;
+  let filter:ArchiveFilter;
 
-    const kind=document.querySelector<HTMLSelectElement>("#kind")!
-    let selected="all"
-    const applyFilter = (cat: string) => {
-      selected=cat
-      for (const pill of pills) {
-        const active = pill.dataset.tlCat === cat;
-        pill.classList.toggle("is-active", active);
-        pill.setAttribute("aria-pressed", String(active));
+  function render(animate:boolean) {
+    const list=getReadingList();
+    const onlySaved = !!filter.saved;
+    saved.setAttribute("aria-pressed",String(onlySaved));
+    saved.classList.toggle("is-active",onlySaved);
+    saved.querySelector("span")!.textContent=String(items.filter(el=>list.has(el.dataset.id!)).length);
+    reset.hidden=!Object.values(filter).some(Boolean);
+    copy.hidden=reset.hidden || onlySaved;
+    kind.value=filter.kind;
+    tag.value=filter.tag;
+    flipGridReflow(animate ? items : [], () => {
+      const counts = new Map<string,number>();
+      let n = 0;
+      for (const {el,tags} of rows) {
+        const topic = el.dataset.tlItemCat!;
+        const eligible = (!filter.kind || el.dataset.kind===filter.kind)
+          && (!filter.tag || tags.includes(filter.tag))
+          && (!onlySaved || list.has(el.dataset.id!));
+        if(eligible) for(const key of ["all",topic]) counts.set(key,(counts.get(key)??0)+1);
+        el.hidden=!eligible || (!!filter.topic && topic!==filter.topic);
+        if(!el.hidden) n++;
       }
-
-      flipGridReflow(items, () => {
-        for (const item of items) {
-          item.hidden = (cat !== "all" && item.dataset.tlItemCat !== cat) || (!!kind.value&&item.dataset.kind!==kind.value);
+      for (const pill of pills) {
+        const name=pill.dataset.tlCat!;
+        const active = (filter.topic || "all") === name;
+        pill.classList.toggle("is-active",active);
+        pill.setAttribute("aria-pressed",String(active));
+        pill.querySelector("span")!.textContent=String(counts.get(name)??0);
+      }
+      document.querySelector("#matches")!.textContent=n ? "共 "+n+" 篇"
+        : onlySaved && !list.size ? "待读清单还是空的。点笔记旁的书签即可加入。" : "没有匹配的笔记，请调整筛选。";
+      for (const section of [...months,...years]) {
+        const count=section.querySelectorAll("[data-tl-item]:not([hidden])").length;
+        section.hidden=!count;
+        section.querySelector(".archive-month__count, [data-tl-year-count]")!.textContent=count+" 篇";
+        if(section.id) {
+          const anchor=document.querySelector<HTMLAnchorElement>('.archive-year-pill[href="#'+section.id+'"]')!;
+          anchor.hidden=!count;
+          anchor.querySelector("span")!.textContent=String(count);
         }
-        const n=items.filter(i=>!i.hidden).length
-        document.querySelector("#matches")!.textContent=n?"共 "+n+" 篇":"没有符合两个条件的笔记，请调整筛选。"
-        for(const a of document.querySelectorAll<HTMLAnchorElement>(".archive-year-pill")){
-          const k=document.querySelector(a.hash)?.querySelectorAll("[data-tl-item]:not([hidden])").length??0
-          a.hidden=!k
-          a.querySelector("span")!.textContent=String(k)
-        }
-        for (const month of months) {
-          const monthVisible = month.querySelectorAll("[data-tl-item]:not([hidden])").length;
-          month.hidden = monthVisible === 0;
-          const mBadge = month.querySelector<HTMLElement>(".archive-month__count");
-          if (mBadge) mBadge.textContent = `${monthVisible} 篇`;
-        }
-        for (const yearSec of yearSections) {
-          const visibleCount = yearSec.querySelectorAll("[data-tl-item]:not([hidden])").length;
-          yearSec.hidden = visibleCount === 0;
-          const badge = yearSec.querySelector<HTMLElement>("[data-tl-year-count]");
-          if (badge) badge.textContent = `${visibleCount} 篇`;
-        }
-      });
-    };
-
-    kind.addEventListener("change",()=>applyFilter(selected))
-    const target=new URLSearchParams(location.search).get("topic")
-    if(target&&pills.some(p=>p.dataset.tlCat===target))applyFilter(target)
-    for (const pill of pills) {
-      pill.addEventListener("click", () => applyFilter(pill.dataset.tlCat ?? "all"));
-    }
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initTimelineFilter, { once: true });
-  } else {
-    initTimelineFilter();
+      }
+    });
   }
+
+  function restore(){
+    const params=new URLSearchParams(location.search);
+    const topic=params.get("topic")??"";
+    const option=(el: HTMLSelectElement) => [...el.options].find(o=>o.value===params.get(el.id))?.value ?? "";
+    filter={
+      topic:topic!=="all" && pills.some(p=>p.dataset.tlCat===topic) ? topic : "",
+      kind:option(kind),tag:option(tag),saved:params.get("saved")==="1"?"1":""
+    };
+    render(false);
+  }
+  function change(next:Partial<ArchiveFilter>){
+    filter={...filter,...next};
+    const url=archiveUrl(location.href,filter);
+    if(url.href!==location.href) history.pushState(null,"",url);
+    render(true);
+  }
+  for(const pill of pills) pill.addEventListener("click",()=>change({topic:pill.dataset.tlCat==="all"?"":pill.dataset.tlCat}));
+  kind.addEventListener("change",()=>change({kind:kind.value}));
+  tag.addEventListener("change",()=>change({tag:tag.value}));
+  saved.addEventListener("click",()=>change({saved:filter.saved?"":"1"}));
+  reset.addEventListener("click",()=>change({topic:"",kind:"",tag:"",saved:""}));
+  copy.addEventListener("click",async()=>{
+    try{
+      await navigator.clipboard.writeText(location.href);
+      showToast("已复制筛选链接","success");
+    }catch{showToast("请复制浏览器地址栏中的链接","info");}
+  });
+  window.addEventListener("popstate",restore);
+  window.addEventListener("pageshow",event=>{ if(event.persisted)restore(); });
+  window.addEventListener("storage",()=>render(false));
+  window.addEventListener("echo:reading-list",()=>render(true));
+  restore();
 </script>
 
 <style>
@@ -233,7 +283,7 @@ const archiveYears = years.map((year) => {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    margin: 0 0 2.25rem;
+    margin: 0 0 1.4rem;
   }
 
   .archive-years-nav {
@@ -417,7 +467,7 @@ const archiveYears = years.map((year) => {
 
   .archive-list {
     margin: 0;
-    padding: 0;
+    padding-left: 1.15rem;
     list-style: none;
   }
 
@@ -472,7 +522,22 @@ const archiveYears = years.map((year) => {
   }
 </style>
 <style>
-#kind{background:var(--surface-raised);border:var(--hairline);padding:.3rem .65rem;border-radius:0;color:inherit}
+.filters,.filter-status{display:flex;gap:.6rem 1.25rem;align-items:center;flex-wrap:wrap}
+.filters label{display:flex;align-items:center;gap:.5rem;font-size:.9rem;font-weight:600}
+.filters button,.filters select{min-height:2.5rem}
+.filter-status{border-top:var(--hairline);padding-top:.8rem;color:var(--data-color);font-size:.95rem}
+.reset{background:none;border:none;color:var(--primary-color);font:inherit;font-weight:600;cursor:pointer}
+.reset:hover{text-decoration:underline;text-underline-offset:.25rem}
+[data-tl-item]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:var(--hairline)}
+[data-tl-item] .archive-item{border-bottom:none}
+@media(max-width:600px){
+  .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:.6rem}
+  .filters label{display:grid;gap:.3rem}
+  .filters select{width:100%;min-width:0}
+  .filters button{justify-content:center}
+  .timeline-controls .timeline-pill{font-size:.81rem}
+}
+.filters select{background:var(--surface-raised);border:var(--hairline);padding:.3rem .65rem;border-radius:0;color:inherit}
 .timeline-controls{flex-wrap:wrap}
 .archive-page [hidden]{display:none!important}
 </style>

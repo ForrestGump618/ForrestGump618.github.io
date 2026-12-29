@@ -2,9 +2,11 @@
 title: scDRS：基于GWAS和scRNA评估细胞类型和生物学过程的疾病相关性
 date: 2023-08-11
 tags:
-  - 生物信息学
-  - GWAS
   - 单细胞测序
+  - GWAS
+  - 细胞类型注释
+legacyTags:
+  - 生物信息学
 categories:
   - 生物信息学
 

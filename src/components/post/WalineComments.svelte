@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { WalineInstance } from "@waline/client";
-  import "@waline/client/style";
+  import walineStyles from "@waline/client/style?url";
   import { onMount } from "svelte";
   import { currentLocale, t } from "@/i18n";
 
@@ -54,6 +54,10 @@
     const a11yObserver = new MutationObserver(fixWalineA11y);
     a11yObserver.observe(walineEl, { childList: true, subtree: true });
 
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.href = walineStyles;
+    document.head.append(style);
     void import("@waline/client")
       .then(({ init }) => {
         if (destroyed || !walineEl) {
@@ -83,6 +87,7 @@
       a11yObserver.disconnect();
       destroyed = true;
       waline?.destroy();
+      style.remove();
     };
   });
 </script>

@@ -1,7 +1,13 @@
 ---
 title: "Research OS：我为什么要为自己开发一个科研工作台"
 date: 2026-12-28
-tags: [科研, ResearchOS, 科研工具]
+tags:
+  - ResearchOS
+  - 科研工具
+  - 文献管理
+  - 数据复现
+legacyTags:
+  - 科研
 categories: [工具]
 draft: false
 topic: 计算与开发

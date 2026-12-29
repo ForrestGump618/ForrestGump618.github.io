@@ -2,6 +2,9 @@
 title: LINGER：从单细胞多组学数据推断基因调控网络
 tags:
   - 单细胞测序
+  - 多组学
+  - 基因调控网络
+legacyTags:
   - 生物信息学
 date: 2024-05-03
 categories:

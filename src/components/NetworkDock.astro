@@ -437,7 +437,8 @@
     });
     const prefetched = new Set<string>();
     const prefetch = (href: string) => {
-      if (!href || prefetched.has(href)) return;
+      const connection = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
+      if (!href || prefetched.has(href) || connection?.saveData || connection?.effectiveType?.includes("2g")) return;
       prefetched.add(href);
       const link = document.createElement("link");
       link.rel = "prefetch";
@@ -449,9 +450,6 @@
       link.addEventListener("pointerenter", () => prefetch((link as HTMLAnchorElement).href));
       link.addEventListener("focus", () => prefetch((link as HTMLAnchorElement).href));
       link.addEventListener("click", () => setOpen(false));
-    });
-    btn.addEventListener("pointerenter", () => {
-      root.querySelectorAll<HTMLAnchorElement>("a.network-dock__link").forEach((link) => prefetch(link.href));
     });
     window.addEventListener("pageshow", () => {
       focusRequest += 1;
@@ -468,6 +466,12 @@
 
 <style>
 div.network-dock{position:relative;inset:auto;margin:0 auto 1.5rem;width:min(var(--container),100% - 2 * var(--gutter));z-index:3}
-div.network-dock .network-dock__menu{position:absolute;bottom:calc(100% + .6rem);left:0;width:min(21rem,100%);border-radius:8px}
-div.network-dock .network-dock__mark{background:var(--primary-color)}
+div.network-dock .network-dock__menu{position:absolute;bottom:calc(100% + .6rem);left:0;width:min(21rem,100%);border-radius:0}
+div.network-dock :is(.network-dock__toggle,.network-dock__menu,.network-dock__link,.network-dock__icon,.network-dock__mark){
+ border-radius:0;box-shadow:none;backdrop-filter:none
+}
+div.network-dock :is(.network-dock__toggle,.network-dock__menu){border:2px solid var(--text-color);background:var(--surface-raised)}
+div.network-dock .network-dock__mark{background:var(--primary-color);color:var(--surface-page)}
+div.network-dock .network-dock__live{background:var(--mint)}
+div.network-dock .network-dock__link:is(:hover,:focus-visible){background:var(--surface-tinted);color:var(--primary-color)}
 </style>

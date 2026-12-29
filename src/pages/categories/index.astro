@@ -104,14 +104,18 @@ const totalPosts = publishedPosts.length;
 
 <Layout
   pageTitle={t("category.title")}
-  description={`按主题浏览 Echo 的全部 ${totalPosts} 篇文章，共 ${entries.length} 个分类。`}
+  description={`按学科浏览全部 ${totalPosts} 篇笔记。每篇归入一个学科，也可以按写作体裁或关键词查找。`}
 >
   <div class="wrap categories-page">
+    <nav class="research-links" aria-label="按体裁查找">
+      {[...new Set(publishedPosts.map(p=>p.data.kind))].map(kind=>kind && <a href={"/archives/?kind="+encodeURIComponent(kind)}>{kind}</a>)}
+      <a href="/tags/">关键词索引 →</a>
+    </nav>
     {
       entries.length > 0 ? (
         <ul class="cat-grid">
           {entries.map((entry) => (
-            <li class="cat-card glass glass--interactive" data-depth={entry.depth}>
+            <li class="cat-card glass glass--interactive" data-depth={entry.depth} data-scroll-reveal>
               <a class="cat-card__link" href={entry.href}>
                 <span class="cat-card__head">
                   <span class="cat-card__name">{entry.name}</span>
@@ -243,7 +247,7 @@ const totalPosts = publishedPosts.length;
     gap: 0.6rem;
     border: 0;
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.78rem;
+    font-size: 0.875rem;
     line-height: 1.6;
     color: var(--text-color-muted, #6b675f);
     text-decoration: none;

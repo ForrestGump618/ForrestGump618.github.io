@@ -48,6 +48,9 @@
   // 水合前由 Layout 的内联 boot 脚本接管开关，这里直接采纳 DOM 现状，避免水合瞬间回弹
   let menuOpen = $state(readBootMenu());
   let dropdown = $state<string>();
+  let mobileExpanded = $state<string | undefined>(
+    typeof document === "undefined" ? undefined : document.querySelector<HTMLElement>(".site-header")?.dataset.mobileExpanded,
+  );
   let pinned = false;
   let drawer = $state<HTMLElement>();
   let menuToggle = $state<HTMLButtonElement>();
@@ -387,8 +390,14 @@
               <p class="mobile-nav__label">{item.text}</p>
             {/if}
             {#if item.dropbox?.enable && (item.dropbox.items?.length ?? 0) > 0}
-              <div class="mobile-nav__sub">
-                {#each item.dropbox.items as sub (sub.text)}
+              {@const expanded = index === 0 || mobileExpanded === item.text}
+              {#if index>0}
+                <button class="mobile-nav__expand" data-group={item.text} type="button" aria-label={item.text+"子菜单"} aria-expanded={expanded} aria-controls={"mobile-sub-"+index} onclick={()=>mobileExpanded=expanded?undefined:item.text}>
+                  <span aria-hidden="true">＋</span>
+                </button>
+              {/if}
+              <div class="mobile-nav__sub" id={"mobile-sub-"+index} hidden={!expanded}>
+                {#each (item.dropbox.items ?? []).filter(sub=>sub.href!==item.href) as sub (sub.text)}
                   <a class="mobile-nav__sublink" href={sub.href} class:is-active={isActive(sub.href)} aria-current={isActive(sub.href) ? "page" : undefined} onclick={closeMenu}>
                     {sub.text}
                   </a>
@@ -406,6 +415,16 @@
 <SearchPage bind:this={searchPanel} onOpen={() => { closeMenu(); closeDropdown(); }} />
 
 <style>
+  .mobile-nav__group{display:grid;grid-template-columns:1fr auto}
+  .mobile-nav__sub{grid-column:1/-1}
+  .mobile-nav__sub[hidden]{display:none}
+  .mobile-nav__expand{background:none;color:inherit;border:0;min-width:3rem;min-height:3rem;font-size:1.3rem;cursor:pointer}
+  .mobile-nav__expand span{display:block;transition:transform var(--dur-2) var(--ease-out)}
+  .mobile-nav__expand[aria-expanded="true"] span{transform:rotate(45deg);color:var(--primary-color)}
+  @media(prefers-reduced-motion:no-preference){
+    .mobile-nav__sub:not([hidden]){animation:open-links var(--dur-3) var(--ease-out)}
+    @keyframes open-links{from{opacity:.3;transform:translateY(-5px)}}
+  }
   .site-header__progress {
     position: absolute;
     left: 0;

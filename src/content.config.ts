@@ -29,6 +29,9 @@ const posts = defineCollection({
       }),
       updated: z.date().optional(),
       tags: z.array(z.string()).nullable().optional(),
+      // 旧链接仅供回溯，不计入当前学科与关键词统计。
+      legacyTags: z.array(z.string()).optional(),
+      legacyCategories: z.array(z.string()).optional(),
       categories: z.preprocess(
         (categories) =>
           categories === FOLDER_CATEGORY_TOKEN ? [FOLDER_CATEGORY_TOKEN] : categories,

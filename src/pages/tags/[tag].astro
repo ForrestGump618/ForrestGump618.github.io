@@ -9,13 +9,13 @@ export async function getStaticPaths() {
   const allPosts = await getCollection("posts");
   const publishedPosts = allPosts.filter((post) => !post.data.draft);
 
-  const tagSet = new Set<string>();
+  const tagSet = new Map<string,string>();
   publishedPosts.forEach((post) => {
-    const tags = post.data.tags || [];
-    tags.forEach((tag) => tagSet.add(tag));
+    const tags = [...(post.data.tags ?? []), ...(post.data.legacyTags ?? [])];
+    tags.forEach((tag) => tagSet.set(toTagSlug(tag), tag));
   });
 
-  return Array.from(tagSet).map((tag) => ({
+  return Array.from(tagSet.values()).map((tag) => ({
     params: { tag: toTagSlug(tag) },
     props: { tag },
   }));
@@ -30,14 +30,15 @@ const { tag } = Astro.props;
 const allPosts = await getCollection("posts");
 const publishedPosts = allPosts.filter((post) => !post.data.draft);
 
-const postsWithTag = publishedPosts
-  .filter((post) => (post.data.tags || []).includes(tag))
+const current = publishedPosts.filter((post) => post.data.tags?.includes(tag));
+const legacy = current.length === 0;
+const postsWithTag = (legacy ? publishedPosts.filter((post) => post.data.legacyTags?.includes(tag)) : current)
   .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
 
 <Layout
   pageTitle={tag}
-  eyebrow="标签"
+  eyebrow={legacy ? "历史标签" : "关键词"}
   description={`带有「${tag}」标签的 ${postsWithTag.length} 篇文章。`}
 >
   <div class="wrap taxonomy-page">
@@ -47,6 +48,9 @@ const postsWithTag = publishedPosts
       <span class="taxonomy-nav__current">#{tag}</span>
     </nav>
 
+    {legacy
+      ? <p>此页保留旧标签的文章。浏览当前<a href="/tags/">关键词</a>或<a href="/categories/">学科分类</a>。</p>
+      : <nav class="research-links"><a href={"/archives/?tag="+encodeURIComponent(tag)}>按学科和体裁细筛 →</a></nav>}
     <PostList posts={postsWithTag} />
   </div>
 </Layout>

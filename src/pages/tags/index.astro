@@ -42,15 +42,20 @@ const totalTags = tags.length;
 
 <Layout
   pageTitle={t("tag.title")}
-  description={`Echo 的 ${totalTags} 个标签，覆盖 ${publishedPosts.length} 篇文章，按使用频次分层呈现。`}
+  description={`Echo 的 ${totalTags} 个关键词，覆盖 ${publishedPosts.length} 篇文章，一个关键词可以跨越多个学科。`}
 >
   <div class="wrap tags-page">
+    <div class="tag-tools">
+      <input type="search" placeholder="查找关键词，如 GWAS、心电图" aria-label="查找关键词" />
+      <span role="status">{totalTags} 个关键词</span>
+      <a href="/categories/">学科分类</a><a href="/archives/">组合筛选 →</a>
+    </div>
     {coreTags.length > 0 && (
       <section class="tags-section" aria-labelledby="core-tags-heading">
-        <h2 class="tags-section__title" id="core-tags-heading">高频主题</h2>
+        <h2 class="tags-section__title" id="core-tags-heading">常用关键词</h2>
         <ul class="tag-list">
           {coreTags.map((tag) => (
-            <li class="tag-list__item">
+            <li class="tag-list__item" data-keyword={tag.name}>
               <a class="tag-list__link glass glass--interactive" href={toTagHref(tag.name)}>
                 <span class="tag-list__name">{tag.name}</span>
                 <span class="tag-list__count">{tag.count} 篇</span>
@@ -66,10 +71,10 @@ const totalTags = tags.length;
 
     {minorTags.length > 0 && (
       <section class="tags-section tags-section--minor" aria-labelledby="minor-tags-heading">
-        <h2 class="tags-section__title" id="minor-tags-heading">细分与长尾标签</h2>
+        <h2 class="tags-section__title" id="minor-tags-heading">更多关键词</h2>
         <ul class="tag-cloud">
           {minorTags.map((tag) => (
-            <li>
+            <li data-keyword={tag.name}>
               <a class="tag-pill" href={toTagHref(tag.name)} title={tag.latestTitle}>
                 <span class="tag-pill__hash" aria-hidden="true">#</span>
                 <span>{tag.name}</span>
@@ -83,7 +88,33 @@ const totalTags = tags.length;
   </div>
 </Layout>
 
+<script>
+  import { flipGridReflow } from "@/toolkit/ui/flipLayout";
+  const input = document.querySelector<HTMLInputElement>(".tag-tools input")!;
+  const tags = [...document.querySelectorAll<HTMLElement>("[data-keyword]")];
+  const sections = [...document.querySelectorAll<HTMLElement>(".tags-section")];
+  function filterTags(){
+    const q = input.value.trim().toLowerCase().replaceAll(" ", "");
+    flipGridReflow(tags, () => {
+      let count=0;
+      for(const tag of tags){
+        tag.hidden=!tag.dataset.keyword!.toLowerCase().replaceAll(" ", "").includes(q);
+        if(!tag.hidden) count++;
+      }
+      for(const section of sections) section.hidden=!section.querySelector("[data-keyword]:not([hidden])");
+      document.querySelector(".tag-tools [role=status]")!.textContent=count ? count+" 个关键词" : "没有匹配的关键词";
+    });
+  }
+  input.addEventListener("input", filterTags);
+  window.addEventListener("pageshow", () => { if(input.value) filterTags(); });
+</script>
 <style>
+  .tag-tools{display:flex;align-items:center;gap:.8rem 1.3rem;flex-wrap:wrap;margin-bottom:2rem}
+  .tag-tools input{padding:.75rem 1rem;border:1px solid var(--text-color);flex:1 1 19rem;min-width:0;background:var(--surface-page);color:inherit;font:inherit}
+  .tag-tools span{color:var(--data-color);font-variant-numeric:tabular-nums}
+  .tag-tools a{font-weight:700}
+  .tags-page [hidden]{display:none}
+
   .tags-page {
     padding-top: clamp(0.75rem, 2.5vw, 1.5rem);
   }
@@ -95,8 +126,8 @@ const totalTags = tags.length;
   .tags-section__title {
     margin: 0 0 1rem;
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.74rem;
-    font-weight: 600;
+    font-size: 1.05rem;
+    font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--text-color-muted);

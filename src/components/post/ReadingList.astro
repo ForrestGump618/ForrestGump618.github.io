@@ -1,0 +1,47 @@
+---
+interface Props { id: string; title: string; compact?: boolean }
+const { id, title, compact = false } = Astro.props;
+---
+<button hidden type="button" data-save-id={id} class:list={["save-note",{compact}]} aria-label={"待读 · "+title} aria-pressed="false" title="加入待读">
+  <svg aria-hidden="true" viewBox="0 0 20 22" width="17" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 2h14v18l-7-5-7 5Z"/></svg>
+  {!compact && <span>加入待读</span>}
+</button>
+<script>
+  import { getReadingList, toggleSaved } from "@/toolkit/posts/discovery";
+  import { showToast } from "@/toolkit/ui/toast";
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-save-id]")];
+  const update = () => {
+    const saved = getReadingList();
+    for (const button of buttons) {
+      const on = saved.has(button.dataset.saveId!);
+      button.hidden = false;
+      button.setAttribute("aria-pressed",String(on));
+      button.title = on ? "移出待读" : "加入待读";
+      const text = button.querySelector("span");
+      if (text) text.textContent = on ? "已加入待读" : "加入待读";
+    }
+  };
+  for(const button of buttons) button.addEventListener("click",() => {
+    try {
+      toggleSaved(button.dataset.saveId!);
+      showToast(button.getAttribute("aria-pressed")==="true" ? "已加入本机待读清单" : "已移出待读","success");
+    } catch {
+      showToast("浏览器未允许本地存储，未保存这次更改。","error");
+    }
+  });
+  window.addEventListener("echo:reading-list",update);
+  window.addEventListener("storage",update);
+  window.addEventListener("pageshow",update);
+  update();
+</script>
+<style>
+.save-note:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:none;color:var(--text-color-muted);font:inherit;cursor:pointer;border:var(--hairline);padding:.45rem .75rem;min-height:2.5rem}
+.save-note.compact{border:0;padding:0;min-width:2.5rem}
+.save-note:is(:hover,:focus-visible,[aria-pressed="true"]){color:var(--primary-color)}
+[aria-pressed="true"] svg{fill:currentColor}
+@media(prefers-reduced-motion:no-preference){
+  .save-note svg{transition: transform var(--dur-2) var(--ease-out)}
+  .save-note:hover svg{transform:translateY(-2px)}
+  .save-note:active svg{transform:scale(.8)}
+}
+</style>

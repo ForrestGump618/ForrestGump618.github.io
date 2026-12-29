@@ -2,6 +2,9 @@
 title: Hello World！
 date: 2023-08-10
 tags:
+  - 博客
+  - 成长记录
+legacyTags:
   - 随笔
 categories:
   - 随笔

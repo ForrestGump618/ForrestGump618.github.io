@@ -44,6 +44,7 @@ export default defineConfig({
           { text: "专题分类", href: "/categories/" },
           { text: "标签索引", href: "/tags/" },
           { text: "写作统计", href: "/statistics/" },
+          { text: "我的待读", href: "/archives/?saved=1" },
         ],
       },
     },

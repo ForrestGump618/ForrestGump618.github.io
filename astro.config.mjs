@@ -71,8 +71,8 @@ export default defineConfig({
   },
   build: {
     format: "directory",
-    // 内联全部样式表：省掉移动端首屏的阻塞式 CSS 请求往返
-    inlineStylesheets: "always",
+    // 小段样式随页面输出，共用样式按内容哈希缓存，跨页复用。
+    inlineStylesheets: "auto",
   },
 
   prefetch: {

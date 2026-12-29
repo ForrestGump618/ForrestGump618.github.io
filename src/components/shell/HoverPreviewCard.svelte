@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { loadSearchIndex } from "@/toolkit/posts/searchIndex";
   import { onMount } from "svelte";
   import type { SearchMetaPost } from "@/pages/search-meta.json";
 
@@ -19,8 +20,7 @@
   async function ensureMeta() {
     if (fetched) return;
     if (fetching) return fetching;
-    fetching = fetch("/search-meta.json")
-      .then((res) => (res.ok ? res.json() : null))
+    fetching = loadSearchIndex()
       .then((data: { posts?: SearchMetaPost[] } | null) => {
         if (data?.posts) {
           for (const item of data.posts) {

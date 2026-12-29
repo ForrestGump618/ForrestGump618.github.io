@@ -1,4 +1,5 @@
 <script lang="ts">
+  import playerStyles from "nyx-player/style?url";
   import { onMount } from "svelte";
   import { createScrollHeightCache, type ScrollHeightCache } from "@/toolkit/ui/scrollHeightCache";
   import type { ShokaXThemeConfig } from "@/toolkit/themeConfig";
@@ -71,7 +72,10 @@
     if (!player || !showBtn || player.dataset.nyxInited === "true") {
       return;
     }
-    await import("nyx-player/style");
+    const styles = document.createElement("link");
+    styles.rel = "stylesheet";
+    styles.href = playerStyles;
+    document.head.append(styles);
     const { initPlayer } = await import("nyx-player");
     initPlayer(
       "#player",
@@ -105,22 +109,11 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
-    let observer: MutationObserver | null = null;
-    if (!hasComments) {
-      observer = new MutationObserver(() => {
-        updateHasComments();
-        if (hasComments) {
-          observer?.disconnect();
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
-
+    // 评论锚点由 Astro 静态输出，挂载时即可确定。
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      observer?.disconnect();
       heightCache?.destroy();
       heightCache = null;
     };

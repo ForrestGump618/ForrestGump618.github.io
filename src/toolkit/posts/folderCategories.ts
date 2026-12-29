@@ -60,9 +60,16 @@ export function withFolderCategories(loader: Loader, postsBase = "src/posts"): L
           const categories: FrontmatterCategories =
             typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((x) => String(x)) : null;
 
+          const original = normalizeFolderCategories(categories, props.filePath, postsBasePath);
+          const topic = typeof props.data.topic === "string" ? props.data.topic.trim() : "";
+          const tags = props.data.tags;
           const data = {
             ...props.data,
-            categories: normalizeFolderCategories(categories, props.filePath, postsBasePath),
+            ...(topic ? { topic, legacyCategories: Array.isArray(original) ? original : [] } : {}),
+            categories: topic ? [topic] : original,
+            tags: Array.isArray(tags)
+              ? [...new Set(tags.map((tag) => (typeof tag === "string" ? tag.trim() : tag)))]
+              : tags,
           };
 
           return context.parseData({

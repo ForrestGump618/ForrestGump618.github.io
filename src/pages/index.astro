@@ -43,6 +43,11 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
     {topics.map(t=><a class="topic" href={`/archives/?topic=${encodeURIComponent(t.name)}`}>{t.name}<small>{t.count} 篇</small></a>)}
    </section>
   </div>
+  <nav class="wrap library" aria-label="笔记索引" data-scroll-reveal>
+    <a href="/categories/">学科分类 <span>→</span></a>
+    <a href="/tags/">关键词索引 <span>→</span></a>
+    <a href="/archives/?saved=1">我的待读 <span>→</span></a>
+  </nav>
  </div>
 </Layout>
 
@@ -86,7 +91,7 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
   padding: .6rem clamp(1rem,1.8vw,1.6rem);
 }
 .intro .action:first-child, .intro .outline:hover, .intro .social:hover,
-.home .project:hover {
+.home .project:is(:hover,:focus-visible) {
   background: var(--text-color);
   color: var(--surface-page);
 }
@@ -98,6 +103,11 @@ header {margin-bottom: 1.5rem}
 header a {font-size: .94rem; font-weight: 700}
 header a span {margin-left: .55rem}
 .home header a:hover, .home .topic:hover, .home .note:hover strong {color: var(--primary-color)}
+.library{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;margin-top:2rem}
+.library a{display:flex;align-items:center;gap:.5rem;padding:.4rem 0;font-weight:700;font-size:.95rem}
+.library a:hover{color:var(--primary-color)}
+.library span{color:var(--primary-color);transition:transform var(--dur-2) var(--ease-out)}
+.library a:is(:hover,:focus-visible) span{transform:translateX(4px)}
 h2 {font: 850 clamp(1.6rem,2.45vw,2.25rem)/1.25 var(--font-sans); letter-spacing: -.02em; margin: 0}
 .projects {display: grid;grid-template-columns: repeat(4,1fr);border: 2px solid}
 .projects .project {
@@ -107,12 +117,13 @@ h2 {font: 850 clamp(1.6rem,2.45vw,2.25rem)/1.25 var(--font-sans); letter-spacing
 .projects .project:first-child {border: 0}
 .mark {align-items: flex-start}
 .mark span {font-size: 1.5rem;line-height: 1}
-.project h3 {font: 750 clamp(1.15rem,1.65vw,1.45rem)/1.3 var(--font-sans);margin: 1.25rem 0 .4rem;letter-spacing: -.02em}
+.project h3 {color:inherit;font: 750 clamp(1.15rem,1.65vw,1.45rem)/1.3 var(--font-sans);margin: 1.25rem 0 .4rem;letter-spacing: -.02em}
 .project p {margin: 0;font-size: .94rem;color: var(--text-color-muted)}
 .project[href="/projects/researchos/"] p {word-break:keep-all;overflow-wrap:anywhere}
-.project:hover p {color: inherit}
-.project:hover .mark {color: var(--mint)}
-.project:nth-child(even):hover .mark {color: var(--sun)}
+.project:is(:hover,:focus-visible) p {color: inherit}
+.project:is(:hover,:focus-visible) .mark {color: var(--mint)}
+.project:nth-child(even):is(:hover,:focus-visible) .mark {color: var(--sun)}
+:global([data-theme="dark"]) .project:is(:hover,:focus-visible) .mark {color:#006856}
 .reading {display:grid;grid-template-columns:minmax(0,2fr) minmax(14rem,1fr);gap:6%;margin-top:var(--section-space)}
 .reading header {margin:0;padding-bottom:1.25rem;border-bottom:2px solid}
 .reading .topic,.reading .note {padding:1.15rem 0;gap:1.15rem;border-bottom:var(--hairline)}
@@ -153,7 +164,7 @@ small,time {font-size:.875rem;white-space:nowrap;font-variant-numeric:tabular-nu
     .intro .social{width:2.25rem}
   }
   .intro .action:active {border-color:var(--signal)}
-  .project:focus-visible {outline-offset:-5px}
+  .project:focus-visible {outline:3px solid var(--signal);outline-offset:-5px}
   @media (prefers-reduced-motion:no-preference) {
     .intro h1 span, .intro nav {animation:rise var(--dur-4) var(--ease-out) backwards}
     .intro h1 span:last-child {animation-delay:75ms}

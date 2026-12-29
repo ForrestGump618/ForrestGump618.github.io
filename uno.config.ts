@@ -86,7 +86,7 @@ export default defineConfig({
     presetAttributify(),
   ],
   extractors: [extractorSvelte()],
-  safelist: [...new Set(iconSafeList.map((n) => `.i-ri-${n}`))],
+  safelist: [...new Set(iconSafeList.map((n) => `i-ri-${n}`))],
   transformers: [transformerDirectives()],
   theme: {
     colors: {

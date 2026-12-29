@@ -6,10 +6,8 @@
  * 悬浮工具栏提供返回顶部 / 阅读进度 / 烟花开关等全局小交互。
  */
 import Analytics from "@/components/Analytics.astro";
-import CodeBlock from "@/components/CodeBlock.svelte";
 import FloatingToolbar from "@/components/FloatingToolbar.svelte";
 import Footer from "@/components/footer/Footer.astro";
-import ImageZoom from "@/components/ImageZoom.svelte";
 import NetworkDock from "@/components/NetworkDock.astro";
 import NavBar from "@/components/navbar/NavBar.svelte";
 import PointerCraft from "@/components/shell/PointerCraft.svelte";
@@ -17,7 +15,7 @@ import HoverPreviewCard from "@/components/shell/HoverPreviewCard.svelte";
 import SEO from "@/components/SEO.astro";
 import PageHeader from "@/components/shell/PageHeader.astro";
 import type { RelatedPost, TocItem, QuickNavigation } from "@/components/sidebar/SidebarTypes";
-import { currentLocale } from "@/i18n";
+import { currentLocale, t } from "@/i18n";
 import themeConfig from "@/theme.config.ts";
 
 
@@ -28,8 +26,6 @@ import "@/styles/tokens.css";
 import "@/styles/style.css";
 import "@/styles/navigation.css";
 import "@/styles/liquid-glass.css";
-import "@/styles/mdx-components.css";
-import "@/styles/icons.css";
 import "@/styles/cursor.css";
 import "@/styles/research.css";
 
@@ -271,7 +267,13 @@ const structuredData: Record<string, unknown>[] = [
 
     <title>{documentTitle}</title>
   </head>
-  <body data-visibility-title-config={JSON.stringify(visibilityTitleConfig)}>
+  <body
+    data-visibility-title-config={JSON.stringify(visibilityTitleConfig)}
+    data-zoom-dialog={t("imageZoom.dialog")}
+    data-zoom-close={t("imageZoom.close")}
+    data-zoom-previous={t("imageZoom.previous")}
+    data-zoom-next={t("imageZoom.next")}
+  >
     <a class="skip-link" href="#main">跳转到主要内容</a>
 
     <NavBar client:idle name={siteName} navLinks={navLinks} path={Astro.url.pathname} />
@@ -313,6 +315,20 @@ const structuredData: Record<string, unknown>[] = [
           });
         }
         if (menuBtn && drawer) {
+          // 低速设备上，子菜单可在导航组件下载前使用，水合后沿用展开项。
+          var expanders = drawer.querySelectorAll(".mobile-nav__expand");
+          expanders.forEach(function (button) {
+            button.addEventListener("click", function () {
+              if (hydrated()) return;
+              var group = header.dataset.mobileExpanded === button.dataset.group ? "" : button.dataset.group;
+              header.dataset.mobileExpanded = group;
+              expanders.forEach(function (item) {
+                var expanded = item.dataset.group === group;
+                item.setAttribute("aria-expanded",String(expanded));
+                document.getElementById(item.getAttribute("aria-controls")).hidden = !expanded;
+              });
+            });
+          });
           var setMenu = function (open) {
             header.classList.toggle("is-open", open);
             drawer.inert = !open;
@@ -411,7 +427,6 @@ const structuredData: Record<string, unknown>[] = [
     <NetworkDock />
 
     <script>
-      import "@/toolkit/initMdxComponents";
       import { initFireworks } from "@/toolkit/ui/fireworks";
       import { initPageTransition } from "@/toolkit/ui/pageTransition";
       import { initPressRing } from "@/toolkit/ui/pressRing";
@@ -425,14 +440,10 @@ const structuredData: Record<string, unknown>[] = [
       } catch {
         fireworksOn = false;
       }
-      const syncFireworksStore = () => {
-        void import("@/stores/fireworksStore").then(({ fireworksEnabled }) => {
-          fireworksEnabled.subscribe((value) => {
-            fireworksOn = value;
-          });
-        });
-      };
-      window.requestIdleCallback(syncFireworksStore);
+      // 开关由搜索面板通知，避免页面初始化为读取 store 拉入整套客户端依赖。
+      window.addEventListener("echo:fireworks", (event) => {
+        if (event instanceof CustomEvent) fireworksOn = event.detail === true;
+      });
 
       initScrollReveal(document, window);
       initPageTransition(document, window);
@@ -523,14 +534,16 @@ const structuredData: Record<string, unknown>[] = [
     </script>
 
     <!-- 精细指针点击反馈与全站文章悬停摘要卡片 -->
-    <PointerCraft client:idle />
-    <HoverPreviewCard client:idle />
+    <PointerCraft client:media="(any-pointer: fine)" />
+    <HoverPreviewCard client:media="(any-hover: hover) and (any-pointer: fine)" />
 
-    <!-- 文章代码复制与图片灯箱依赖这两个自定义元素，必须保留 -->
-    <div class="hidden" aria-hidden="true">
-      <CodeBlock client:idle />
-      <ImageZoom client:idle />
-    </div>
+    <!-- 自定义元素按页面实际内容注册，解密文章在解密前没有子节点。 -->
+    <script>
+      const encrypted = document.querySelector("[data-encrypted-article]");
+      if (document.querySelector(".md")) void import("@/toolkit/initMdxComponents");
+      if (encrypted || document.querySelector("code-block")) void import("@/components/CodeBlock.svelte");
+      if (encrypted || document.querySelector("image-zoom")) void import("@/components/ImageZoom.svelte");
+    </script>
   </body>
 </html>
 

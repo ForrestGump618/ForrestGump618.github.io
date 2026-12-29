@@ -46,7 +46,7 @@ const site = Astro.site ?? new URL("https://forrestgump618.github.io");
 const locale = currentLocale ?? themeConfig.locale ?? "zh-CN";
 
 const canonical = new URL(Astro.url.pathname, site).href;
-const ogTitle = title ? `${title} - ${siteName}` : siteName;
+const ogTitle = title && !title.startsWith(siteName + " · ") && title !== siteName ? title + " · " + siteName : title || siteName;
 const ogDescription = description || themeConfig.sidebar?.description || siteName;
 
 const ogImage = (() => {
@@ -93,4 +93,4 @@ const structuredData = jsonLd?.length
 <meta name="twitter:image" content={ogImage} />
 <meta name="twitter:image:alt" content={ogImageAlt} />
 
-{structuredData && <script type="application/ld+json" set:html={structuredData} />}
+{structuredData && <script is:inline type="application/ld+json" set:html={structuredData} />}

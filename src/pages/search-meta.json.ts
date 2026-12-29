@@ -1,3 +1,5 @@
+import { projects } from "@/data/projects";
+import cohorts from "@/data/cohorts.json";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { summarySource } from "@/toolkit/posts/summary";
@@ -7,6 +9,14 @@ import { toPostHref } from "@/toolkit/posts/url";
 
 export const prerender = true;
 
+export interface SearchDestination {
+  title: string;
+  href: string;
+  subtitle: string;
+  keywords: string;
+  badge: string;
+}
+
 export interface SearchMetaPost {
   slug: string;
   href: string;
@@ -14,6 +24,7 @@ export interface SearchMetaPost {
   summary: string;
   category: string;
   tags: string[];
+  kind: string;
   date: string;
   readTime: number;
   wordCount: number;
@@ -80,7 +91,8 @@ export const GET: APIRoute = async () => {
         title: post.data.title,
         summary,
         category: post.data.topic ?? post.data.categories?.[0] ?? "笔记",
-        tags: [...new Set([post.data.kind ?? "笔记", ...(post.data.tags ?? [])])],
+        kind: post.data.kind ?? "笔记",
+        tags: post.data.tags ?? [],
         date: dateStr,
         readTime: stats.readTime,
         wordCount: stats.wordCount,
@@ -90,7 +102,67 @@ export const GET: APIRoute = async () => {
     }),
   );
 
-  return new Response(JSON.stringify({ posts }), {
+  const destinations: SearchDestination[] = [
+    ...projects.map((p) => ({
+      title: p.name,
+      href: p.href,
+      subtitle: p.brief,
+      keywords: p.text + " " + p.repo,
+      badge: p.href.startsWith("/") ? "项目" : "应用 ↗",
+    })),
+    {
+      title: "Research OS 随访数据复算教程",
+      href: "/projects/researchos/tutorial/",
+      subtitle: "用四条模拟记录比较按人和按访视计算的均值",
+      keywords: "示例 CSV 数据分析",
+      badge: "教程",
+    },
+    {
+      title: "科研项目",
+      href: "/projects/",
+      subtitle: "浏览工作台和三个独立站点",
+      keywords: "应用 下载",
+      badge: "页面",
+    },
+    {
+      title: "研究资源",
+      href: "/resources/",
+      subtitle: "队列、教程与学习资料",
+      keywords: "资源索引",
+      badge: "页面",
+    },
+    {
+      title: "学科分类",
+      href: "/categories/",
+      subtitle: "按学科查找笔记",
+      keywords: "专题 分类",
+      badge: "页面",
+    },
+    {
+      title: "我的待读",
+      href: "/archives/?saved=1",
+      subtitle: "查看本机保存的笔记",
+      keywords: "收藏 书签 阅读清单",
+      badge: "页面",
+    },
+    ...projects
+      .filter((p) => p.action.href.startsWith("#"))
+      .map((p) => ({
+        title: p.name + " · " + p.action.label,
+        href: p.href + p.action.href,
+        subtitle: p.text,
+        keywords: p.action.label,
+        badge: "工具 ↗",
+      })),
+    ...cohorts.map((c) => ({
+      title: c.id + " · " + c.title,
+      href: toPostHref("乳腺癌组学资源") + "#" + c.id,
+      subtitle: c.tissue + " · " + c.method,
+      keywords: "乳腺癌 GEO " + c.doi,
+      badge: "队列",
+    })),
+  ];
+  return new Response(JSON.stringify({ posts, destinations }), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "public, max-age=3600",

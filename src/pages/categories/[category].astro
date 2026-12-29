@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 
   const categorySet = new Set<string>();
   publishedPosts.forEach((post) => {
-    const categories = post.data.categories || [];
+    const categories = [...(post.data.categories ?? []), ...(post.data.legacyCategories ?? [])];
     categories.forEach((cat) => categorySet.add(cat));
   });
 
@@ -27,34 +27,19 @@ const t = getT(currentLocale);
 const allPosts = await getCollection("posts");
 const publishedPosts = allPosts.filter((post) => !post.data.draft);
 
-// 该分类下的文章（含子分类）
-const postsInCategory = publishedPosts
-  .filter((post) => (post.data.categories || []).includes(category))
-  .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-// 上级分类（用于面包屑）
-function getParentCategories(categoryName: string): string[] {
-  const parents: string[] = [];
-  for (const post of publishedPosts) {
-    const categories = post.data.categories || [];
-    const index = categories.indexOf(categoryName);
-    if (index > 0) {
-      for (let i = 0; i < index; i++) {
-        if (!parents.includes(categories[i])) {
-          parents.push(categories[i]);
-        }
-      }
-    }
-  }
-  return parents;
-}
-
-const parentCategories = getParentCategories(category);
+// 重名优先使用新学科，保留只存在于历史分类中的地址。
+const current = publishedPosts.filter((post) => post.data.categories?.includes(category));
+const legacy = current.length === 0;
+const postsInCategory = (legacy
+  ? publishedPosts.filter((post) => post.data.legacyCategories?.includes(category))
+  : current).toSorted((a,b) => +b.data.date - +a.data.date);
+const path = postsInCategory[0]?.data.categories ?? [];
+const parentCategories = legacy ? [] : path.slice(0, path.indexOf(category));
 ---
 
 <Layout
   pageTitle={category}
-  eyebrow="分类"
+  eyebrow={legacy ? "历史分类" : "学科分类"}
   description={`${category} 分类下的 ${postsInCategory.length} 篇文章。`}
 >
   <div class="wrap taxonomy-page">
@@ -72,7 +57,10 @@ const parentCategories = getParentCategories(category);
       <span class="taxonomy-nav__current">{category}</span>
     </nav>
 
-    <PostList posts={postsInCategory} showCategory={false} />
+    {legacy
+      ? <p>此页保留旧分类的文章。当前学科与篇数请看<a href="/categories/">学科分类</a>。</p>
+      : <nav class="research-links"><a href={"/archives/?topic="+encodeURIComponent(category)}>按体裁和关键词细筛 →</a></nav>}
+    <PostList posts={postsInCategory} showCategory={legacy} />
   </div>
 </Layout>
 

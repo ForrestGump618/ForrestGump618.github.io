@@ -22,6 +22,7 @@ export function toggleFireworks() {
     } catch {
       /* 存储不可用时仅影响本次会话 */
     }
+    window.dispatchEvent(new CustomEvent("echo:fireworks", { detail: next }));
     return next;
   });
 }

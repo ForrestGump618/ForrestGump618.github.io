@@ -21,7 +21,7 @@ const postRecords = publishedPosts.map((post) => {
 });
 
 const latestMonth = statistics.monthlyPostCounts.at(-1) || null;
-const lastUpdated = allPosts
+const lastUpdated = publishedPosts
   .map((post) => post.data.date)
   .toSorted((a, b) => b.getTime() - a.getTime())[0];
 const year = lastUpdated ? lastUpdated.getFullYear() : new Date().getFullYear();
@@ -82,8 +82,8 @@ const year = lastUpdated ? lastUpdated.getFullYear() : new Date().getFullYear();
 <style>
   .statistics-kpi {
     display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1rem;
     margin: 0 0 1.25rem;
     border-top: var(--hairline);
   }

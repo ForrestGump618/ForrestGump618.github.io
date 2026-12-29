@@ -1,44 +1,6 @@
 <script lang="ts">
-  import { onMount, onDestroy } from "svelte";
-  import * as echarts from "echarts/core";
-  import { BarChart, LineChart } from "echarts/charts";
-  import {
-    DataZoomComponent,
-    GridComponent,
-    LegendComponent,
-    TitleComponent,
-    TooltipComponent,
-    type DataZoomComponentOption,
-    type GridComponentOption,
-    type LegendComponentOption,
-    type TitleComponentOption,
-    type TooltipComponentOption,
-  } from "echarts/components";
-  import { CanvasRenderer } from "echarts/renderers";
-  import type { ComposeOption } from "echarts/core";
-  import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
-  import { currentLocale, getT } from "@/i18n";
-
-  echarts.use([
-    BarChart,
-    LineChart,
-    DataZoomComponent,
-    GridComponent,
-    TooltipComponent,
-    LegendComponent,
-    TitleComponent,
-    CanvasRenderer,
-  ]);
-
-  type ChartOption = ComposeOption<
-    | DataZoomComponentOption
-    | GridComponentOption
-    | TooltipComponentOption
-    | LegendComponentOption
-    | TitleComponentOption
-    | BarSeriesOption
-    | LineSeriesOption
-  >;
+  import { onMount } from "svelte";
+  import { fillMonths } from "@/toolkit/posts/monthlySeries";
 
   interface CountItem {
     name: string;
@@ -102,382 +64,82 @@
 
   function selectCategory(name: string) {
     activeCategory = activeCategory === name && name !== "all" ? "all" : name;
-    renderAllCharts();
+    cursor = null;
   }
 
-  const t = getT(currentLocale);
-
-  let monthlyChartElement = $state<HTMLDivElement | null>(null);
-  let categoryChartElement = $state<HTMLDivElement | null>(null);
-  let tagChartElement = $state<HTMLDivElement | null>(null);
-
-  let monthlyChart: echarts.ECharts | null = null;
-  let categoryChart: echarts.ECharts | null = null;
-  let tagChart: echarts.ECharts | null = null;
-
-  let resizeObserver: ResizeObserver | null = null;
-  let themeObserver: MutationObserver | null = null;
-
-  /**
-   * 将任意 CSS 颜色表达（含 var() / oklch() / color-mix()）转为 ECharts Canvas 原生支持的 rgba()。
-   * 利用浏览器 DOM 计算 + 1x1 Canvas 像素回读，避免 zrender 解析 oklch 失败回退成纯黑/泥灰。
-   */
-  function resolveCanvasColor(cssColor: string, fallback = "#3b82f6"): string {
-    if (typeof window === "undefined" || typeof document === "undefined") {
-      return fallback;
+  const months = $derived(fillMonths(filteredMonthly));
+  let start = $state(0);
+  let end = $state<number | null>(null);
+  const last = $derived(end ?? months.length - 1);
+  const view = $derived(months.slice(start,last+1));
+  const top = $derived(Math.max(1,...view.map(m=>m.count)));
+  const total = $derived(view.reduce((sum,m)=>sum+m.count,0));
+  const points = $derived(view.map((m,i)=>({
+    ...m, x:(i+.5)/view.length * 1000, y:200 - m.count/top*190
+  })));
+  const path = $derived(points.map(p=>p.x+","+p.y).join(" "));
+  let cursor = $state<number | null>(null);
+  const current = $derived(cursor===null ? null : points[cursor]);
+  let drag: { x:number; min:number; width:number } | undefined;
+  const range = $derived(last-start);
+  const bound = (n:number,min:number,max:number) => Math.max(min, Math.min(n,max));
+  function move(event:PointerEvent & {currentTarget:HTMLElement}) {
+    const rect=event.currentTarget.getBoundingClientRect();
+    if(drag){
+      start=bound(drag.min+Math.round((drag.x-event.clientX)/rect.width*(drag.width+1)),0,months.length-1-drag.width);
+      end=start+drag.width;
     }
-    try {
-      const probe = document.createElement("span");
-      probe.style.color = cssColor;
-      probe.style.display = "none";
-      document.documentElement.appendChild(probe);
-      const computed = window.getComputedStyle(probe).color;
-      probe.remove();
-
-      const canvas = document.createElement("canvas");
-      canvas.width = 1;
-      canvas.height = 1;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return fallback;
-      ctx.clearRect(0, 0, 1, 1);
-      ctx.fillStyle = computed;
-      ctx.fillRect(0, 0, 1, 1);
-      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-      const alpha = Math.round((a / 255) * 1000) / 1000;
-      return alpha >= 0.995 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    } catch {
-      return fallback;
-    }
+    cursor=bound(Math.floor((event.clientX-rect.left)/rect.width*view.length),0,view.length-1);
   }
 
-    const parseYm = (label: string) => {
-      const [y, m] = label.split("-").map(Number);
-      return Number.isFinite(y) && Number.isFinite(m) ? y * 12 + (m - 1) : null;
-    };
-
-  /** 将离散有发文月份补全为连续自然月，避免跨年空窗被错误压缩成等距相邻点 */
-  function buildContinuousMonthly(items: MonthlyPostCount[]): MonthlyPostCount[] {
-    if (items.length <= 1) return items;
-    const map = new Map(items.map((item) => [item.label, item.count]));
-    const first = parseYm(items[0].label);
-    const last = parseYm(items[items.length - 1].label);
-    if (first === null || last === null || last - first > 72) return items;
-
-    const result: MonthlyPostCount[] = [];
-    for (let idx = first; idx <= last; idx += 1) {
-      const y = Math.floor(idx / 12);
-      const m = (idx % 12) + 1;
-      const label = `${y}-${String(m).padStart(2, "0")}`;
-      result.push({ label, count: map.get(label) ?? 0 });
-    }
-    return result;
+  function beginDrag(event:PointerEvent & {currentTarget:HTMLElement}) {
+    drag={x:event.clientX,min:start,width:range};
+    event.currentTarget.setPointerCapture(event.pointerId);
+    move(event);
   }
 
-  function getThemePalette() {
-    const isDark =
-      typeof document !== "undefined" &&
-      document.documentElement.dataset.theme === "dark";
-    return {
-      isDark,
-      primary: resolveCanvasColor("var(--primary-color)", isDark ? "#7aaeff" : "#2557b8"),
-      primarySoft: resolveCanvasColor(
-        "color-mix(in srgb, var(--primary-color) 28%, transparent)",
-        isDark ? "rgba(122,174,255,0.28)" : "rgba(37,87,184,0.22)",
-      ),
-      primaryFade: resolveCanvasColor(
-        "color-mix(in srgb, var(--primary-color) 2%, transparent)",
-        "rgba(37,87,184,0.02)",
-      ),
-      secondary: isDark ? "#5eead4" : "#0d9488",
-      text: resolveCanvasColor("var(--text-color)", isDark ? "#e2e8f0" : "#1e293b"),
-      muted: resolveCanvasColor("var(--text-color-muted)", isDark ? "#94a3b8" : "#64748b"),
-      gridLine: isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)",
-      axisLine: isDark ? "rgba(148, 163, 184, 0.24)" : "rgba(15, 23, 42, 0.14)",
-      tooltipBg: isDark ? "rgba(15, 23, 42, 0.94)" : "rgba(255, 255, 255, 0.96)",
-      tooltipBorder: isDark ? "rgba(148, 163, 184, 0.24)" : "rgba(15, 23, 42, 0.12)",
-      barScale: isDark
-        ? ["#7aaeff", "#6b9ff5", "#5f91eb", "#5685dd", "#4f79cc", "#4b6eb8", "#4865a4", "#455c92"]
-        : ["#2557b8", "#3064c7", "#3d72d4", "#4d81de", "#6191e6", "#77a2ec", "#8fb3f2", "#a8c5f7"],
-      tagScale: isDark
-        ? ["#5eead4", "#4fd8cc", "#45c6c4", "#44b3bf", "#4b9fbc", "#578db9", "#657eb7", "#7473b4"]
-        : ["#0f766e", "#12857b", "#189488", "#20a196", "#2b8db0", "#307ac0", "#3769c7", "#3f59c4"],
-    };
-  }
-
-  function createMonthlyOption(): ChartOption {
-    const p = getThemePalette();
-    const seriesData = buildContinuousMonthly(filteredMonthly);
-    const titleSuffix = activeCategory === "all" ? "" : ` · ${activeCategory}`;
-    return {
-      title: {
-        text: `${t("statistics.monthlyPosts")}${titleSuffix}`,
-        subtext: "支持滚轮缩放或拖动底部滑块聚焦时间窗口",
-        left: 12,
-        top: 4,
-        textStyle: {
-          color: p.text,
-          fontWeight: 600,
-          fontSize: 15,
-        },
-        subtextStyle: {
-          color: p.muted,
-          fontSize: 11,
-        },
-      },
-      tooltip: {
-        trigger: "axis",
-        axisPointer: {
-          type: "cross",
-          lineStyle: { color: p.primary, width: 1, type: "dashed" },
-          crossStyle: { color: p.axisLine },
-        },
-        backgroundColor: p.tooltipBg,
-        borderColor: p.tooltipBorder,
-        borderWidth: 1,
-        textStyle: { color: p.text, fontSize: 12 },
-      },
-      grid: {
-        left: 38,
-        right: 22,
-        top: 64,
-        bottom: 66,
-      },
-      dataZoom: [
-        {
-          type: "inside",
-          zoomOnMouseWheel: "shift",
-          moveOnMouseMove: true,
-        },
-        {
-          type: "slider",
-          height: 18,
-          bottom: 8,
-          borderColor: "transparent",
-          backgroundColor: p.gridLine,
-          fillerColor: p.primarySoft,
-          handleStyle: { color: p.primary, borderColor: p.primary },
-          textStyle: { color: p.muted, fontSize: 10 },
-        },
-      ],
-      xAxis: {
-        type: "category",
-        boundaryGap: false,
-        data: seriesData.map((item) => item.label),
-        axisLabel: {
-          color: p.muted,
-          fontSize: 11,
-          rotate: seriesData.length > 14 ? 32 : 0,
-        },
-        axisLine: { lineStyle: { color: p.axisLine } },
-        axisTick: { show: false },
-      },
-      yAxis: {
-        type: "value",
-        minInterval: 1,
-        axisLabel: { color: p.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: p.gridLine, type: "dashed" } },
-      },
-      series: [
-        {
-          name: t("statistics.postCount"),
-          type: "line",
-          smooth: 0.35,
-          symbol: "circle",
-          symbolSize: 6,
-          showSymbol: false,
-          data: seriesData.map((item) => item.count),
-          lineStyle: { width: 2.4, color: p.primary },
-          itemStyle: { color: p.primary, borderWidth: 2, borderColor: p.isDark ? "#0f172a" : "#ffffff" },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: p.primarySoft },
-              { offset: 1, color: p.primaryFade },
-            ]),
-          },
-        },
-      ],
-    };
-  }
-
-  function createCategoryOption(): ChartOption {
-    const p = getThemePalette();
-    const topCategories = categoryCounts.slice(0, 10).toReversed();
-    return {
-      color: p.barScale,
-      title: {
-        text: t("statistics.categoryDistribution"),
-        left: 12,
-        top: 6,
-        textStyle: { color: p.text, fontWeight: 600, fontSize: 15 },
-      },
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "shadow" },
-        backgroundColor: p.tooltipBg,
-        borderColor: p.tooltipBorder,
-        borderWidth: 1,
-        textStyle: { color: p.text, fontSize: 12 },
-      },
-      grid: { left: 78, right: 24, top: 50, bottom: 26 },
-      xAxis: {
-        type: "value",
-        minInterval: 1,
-        axisLabel: { color: p.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: p.gridLine, type: "dashed" } },
-      },
-      yAxis: {
-        type: "category",
-        data: topCategories.map((item) => item.name),
-        axisLabel: { color: p.muted, fontSize: 12 },
-        axisLine: { lineStyle: { color: p.axisLine } },
-        axisTick: { show: false },
-      },
-      series: [
-        {
-          name: t("statistics.postCount"),
-          type: "bar",
-          data: topCategories.map((item, idx) => {
-            const isDimmed = activeCategory !== "all" && activeCategory !== item.name;
-            return {
-              value: item.count,
-              itemStyle: {
-                color: p.barScale[Math.min(topCategories.length - 1 - idx, p.barScale.length - 1)],
-                opacity: isDimmed ? 0.28 : 1,
-                borderRadius: [0, 6, 6, 0],
-              },
-            };
-          }),
-          barMaxWidth: 18,
-          label: {
-            show: true,
-            position: "right",
-            color: p.muted,
-            fontSize: 11,
-          },
-        },
-      ],
-    };
-  }
-
-  function createTagOption(): ChartOption {
-    const p = getThemePalette();
-    const topTags = filteredTags.slice(0, 12).toReversed();
-    const titleSuffix = activeCategory === "all" ? "" : ` · ${activeCategory}`;
-    return {
-      color: p.tagScale,
-      title: {
-        text: `核心标签分布 (Top 12)${titleSuffix}`,
-        left: 12,
-        top: 6,
-        textStyle: { color: p.text, fontWeight: 600, fontSize: 15 },
-      },
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "shadow" },
-        backgroundColor: p.tooltipBg,
-        borderColor: p.tooltipBorder,
-        borderWidth: 1,
-        textStyle: { color: p.text, fontSize: 12 },
-      },
-      grid: { left: 82, right: 24, top: 50, bottom: 26 },
-      xAxis: {
-        type: "value",
-        minInterval: 1,
-        axisLabel: { color: p.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: p.gridLine, type: "dashed" } },
-      },
-      yAxis: {
-        type: "category",
-        data: topTags.map((item) => item.name),
-        axisLabel: { color: p.muted, fontSize: 12, interval: 0 },
-        axisLine: { lineStyle: { color: p.axisLine } },
-        axisTick: { show: false },
-      },
-      series: [
-        {
-          name: t("statistics.postCount"),
-          type: "bar",
-          data: topTags.map((item, idx) => ({
-            value: item.count,
-            itemStyle: {
-              color: p.tagScale[Math.min(topTags.length - 1 - idx, p.tagScale.length - 1)],
-              borderRadius: [0, 6, 6, 0],
-            },
-          })),
-          barMaxWidth: 16,
-          label: {
-            show: true,
-            position: "right",
-            color: p.muted,
-            fontSize: 11,
-          },
-        },
-      ],
-    };
-  }
-
-  function renderAllCharts() {
-    if (monthlyChart) monthlyChart.setOption(createMonthlyOption(), true);
-    if (categoryChart) categoryChart.setOption(createCategoryOption(), true);
-    if (tagChart) tagChart.setOption(createTagOption(), true);
-  }
-
-  function resizeAllCharts() {
-    monthlyChart?.resize();
-    categoryChart?.resize();
-    tagChart?.resize();
-  }
-
-  onMount(() => {
-    if (monthlyChartElement) monthlyChart = echarts.init(monthlyChartElement);
-    if (categoryChartElement) {
-      categoryChart = echarts.init(categoryChartElement);
-      categoryChart.on("click", (params) => {
-        if (typeof params.name === "string" && params.name) {
-          selectCategory(params.name);
-        }
-      });
-    }
-    if (tagChartElement) tagChart = echarts.init(tagChartElement);
-
-    renderAllCharts();
-
-    resizeObserver = new ResizeObserver(() => resizeAllCharts());
-    if (monthlyChartElement) resizeObserver.observe(monthlyChartElement);
-    if (categoryChartElement) resizeObserver.observe(categoryChartElement);
-    if (tagChartElement) resizeObserver.observe(tagChartElement);
-
-    themeObserver = new MutationObserver(() => renderAllCharts());
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
+  let ready=$state(false);
+  let plot = $state<HTMLElement>();
+  onMount(()=>{
+    ready=true;
+    const el=plot;
+    el?.addEventListener("wheel",zoom,{passive:false});
+    return ()=>el?.removeEventListener("wheel",zoom);
   });
-
-  onDestroy(() => {
-    resizeObserver?.disconnect();
-    themeObserver?.disconnect();
-    monthlyChart?.dispose();
-    categoryChart?.dispose();
-    tagChart?.dispose();
-  });
+  function zoom(event:WheelEvent) {
+    if (!event.shiftKey || months.length<2) return;
+    event.preventDefault();
+    const width = bound(range + Math.sign(event.deltaY || event.deltaX)*2,1,months.length-1);
+    const anchor = cursor ?? range/2;
+    start = bound(Math.round(start+anchor*(1-width/Math.max(1,range))),0,months.length-1-width);
+    end=start+width;
+    cursor=null;
+  }
+  function reset(){
+    start=0;end=null;cursor=null;
+  }
+  function tagHref(tag:string){
+    const params=new URLSearchParams({tag});
+    if(activeCategory!=="all")params.set("topic",activeCategory);
+    return "/archives/?"+params.toString();
+  }
 </script>
 
 {#if postRecords.length > 0 && categoryCounts.length > 0}
   <div class="stats-filter" role="group" aria-label="按分类联动筛选统计图表">
     <button
       type="button"
-      class="stats-pill"
+      class="stats-pill" disabled={!ready}
       class:is-active={activeCategory === "all"}
       aria-pressed={activeCategory === "all"}
       onclick={() => selectCategory("all")}
     >
       全部分类 <span>{postRecords.length}</span>
     </button>
-    {#each categoryCounts.slice(0, 8) as cat}
+    {#each categoryCounts as cat}
       <button
         type="button"
-        class="stats-pill"
+        class="stats-pill" disabled={!ready}
         class:is-active={activeCategory === cat.name}
         aria-pressed={activeCategory === cat.name}
         onclick={() => selectCategory(cat.name)}
@@ -488,21 +150,102 @@
   </div>
 {/if}
 
+{#if months.length}
+  <section class="trend" aria-label="每月发布趋势">
+    <header>
+      <h2>每月发布趋势</h2>
+      <output>{view[0].label} 至 {view.at(-1)?.label} · {total} 篇</output>
+      <button type="button" onclick={reset} disabled={!start && last===months.length-1}>重置时间</button>
+    </header>
+    <div class="plot" role="group" aria-label="月度发文曲线"
+      onpointerdown={beginDrag}
+      onpointermove={move} onpointerleave={()=>cursor=null} onlostpointercapture={()=>drag=undefined}
+      bind:this={plot}>
+      <span class="top">{top}</span><span class="bottom">0</span>
+      {#key activeCategory}
+        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points={"0,200 "+path+" 1000,200"} fill="var(--surface-tinted)" />
+          <polyline points={path} fill="none" stroke="var(--primary-color)" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+        </svg>
+      {/key}
+      {#if current}
+        <span class="guide" style:left={current.x/10+"%"}></span>
+        <strong class="hint" style:left={"clamp(4.5rem,"+current.x/10+"%,100% - 4.5rem)"}>{current.label} · {current.count} 篇</strong>
+      {/if}
+    </div>
+    <div class="dates" aria-hidden="true">
+      {#each view as month,i}
+        {#if !i || i===range || (range>=4 && i===Math.floor(range/2))}<span>{month.label}</span>{/if}
+      {/each}
+    </div>
+    {#if months.length>1}
+      <div class="ranges">
+        <label>起始月 <input type="range" disabled={!ready} min="0" max={months.length-1} value={start} aria-valuetext={view[0].label}
+          oninput={e=>{start=Math.min(e.currentTarget.valueAsNumber,last-1);e.currentTarget.value=String(start);cursor=null}}/></label>
+        <label>结束月 <input type="range" disabled={!ready} min="0" max={months.length-1} value={last} aria-valuetext={view.at(-1)?.label}
+          oninput={e=>{end=Math.max(e.currentTarget.valueAsNumber,start+1);e.currentTarget.value=String(end);cursor=null}}/></label>
+      </div>
+    {/if}
+    <details><summary>逐月查看篇数</summary>
+      <div class="month-list">{#each view as m}
+        <span>{m.label}　{m.count} 篇</span>
+      {/each}</div>
+    </details>
+  </section>
+{/if}
 <div class="charts-grid">
-  <section class="chart-card chart-card--wide glass" aria-label={t("statistics.monthlyPosts")}>
-    <div class="chart-canvas chart-canvas--trend" bind:this={monthlyChartElement}></div>
+  <section><h2>全部学科</h2>
+    {#each categoryCounts as cat (cat.name)}
+      <button type="button" disabled={!ready} class="bar" aria-pressed={activeCategory===cat.name} class:muted={activeCategory!=="all"&&activeCategory!==cat.name} onclick={()=>selectCategory(cat.name)}>
+        <span>{cat.name}</span><i style:width={cat.count/categoryCounts[0].count*100+"%"}></i><b>{cat.count}</b>
+      </button>
+    {/each}
   </section>
-
-  <section class="chart-card glass" aria-label={t("statistics.categoryDistribution")}>
-    <div class="chart-canvas chart-canvas--tall" bind:this={categoryChartElement}></div>
-  </section>
-
-  <section class="chart-card glass" aria-label={t("statistics.tagDistribution")}>
-    <div class="chart-canvas chart-canvas--tall" bind:this={tagChartElement}></div>
+  <section><h2>{activeCategory==="all"?"常用关键词":activeCategory+"的关键词"}</h2>
+    {#each filteredTags.slice(0,12) as tag (tag.name)}
+      <a class="bar" href={tagHref(tag.name)}>
+        <span>{tag.name}</span><i style:width={tag.count/filteredTags[0].count*100+"%"}></i><b>{tag.count}</b>
+      </a>
+    {/each}
   </section>
 </div>
-
 <style>
+  .trend,.charts-grid section{border-top:2px solid var(--text-color);padding-top:1.2rem;min-width:0}
+  h2{font:750 1.3rem/1.4 var(--font-sans);margin:0 0 1rem}
+  header,.dates,.ranges{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+  header h2{margin:0 auto 0 0}
+  header button,.bar{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0}
+  header button{color:var(--primary-color);font-weight:600}
+  header button:disabled{color:var(--text-color-muted);cursor:default}
+  output,.bar b{font-variant-numeric:tabular-nums;color:var(--data-color);font-weight:700}
+  .plot{position:relative;height:clamp(10rem,22vw,15rem);margin:1.75rem .5rem .5rem 2rem;border-block:var(--hairline);touch-action:pan-y;cursor:crosshair}
+  .plot svg{display:block;width:100%;height:100%;overflow:visible}
+  .top,.bottom{position:absolute;right:calc(100% + .6rem);font-variant-numeric:tabular-nums;line-height:1}
+  .bottom{bottom:0}
+  .guide,.hint{position:absolute;top:0;pointer-events:none}
+  .guide{height:100%;border-left:1px dashed var(--text-color)}
+  .hint{background:var(--text-color);color:var(--surface-page);padding:.4rem .6rem;transform:translateX(-50%);white-space:nowrap}
+  .dates{margin-left:2rem}
+  .dates,.ranges,details,.plot{color:var(--text-color-muted);font-size:.85rem}
+  .ranges,details{margin-top:1rem}
+  .ranges label{display:flex;align-items:center;gap:.75rem;flex:1 1 14rem}
+  input{flex:1;min-width:0;cursor:pointer}
+  summary{cursor:pointer;width:fit-content}
+  .month-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.65rem;margin-top:1rem}
+  .charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:clamp(2rem,5vw,4rem);margin-top:2rem}
+  .bar{display:grid;grid-template-columns:7.5rem minmax(0,1fr) 2rem;gap:.7rem;align-items:center;min-height:2.5rem;width:100%;text-align:left;font-size:.93rem;text-decoration:none}
+  .bar b{text-align:right}
+  .bar i{height:.7rem;background:var(--signal);transform-origin:left}
+  a.bar i{background:var(--data-color)}
+  .bar.muted i{opacity:.32}
+  .bar:is(:hover,:focus-visible){color:var(--primary-color);font-weight:700}
+  @media(prefers-reduced-motion:no-preference){
+    .bar i{animation:grow var(--dur-4) var(--ease-out);transition:transform var(--dur-2),width var(--dur-3),opacity var(--dur-2)}
+    .bar:is(:hover,:focus-visible) i{transform:scaleY(1.5);opacity:1}
+    .plot svg{animation:trace .8s var(--ease-out)}
+    @keyframes grow{from{transform:scaleX(0)}}
+    @keyframes trace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  }
   .stats-filter {
     display: flex;
     flex-wrap: wrap;
@@ -546,38 +289,4 @@
     color: var(--grey-0);
   }
 
-  .charts-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-  }
-
-  .chart-card {
-    border-radius: var(--radius-lg, 14px);
-    padding: 1rem 0.9rem 0.75rem;
-    min-width: 0;
-  }
-
-  .chart-canvas {
-    width: 100%;
-    height: 320px;
-  }
-
-  .chart-canvas--trend {
-    height: 360px;
-  }
-
-  .chart-canvas--tall {
-    height: 360px;
-  }
-
-  @media (min-width: 56rem) {
-    .charts-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .chart-card--wide {
-      grid-column: 1 / -1;
-    }
-  }
 </style>

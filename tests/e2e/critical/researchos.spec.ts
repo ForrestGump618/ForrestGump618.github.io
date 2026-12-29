@@ -11,7 +11,7 @@ test("@critical @responsive Research OS 从首页进入产品介绍并查看下�
   await expect(page).toHaveURL("/projects/researchos/");
   await expect(page.getByRole("link", { name: `下载 ${researchOS.version}` })).toHaveAttribute(
     "href",
-    `https://github.com/ForrestGump618/ResearchOS/releases/tag/${researchOS.version}`,
+    "#downloads",
   );
   await expect(page.locator("main")).not.toContainText("下载练习表");
   await page.getByRole("link", { name: /阅读开发手记/ }).click();

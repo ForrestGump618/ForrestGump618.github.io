@@ -2,7 +2,6 @@
 
 <script lang="ts">
   import { onDestroy, onMount, tick } from "svelte";
-  import { currentLocale, getT } from "@/i18n";
   import { lockBodyScroll } from "@/toolkit/ui/scrollLock";
 
   let container = $state<HTMLElement | null>(null);
@@ -23,7 +22,7 @@
 
   type PreviewImage = { src: string; alt: string };
   type PreviewImageCandidate = PreviewImage & { element: HTMLImageElement };
-  const t = getT(currentLocale);
+  const labels = document.body.dataset;
 
   let releaseBodyScrollLock: (() => void) | null = null;
 
@@ -340,7 +339,7 @@
 <dialog
   bind:this={dialogElement}
   class="image-zoom-overlay {isOpen ? '' : 'hidden'} {isClosing ? 'closing' : ''}"
-  aria-label={previewAlt || t("imageZoom.dialog")}
+  aria-label={previewAlt || labels.zoomDialog}
   onclick={handleOverlayClick}
   onclose={() => {
     if (!dialogElement?.open && (isOpen || isClosing)) {
@@ -358,7 +357,7 @@
     <button
       type="button"
       class="image-zoom-nav image-zoom-nav-prev"
-      aria-label={t("imageZoom.previous")}
+      aria-label={labels.zoomPrevious}
       onclick={showPreviousPreview}
     >
       ‹
@@ -367,7 +366,7 @@
   <button
     type="button"
     class="image-zoom-close"
-    aria-label={t("imageZoom.close")}
+    aria-label={labels.zoomClose}
     onclick={requestClosePreview}
   >
     ×
@@ -402,7 +401,7 @@
     <button
       type="button"
       class="image-zoom-nav image-zoom-nav-next"
-      aria-label={t("imageZoom.next")}
+      aria-label={labels.zoomNext}
       onclick={showNextPreview}
     >
       ›

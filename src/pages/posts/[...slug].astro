@@ -1,4 +1,5 @@
 ---
+import "@/styles/mdx-components.css";
 /**
  * 文章详情页：编辑式长文阅读。
  * 结构：面包屑 → 标题区 → 封面（真实图片才显示）→ 正文 + 右侧目录 → 标签 → 相关阅读 → 版权 → 上下篇 → 评论。
@@ -6,6 +7,8 @@
 import {summarySource} from "@/toolkit/posts/summary"
 import summaries from "@/data/summaries.json"
 import Cohorts from "@/components/post/Cohorts.astro"
+import ReadingList from "@/components/post/ReadingList.astro";
+import { relatedScore } from "@/toolkit/posts/discovery";
 import Layout from "@/layouts/Layout.astro";
 import Breadcrumb from "@/components/post/Breadcrumb.astro";
 import PostFooter from "@/components/post/PostFooter.astro";
@@ -56,7 +59,6 @@ export async function getStaticPaths() {
       const nextPost =
         index < sortedPosts.length - 1 ? sortedPosts[index + 1] : undefined;
 
-      const categories = post.data.categories ?? [];
       const selfHref = toPostHref(post.id);
       const decodedSelfHref = decodeURI(selfHref);
       const selfPathNoSlash = decodedSelfHref.replace(/\/$/, "");
@@ -96,22 +98,18 @@ export async function getStaticPaths() {
           category: p.data.categories?.[0],
         }));
 
-      const relatedPosts =
-        categories.length > 0
-          ? sortedPosts
-              .filter(
-                (p) =>
-                  p.id !== post.id &&
-                  p.data.categories?.some((category) => categories.includes(category)),
-              )
-              .slice(0, 6)
-              .map((p) => ({
-                slug: p.id,
-                title: p.data.title,
-                date: p.data.date,
-                category: p.data.categories?.[0],
-              }))
-          : [];
+      const relatedPosts = sortedPosts
+        .filter(p=>p.id!==post.id && !p.data.encrypted)
+        .map(p=>({p,score:relatedScore(post.data,p.data)}))
+        .filter(entry=>entry.score>0)
+        .toSorted((a,b)=>b.score-a.score)
+        .slice(0,6)
+        .map(({p})=>({
+          slug:p.id,
+          title:p.data.title,
+          date:p.data.date,
+          category:p.data.categories?.[0],
+        }));
 
       let encryptedContent: EncryptedData | undefined;
       let encryptedToc: EncryptedData | undefined;
@@ -396,9 +394,8 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
       <header class="post-head">
         {post.data.categories && post.data.categories.length > 0 && (
           <p class="post-head__eyebrow">
-            {post.data.topic} · {post.data.kind} {post.data.categories.filter(c=>c!==post.data.topic&&c!==post.data.kind&&!["科研工具","工具","开源","医学课程"].includes(c)).map((category) => (
-              <a href={`/categories/${encodeURIComponent(category)}/`}>{category}</a>
-            ))}
+            {post.data.topic && <a href={toCategoryHref(post.data.topic)}>{post.data.topic}</a>}
+            {post.data.kind && <> · <a href={"/archives/?kind="+encodeURIComponent(post.data.kind)}>{post.data.kind}</a></>}
           </p>
         )}
 
@@ -422,6 +419,10 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
             <span>{stats.wordCount.toLocaleString("zh-CN")} 字</span>
           )}
         </p>
+        {!isEncrypted && <div class="reading-tools" data-pagefind-ignore>
+          <ReadingList id={post.id} title={post.data.title}/>
+          <a href="/archives/?saved=1">我的待读 →</a>
+        </div>}
       </header>
 
       {aiSummary && <AiSummaryCard summary={aiSummary}/>}
@@ -449,6 +450,7 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
             class="body md"
             itemprop="articleBody"
             id="article-body"
+            data-encrypted-article={isEncrypted || undefined}
           >
             {
               isEncrypted && encryptedContent ? (
@@ -581,11 +583,19 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
 </Layout>
 
 <style>
+.reading-tools{display:flex;align-items:center;gap:1rem;font-size:.875rem;margin-top:1rem}
+.reading-tools a,.post-head__eyebrow a{color:inherit;border:none;text-decoration:none}
+.reading-tools a:hover,.post-head__eyebrow a:hover{color:var(--primary-color);text-decoration:underline}
 .series-nav{display:flex;gap:.6rem 1rem;flex-wrap:wrap;align-content:start;align-items:baseline;font-size:.88rem}
 .series-nav a{color:var(--text-color-muted);line-height:1.6}
 .series-nav [aria-current]{color:var(--primary-color);font-weight:bold}
+@media(min-width:1100px) and (max-width:1179.98px){
+  .article-layout.with-series .series-nav{grid-column:1/-1}
+  .article-layout.with-series .article-body{grid-column:1}
+}
 @media(min-width:1180px){
 .article-layout.with-series{grid-template-columns:10rem minmax(0,1fr) 12rem;gap:2rem}
+.article-layout.with-series.article-layout--solo{grid-template-columns:10rem minmax(0,1fr)}
 .series-nav{position:sticky;top:6rem;align-self:start;flex-direction:column;max-height:calc(100vh - 7rem);overflow:auto}
 }
 </style>

@@ -2,8 +2,10 @@
 title: scPagwas——整合scRNA和GWAS识别疾病的驱动基因和关键细胞类型
 tags:
   - 单细胞测序
-  - 生物信息学
   - GWAS
+  - 细胞类型注释
+legacyTags:
+  - 生物信息学
 date: 2023-08-25
 categories:
   - 生物信息学

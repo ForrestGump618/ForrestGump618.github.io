@@ -2,8 +2,10 @@
 title: HEXO博客的轮播栏
 date: 2024-03-26
 tags:
+  - Hexo
+  - 博客
+legacyTags:
   - 计算机
-  - HEXO
 categories:
   - 开源
 

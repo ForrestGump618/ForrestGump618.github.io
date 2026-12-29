@@ -3,7 +3,8 @@ title: celltogwas：细胞类型注释到基因组的工具包
 date: 2023-08-19
 tags:
   - GWAS
-  - python
+  - Python
+  - 细胞类型注释
 categories:
   - 生物信息学
 

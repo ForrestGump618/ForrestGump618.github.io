@@ -26,6 +26,7 @@ test("@regression 移动端抽屉菜单可打开、导航并关闭", async ({ pa
   const mobileNav = await openMobileMenu(page);
   await expect(mobileNav).toBeVisible();
 
+  await mobileNav.getByRole("button", { name: "关于子菜单" }).click();
   await mobileNav.getByRole("link", { name: "动态" }).click();
   await expect(page).toHaveURL(/\/moments\/$/);
   await expect(page.getByRole("button", { name: "打开菜单" })).toBeVisible();
