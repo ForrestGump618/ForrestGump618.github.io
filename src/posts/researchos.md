@@ -24,7 +24,7 @@ Research OS 是一款开源的个人科研工作台，支持 Windows 和 macOS�
 
 <figure class="md-figure">
   <img src="/images/researchos/milo-113.png" alt="Milo 月计划将 12 月 31 日的联系时间与 1 月 5 日的约定回复日期并列显示" width="2160" height="1350" loading="lazy" />
-  <figcaption>月计划里，已经约好的事可以直接查看。其他建议可逐条加入日历或跳过。</figcaption>
+  <figcaption>月计划里，已经约好的事可以直接查看。其他建议可逐条加入日历或跳过。来源：Research OS v0.11.3 模拟项目截图。</figcaption>
 </figure>
 
 后来，小岑把交付时间延到了 1 月 9 日。我换了会话，把下次联系改到 1 月 6 日下午三点，之后每两天一次，跳过周末。再打开原来的任务，两次约定都在，实验和批次也没变。
@@ -39,7 +39,7 @@ Research OS 是一款开源的个人科研工作台，支持 Windows 和 macOS�
 
 <figure class="md-figure">
   <img src="/images/researchos/chronicle-113.png" alt="Milo 足迹按日期列出两次对话、核对任务和数据字典" width="740" height="680" loading="lazy" />
-  <figcaption>经常聊到的资料排在前面。关注后，资料有了新版本就可以回看变化。</figcaption>
+  <figcaption>经常聊到的资料排在前面。关注后，资料有了新版本就可以回看变化。来源：Research OS v0.11.3 模拟项目截图。</figcaption>
 </figure>
 
 在「记忆」里可以检查和更正偏好。比如我把每周整理数据的时间从周五上午改到周四下午，原来那句「组会摘要先写结论，再列依据」仍然保留。只想核对一篇文章时，把参考范围切到「只看已引用的资料」，这次问答就用手头的材料。
@@ -50,7 +50,7 @@ Research OS 是一款开源的个人科研工作台，支持 Windows 和 macOS�
 
 <figure class="md-figure">
   <img src="/images/researchos/follow-113.png" alt="批次下的任务详情，列出联系人、预计交付、下次联系和沟通记录" width="2160" height="1350" loading="lazy" />
-  <figcaption>另一条示例任务。资料还没到时记下回复，收到后在原任务上结束等待。</figcaption>
+  <figcaption>另一条示例任务。资料还没到时记下回复，收到后在原任务上结束等待。来源：Research OS v0.11.3 模拟项目截图。</figcaption>
 </figure>
 
 会议纪要里定下的待办也可以排进日历。Milo 支持两周、一个月和三个月的阶段计划。遇到改期，先看最新任务，再决定要不要重新规划。
