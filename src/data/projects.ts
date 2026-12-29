@@ -1,7 +1,7 @@
 export const researchOS = {
-  version: "v0.9.2",
+  version: "v0.11.3",
   description:
-    "Research OS 是以课题为中心的智能科研工作空间，连接文献、实验记录、数据分析与日程。内嵌智能体可跨会话跟进计划、调整排期、审阅论文和复算结果。",
+    "把文献、实验批次、数据和写作放进同一个课题。Milo 记住项目里的约定，帮你接着上次的讨论排计划、跟进任务。",
 };
 
 export const projects = [

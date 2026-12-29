@@ -1,5 +1,5 @@
 ---
-title: "Research OS：个人科研工作台 v0.9.2 功能概览"
+title: "Research OS：个人科研工作台 v0.11.3，Milo 记得上次聊到哪儿"
 date: 2026-12-28
 tags: [科研, ResearchOS, 数据分析]
 categories: [工具]
@@ -7,69 +7,59 @@ draft: false
 topic: 计算与开发
 kind: 项目日志
 summaryFromDescription: true
-description: "Research OS 是以课题为中心的开源智能科研工作空间。内嵌智能体可关联文献、实验记录和数据，调用工具安排任务、修订论文并复算结果。v0.9.2 的 DOTS 支持跨会话跟进、最长三个月的阶段规划和 PubMed 订阅更新。"
+description: "Research OS 把文献、实验批次、数据和写作放在同一个课题里。v0.11.3 的 Milo 能接着上次的讨论做计划。协作者改了交付日期，就在原任务里更新约定。材料收齐，跟进也随之结束。"
 ---
 
-**Research OS 是面向科研工作者的开源智能科研工作空间，支持 Windows 和 macOS。** 每个课题都有独立的研究记录。文献批注保留原文页码，实验任务关联方法和产出，分析结果可以追溯到输入数据、处理规则和原始行。
+隔了几天再打开课题，我想先弄清三件事。**上次讨论定了什么？现在还在等谁？哪些事已经办完了？**
 
-内嵌 AI 研究助手可以读取当前课题的资料，调用软件工具更新记录、调整日程和复算数据。**v0.9.2 正式版**进一步支持跨会话跟进，助手可以根据已保存的计划、最新更正和任务状态继续推进课题。
+Research OS 是一款开源的个人科研工作台，支持 Windows 和 macOS。这个版本里，我把原来的「知微」改名为 **Milo**。它记得项目里的约定，也会在回答之前回看任务有没有变化。
 
-[下载 Research OS](https://github.com/ForrestGump618/ResearchOS/releases/latest) · [v0.9.2 更新日志](https://github.com/ForrestGump618/ResearchOS/releases/tag/v0.9.2) · [用户手册](https://github.com/ForrestGump618/ResearchOS/blob/v0.9.2/使用与升级.md) · [GitHub 源码](https://github.com/ForrestGump618/ResearchOS)
+[下载 Research OS](https://github.com/ForrestGump618/ResearchOS/releases/latest) · [v0.11.3 正式版](https://github.com/ForrestGump618/ResearchOS/releases/tag/v0.11.3) · [用户手册](https://github.com/ForrestGump618/ResearchOS/blob/v0.11.3/使用与升级.md) · [GitHub 源码](https://github.com/ForrestGump618/ResearchOS)
 
-## AI 研究助手与工具调用
+## AI 研究助手与 Milo
 
-智能工作台将资料引用、工具调用和操作记录放在同一段会话中。助手可以在当前项目内检索，也可以将参考范围限定为手动引用的资料。选择「只看已引用的资料」后，助手会停用历史会话、阶段计划和文献订阅查询。
+这次我用一项模拟随访研究试了试。组会日期已经定好，第二轮核查还缺一份评分字典。小岑说 1 月 5 日前给我，我想在 12 月 31 日上午十点先问一次。
 
-| 工作模式 | 操作范围                                                               |
-| -------- | ---------------------------------------------------------------------- |
-| 询问     | 只读检索与分析，保留原始记录                                           |
-| 建议     | 生成修改草案，供研究者审阅                                             |
-| 执行     | 按要求创建任务、调整排期、关联资料或保存笔记，外部调用和重要变更需确认 |
-
-执行过程中可以补充要求或撤回尚未提交的安排。回复下方列出实际保存的记录和版本，点击即可核对。停止生成不会撤销外部工具已经执行的操作。
+这两个日期很容易混。一个是**对方答应交付的时间**，另一个是**我下次联系她的时间**。在 Milo 的月计划里，它们出现在同一行。点「查看任务」就能找到原来的沟通记录。
 
 <figure class="md-figure">
-  <img src="/images/researchos/scope-092.png" alt="论文编辑器右侧的助手参考范围菜单，可选当前项目或只看已引用的资料" width="1440" height="850" loading="lazy" />
-  <figcaption>智能工作台的参考范围设置。来源：Research OS v0.9.2</figcaption>
+  <img src="/images/researchos/milo-113.png" alt="Milo 月计划将 12 月 31 日的联系时间与 1 月 5 日的约定回复日期并列显示" width="2160" height="1350" loading="lazy" />
+  <figcaption>月计划里，已经约好的事可以直接查看。其他建议可逐条加入日历或跳过。</figcaption>
 </figure>
 
-## DOTS 跨会话跟进与阶段规划
+后来，小岑把交付时间延到了 1 月 9 日。我换了会话，把下次联系改到 1 月 6 日下午三点，之后每两天一次，跳过周末。再打开原来的任务，两次约定都在，实验和批次也没变。
 
-- **跨会话记忆**　开启后，新会话可以读取当前范围内最近保存的计划，优先参考较新的更正，并核对关联任务的完成状态和最新排期。
-- **阶段计划**　支持两周、一个月和三个月三种周期。自动规划只生成建议，研究者可以逐项建任务或排入日历。
-- **进度提醒**　标记临近截止的任务、前置任务排期晚于后续任务、日程晚于截止日等问题，已安排的任务不再重复提示待排期。
+最后我告诉助手，字典收到了。另开会话问「字典还需要催吗」，它查到任务已经完成，提醒也停了。月计划里几项还没采用的建议，仍然只是建议。
+
+**这次测试用了模拟资料和真实的 DeepSeek 接口。** 共进行 10 轮跨会话对话，另生成一份月计划，中间重启应用两次。40 项检查全部通过，覆盖了偏好更正、排期变动、跟进结束和重启后的记录。测试在同一天完成，日期按场景设置。
+
+### 把上次的讨论找回来
+
+在「足迹」里选近 7 天或 30 天，可以把对话和当时讨论的记录放在一起看。比如上次发现随访表里有重复记录，点「原记录」回到表格相关的任务，点「接着聊」继续上次的问题。
 
 <figure class="md-figure">
-  <img src="/images/researchos/dots-092.png" alt="记忆与关注面板中的 DOTS 三个月计划，每项建议可单独建立任务或排入日历" width="2160" height="1350" loading="lazy" />
-  <figcaption>DOTS 阶段计划与逐项排期。来源：Research OS v0.9.2</figcaption>
+  <img src="/images/researchos/chronicle-113.png" alt="Milo 足迹按日期列出两次对话、核对任务和数据字典" width="740" height="680" loading="lazy" />
+  <figcaption>经常聊到的资料排在前面。关注后，资料有了新版本就可以回看变化。</figcaption>
 </figure>
+
+在「记忆」里可以检查和更正偏好。比如我把每周整理数据的时间从周五上午改到周四下午，原来那句「组会摘要先写结论，再列依据」仍然保留。只想核对一篇文章时，把参考范围切到「只看已引用的资料」，这次问答就用手头的材料。
 
 ## 课题管理与实验记录
 
-一个本地工作区可以管理多个课题。项目总览集中显示最近更新的资料、分析结果、待办、日程和讨论。资产库按课题、类型和状态组织文献、数据集与方法，方便跨课题检索和复用。
+一个课题可以有多项实验，一项实验可以分多批核查。每一批都能关联任务、文件和数据。打开任务能看到它属于哪次实验、哪个批次，还能从这里回到原记录。
 
-项目看板以任务为单位管理实验。每项实验都可以关联设计方案、执行记录和产出。
+<figure class="md-figure">
+  <img src="/images/researchos/follow-113.png" alt="批次下的任务详情，列出联系人、预计交付、下次联系和沟通记录" width="2160" height="1350" loading="lazy" />
+  <figcaption>另一条示例任务。资料还没到时记下回复，收到后在原任务上结束等待。</figcaption>
+</figure>
 
-- **实验设计**　从方法记录生成可复用的模板，登记所需数据、准备清单和前置任务。
-- **执行记录**　跟踪准备进度、开始时间、观察记录和等待原因。送测任务可记录预计回传日期、跟进情况和已收文件。
-- **结果追踪**　将产出和附件关联到实验任务，从任务详情查看结果与来源。
+会议纪要里定下的待办也可以排进日历。Milo 支持两周、一个月和三个月的阶段计划。遇到改期，先看最新任务，再决定要不要重新规划。
 
 ## 文献检索与阅读
 
-在 PubMed 中按关键词、检索式或标识符查找论文，将题录收录到课题或独立资产库。订阅后可按未读论文跟进新发表的研究，重复刷新相同结果不会增加未读数。
+在 PubMed 检索论文，把题录收进课题，再订阅需要长期关注的主题。PDF 阅读器支持全文搜索、高亮、批注和书签。阅读笔记保留文献版本和页码，写到某条结论时，可以回到原文核对。
 
-PDF 阅读器支持全文搜索、高亮、页内批注和书签。批注保留页码，可跳回原文。选中文字后可以检索相关文献，或交给助手整理为阅读笔记。文献列表支持复制引文，以及按 RIS、BibTeX 格式复制题录。
-
-## 科研笔记与论文审阅
-
-笔记可以在所见即所得编辑器和 Markdown 源码之间切换，支持附件、标签、记录关联和 Markdown 正文导出。阅读笔记保留引用的文献版本，讨论记录可以派生后续任务。
-
-论文审阅采用分栏视图，左侧保留原稿，右侧标出每一段的增删内容。研究者可以编辑、采用或拒绝单条建议，提交后可查看修订版本和修改历史。
-
-<figure class="md-figure">
-  <img src="/images/researchos/review-092.png" alt="论文分栏审阅界面，右侧以红绿标出删除和新增的文字，并提供编辑、拒绝和采用操作" width="1440" height="850" loading="lazy" />
-  <figcaption>论文原稿与分段修订建议。来源：Research OS v0.9.2</figcaption>
-</figure>
+写论文时，选中一段交给助手审阅。原稿留在左边，右侧标出增删。每条建议都可以先编辑，再采用或拒绝。提交后可以查看修改历史。
 
 ## 数据分析与复算
 
@@ -84,7 +74,7 @@ Research OS 分别保存数据集、分析方案和每次运行的结果。研�
 
 ## 日历、任务与提醒
 
-看板按状态组织任务，甘特图展示起止日期和依赖关系。日历记录实际占用的时间，同一项实验可以分多个时段安排，所有时段共享任务进度。助手可查询空闲时段、检查冲突并调整日程。
+看板按状态组织任务，甘特图展示起止日期和依赖关系。日历记录实际占用的时间，同一项任务可以分多个时段安排，所有时段共享任务进度。助手可查询空闲时段、检查冲突并调整日程。
 
 开启后台提醒后，关闭窗口会保留托盘应用。完全退出后，只有已交给系统的定时提醒仍可生效。文献更新和自动规划需要应用保持运行。
 
@@ -102,11 +92,11 @@ Research OS 分别保存数据集、分析方案和每次运行的结果。研�
 
 ## 下载与使用
 
-| 平台            | v0.9.2 正式版                                                                                                                                                                                                                                            | 系统与发行说明                                                  |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Windows x64     | [安装程序](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.9.2/Research-OS-0.9.2-Windows-x64-Setup.exe) · [免安装包](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.9.2/Research-OS-0.9.2-Windows-x64-Portable.zip) | 需要 Edge WebView2，未做发行商签名                              |
-| macOS 12 及以上 | [Universal 通用包](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.9.2/Research-OS-0.9.2-macOS-Universal.zip)                                                                                                                          | 已核对 Apple Silicon 和 Intel 双架构，尚未公证或在 Mac 真机验证 |
+| 平台            | v0.11.3 正式版                                                                                                                                                                                                                                               | 系统与发行说明                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| Windows x64     | [安装程序](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.11.3/Research-OS-0.11.3-Windows-x64-Setup.exe) · [免安装包](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.11.3/Research-OS-0.11.3-Windows-x64-Portable.zip) | 需要 Edge WebView2，未做发行商签名                              |
+| macOS 12 及以上 | [Universal 通用包](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.11.3/Research-OS-0.11.3-macOS-Universal.zip)                                                                                                                            | 已核对 Apple Silicon 和 Intel 双架构，尚未公证或在 Mac 真机验证 |
 
-升级前请在「设置 → 工作区」创建独立备份。下载后可对照 [SHA-256 校验清单](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.9.2/SHA256SUMS.txt) 核验文件。
+升级前请在「设置 → 工作区」创建独立备份。下载后可对照 [SHA-256 校验清单](https://github.com/ForrestGump618/ResearchOS/releases/download/v0.11.3/SHA256SUMS.txt) 核验文件。
 
-[DOTS 功能与验收记录](https://github.com/ForrestGump618/ResearchOS/blob/v0.9.2/docs/dots-0.9.2.md) · [开发者文档](https://github.com/ForrestGump618/ResearchOS/blob/v0.9.2/app/README.md) · [全部历史版本](https://github.com/ForrestGump618/ResearchOS/releases/)
+[Milo 使用与验收记录](https://github.com/ForrestGump618/ResearchOS/blob/v0.11.3/docs/milo-0.11.3.md) · [开发者文档](https://github.com/ForrestGump618/ResearchOS/blob/v0.11.3/app/README.md) · [全部历史版本](https://github.com/ForrestGump618/ResearchOS/releases/)

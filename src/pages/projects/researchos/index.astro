@@ -1,7 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { Image } from "astro:assets";
-import overview from "@/assets/images/researchos-project-092.png";
+import overview from "@/assets/images/researchos-project-113.png";
 import { researchOS } from "@/data/projects";
 
 const { version, description } = researchOS;
@@ -18,17 +18,17 @@ const release = `${repo}/releases/tag/${version}`;
         <a href="/posts/researchos/">查看功能介绍 →</a>
         <a href={repo}>GitHub ↗</a>
       </nav>
-      <Image src={overview} alt="Research OS 项目总览中的优先事项、研究资料、任务与日程" widths={[480, 840, 1440]} sizes="(max-width: 960px) 94vw, 960px" loading="eager" />
+      <Image src={overview} alt="Research OS 日程与任务，右侧助手列出新建的实验、批次和任务" widths={[480, 840, 1440]} sizes="(max-width: 960px) 94vw, 960px" loading="eager" />
     </section>
     <section data-scroll-reveal>
-      <h2>内嵌智能体与 DOTS 阶段规划</h2>
-      <p>研究助手可以在当前课题内检索资料、创建任务、调整日程和复算数据。开启跨会话跟进后，DOTS 会参考最近的更正和任务状态，区分已安排的事项与待采用的建议。</p>
-      <p>阶段计划支持两周、一个月和三个月。研究者可以逐项选择要执行的建议，建立任务或排入日历。</p>
-      <img src="/images/researchos/dots-092.png" width="2160" height="1350" loading="lazy" alt="DOTS 三个月计划与任务、日历操作" />
+      <h2>Milo 记得上次的约定</h2>
+      <p>换个会话，照样可以问「评分字典还在等谁？」Milo 会核对任务和最近的沟通记录，把下次联系与预计交付分开。改期沿用原任务，材料收齐就结束跟进。</p>
+      <p>回看近 7 天或 30 天的项目足迹，再安排接下来两周、一个月或三个月的工作。计划里的建议可以逐项采用、跳过或恢复。</p>
+      <img src="/images/researchos/milo-113.png" width="2160" height="1350" loading="lazy" alt="Milo 近况与一个月的随访复核计划" />
     </section>
     <section data-scroll-reveal>
       <h2>项目管理与实验记录</h2>
-      <p>在项目看板中管理实验设计、准备清单、前置任务和执行记录。甘特图展示任务依赖，同一项实验可以分多个时段排入日历。实验产出、附件和送测进度保留在对应任务下。</p>
+      <p>把实验拆成批次，给每一批关联任务和资料。清单里看今天要做的事，时间线上看任务依赖。遇到延期，可以从任务回查沟通记录和对应批次。</p>
     </section>
     <section data-scroll-reveal>
       <h2>文献管理与论文审阅</h2>
