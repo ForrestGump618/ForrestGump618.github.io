@@ -64,7 +64,7 @@ test("@regression 章节链接复制有 toast 反馈", async ({ page, context, b
   if (browserName === "chromium") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   }
-  await page.goto(POSTS.researchOS);
+  await page.goto(POSTS.linger);
   const copyButton = page.locator(".post-content h2 .heading-copy").first();
   await copyButton.scrollIntoViewIfNeeded();
   await copyButton.click();
@@ -74,7 +74,7 @@ test("@regression 章节链接复制有 toast 反馈", async ({ page, context, b
 });
 
 test("@regression 目录高亮随滚动前进与回退，指示条可见", async ({ page }) => {
-  await page.goto(POSTS.researchOS);
+  await page.goto(POSTS.linger);
   const links = page.locator(".toc--desktop .toc__item a");
   expect(await links.count()).toBeGreaterThan(2);
   const indicator = page.locator(".toc--desktop .toc__indicator");

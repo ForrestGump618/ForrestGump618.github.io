@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { POSTS } from "../support/routes";
 
 test("@critical 文章目录可跳转并高亮当前章节", async ({ page }) => {
-  await page.goto(POSTS.researchOS);
+  await page.goto(POSTS.linger);
 
   const tocLinks = page.locator(".toc--desktop .toc__item a");
   await expect(tocLinks.first()).toBeVisible();

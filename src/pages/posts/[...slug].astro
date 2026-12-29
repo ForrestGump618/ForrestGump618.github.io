@@ -427,7 +427,7 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
 
       {aiSummary && <AiSummaryCard summary={aiSummary}/>}
       {post.data.doi && <p class="research-links"><a href={"https://doi.org/"+post.data.doi}>原始论文 · DOI {post.data.doi} ↗</a></p>}
-      {post.data.kind==="项目日志" && <p class="research-links"><a href="/projects/">全部项目</a>{post.id==="researchos"&&<a href="/projects/researchos/">Research OS 概览与下载</a>}</p>}
+      {post.data.kind==="项目日志" && <p class="research-links"><a href="/projects/">全部项目</a></p>}
       {hasHeroImage && !post.data.series && (
         <figure class="post-cover">
           <CoverMedia

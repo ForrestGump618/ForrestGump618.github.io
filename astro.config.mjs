@@ -66,7 +66,7 @@ export default defineConfig({
   site: "https://forrestgump618.github.io",
   trailingSlash: "always",
   redirects: {
-    "/posts/eve/": "/posts/researchos/",
+    "/posts/eve/": "/projects/researchos/",
     "/projects/eve/": "/projects/researchos/",
   },
   build: {

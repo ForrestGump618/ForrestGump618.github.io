@@ -50,15 +50,6 @@ export const postCovers: Record<string, CoverSpec> = {
     credit: "素问仓库截图（Apache-2.0）",
     mode: "fit",
   },
-  researchos: {
-    kind: "scientific",
-    image: "assets/images/researchos-overview-100.png",
-    alt: "Research OS 数据页里的课题文件和「从目录建项目」入口",
-    caption: "从已有的课题目录建项目",
-    credit: "Research OS v1.0.0",
-    mode: "fit",
-    band: true,
-  },
   "【转载文章】影像组学的研究思路": {
     kind: "typographic",
     kicker: "转载 · 影像组学",

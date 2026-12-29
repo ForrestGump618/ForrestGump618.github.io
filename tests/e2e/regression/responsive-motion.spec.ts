@@ -100,7 +100,7 @@ test("@regression @responsive 冷启动搜索按一次即打开，关闭后恢�
   await expect(trigger).toBeEnabled();
   const input = dialog.locator("pagefind-input input");
   await expect(input).toBeFocused();
-  await input.fill("Research OS");
+  await input.fill("LINGER");
   await expect(dialog.locator("pagefind-results a").first()).toBeVisible();
   expect(heavyLoads.length).toBeGreaterThan(0);
 
@@ -287,7 +287,7 @@ test("@regression @responsive 系统减少动画偏好作用于菜单和搜索",
 });
 
 test("@regression @responsive 文章图片可键盘预览，退出后可以立即再次打开", async ({ page }) => {
-  await page.goto(POSTS.researchOS);
+  await page.goto(POSTS.linger);
   const image = page.locator(".post-content image-zoom img[tabindex='0']").first();
   // 首张触发图可能是懒加载外部徽章：先滚入视口触发加载，
   // 避免 WebKit 在并行争用下对未加载懒图判 hidden

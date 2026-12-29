@@ -9,7 +9,6 @@ export default defineConfig({
   // 首页是聚合落地页：最新列表只展示 6 条，分页统一放在归档
   home: {
     pageSize: 6,
-    featuredPostId: "researchos",
   },
 
   brand: {

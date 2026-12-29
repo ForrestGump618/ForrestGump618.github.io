@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { POSTS } from "../support/routes";
 
 test("@critical 文章页封面应展示文章真实配图与来源", async ({ page }) => {
-  const response = await page.goto(POSTS.researchOS);
+  const response = await page.goto(POSTS.linger);
   expect(response?.ok()).toBeTruthy();
 
   const cover = page.locator("figure.post-cover img").first();
@@ -14,10 +14,15 @@ test("@critical 文章页封面应展示文章真实配图与来源", async ({ p
   expect(naturalWidth).toBeGreaterThan(0);
 
   const alt = await cover.getAttribute("alt");
-  expect(alt).toContain("Research OS");
+  expect(alt).toContain("LINGER");
 
-  // 正文图的图注需要标明来源，避免把学术图当装饰图使用
-  await expect(page.locator(".article-body figcaption").first()).toContainText("来源");
+  const caption = page.locator("figure.post-cover figcaption").first();
+  await expect(caption).toBeVisible();
+  await expect(caption).toContainText("图源：文章原图");
+  await expect(page.locator(".article-body image-zoom img").first()).toHaveAttribute(
+    "alt",
+    /LINGER/,
+  );
 });
 
 test("@critical 科研图表封面应完整展示而非裁切", async ({ page }) => {
@@ -37,7 +42,7 @@ test("@critical 科研图表封面应完整展示而非裁切", async ({ page })
 });
 
 test("@critical 文章上下篇导航可跳转", async ({ page }) => {
-  await page.goto(POSTS.researchOS);
+  await page.goto(POSTS.linger);
 
   const nav = page.locator(".post-nav");
   await expect(nav).toBeVisible();

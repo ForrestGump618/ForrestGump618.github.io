@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { settleEntrance } from "../support/entrance";
+import { POSTS } from "../support/routes";
 
 test("@critical @responsive 学科、关键词与体裁的组合在刷新和历史导航后保持一致", async ({
   page,
@@ -29,17 +30,17 @@ test("@critical @responsive 学科、关键词与体裁的组合在刷新和历�
   await page.goBack();
   await expect(current).toHaveCount(1);
   await page.goForward();
-  await expect(current).toHaveCount(51);
+  await expect(current).toHaveCount(50);
 });
 
 test("@critical @responsive 待读清单在文章和归档间同步，可移除", async ({ page }) => {
-  await page.goto("/posts/researchos/");
+  await page.goto(POSTS.bioLib);
   const save = page.locator(".reading-tools .save-note");
   await save.click();
   await expect(save).toHaveAttribute("aria-pressed", "true");
   await page.locator(".reading-tools a").click();
   await expect(page.locator("[data-tl-item]:visible")).toHaveCount(1);
-  await expect(page.locator("[data-tl-item]:visible")).toContainText("Research OS");
+  await expect(page.locator("[data-tl-item]:visible")).toContainText("BioLib");
   await expect(page.locator("#copy-archive")).toBeHidden();
   await page.locator("[data-tl-item]:visible button").click();
   await expect(page.locator("#matches")).toContainText("还是空的");
@@ -62,7 +63,10 @@ test("@critical @responsive 搜索区分应用、手记、教程和 GEO 记录�
   await input.fill("ResearchOS");
   await expect(rows.first().locator(".sp__row-title")).toHaveText("Research OS");
   await expect(rows.filter({ hasText: "复算教程" })).toHaveCount(1);
-  await expect(rows.filter({ hasText: "手记" }).first()).toBeVisible();
+  await expect(rows.filter({ hasText: "手记" })).toHaveCount(0);
+  await input.fill("BioLib");
+  await expect(rows.first().locator(".sp__row-title")).toHaveText("BioLib");
+  await expect(rows.filter({ hasText: "形式化生物学与自动发现" })).toContainText("手记");
   await input.fill("GSE169246");
   await expect(rows.first()).toContainText("队列");
   await input.press("Enter");

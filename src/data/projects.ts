@@ -1,6 +1,5 @@
 export const researchOS = {
   version: "v1.0.0",
-  downloadVersion: "v0.11.4",
   description:
     "从已有的课题目录开始。让 AI 助手整理文件、分析数据、审阅稿件，把每次分析用的原表、程序和结果保存在一起。",
 };
@@ -12,7 +11,7 @@ export const projects = [
     text: `从已有目录建项目，让 AI 助手整理资料、分析数据、记录过程和结果。${researchOS.version}`,
     href: "/projects/researchos/",
     action: { label: "随访数据复算", href: "/projects/researchos/tutorial/" },
-    article: "researchos",
+    article: "",
     repo: "ResearchOS",
     color: "var(--signal)",
   },
