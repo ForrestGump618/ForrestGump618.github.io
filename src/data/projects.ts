@@ -1,7 +1,7 @@
 export const researchOS = {
-  version: "v0.11.3",
+  version: "v0.11.4",
   description:
-    "把文献、实验批次、数据和写作放进同一个课题。Milo 记住项目里的约定，帮你接着上次的讨论排计划、跟进任务。",
+    "从一张随访表到一份组会记录，保留每次核算的原表、批次和结果。与助手直接对话，用 Milo 回看讨论、跟进任务。",
 };
 
 export const projects = [

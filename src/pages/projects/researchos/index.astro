@@ -1,7 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { Image } from "astro:assets";
-import overview from "@/assets/images/researchos-project-113.png";
+import overview from "@/assets/images/researchos-project-114.png";
 import { researchOS } from "@/data/projects";
 
 const { version, description } = researchOS;
@@ -11,20 +11,20 @@ const release = `${repo}/releases/tag/${version}`;
 <Layout pageTitle="Research OS" seoTitle={`Research OS ${version}`} description={`${version} 正式版。${description}`}>
   <div class="wrap research-list">
     <section>
-      <h2>研究记录与结果追溯</h2>
-      <p>从一项实验可以查到使用的方法与产出，从一条分析结果可以追溯到输入版本、处理规则和原始记录。</p>
+      <h2>从一次核算回到原表</h2>
+      <p>在项目里导入数据，打开右侧助手，按 Enter 直接发送问题。结果保存在对应批次，可以回查原表，也能按同一套规则复算。</p>
       <nav class="research-links" aria-label="Research OS 项目入口">
         <a href={release}>下载 {version} 正式版 ↗</a>
-        <a href="/posts/researchos/">查看功能介绍 →</a>
+        <a href="/posts/researchos/">查看功能介绍与随访示例 →</a>
         <a href={repo}>GitHub ↗</a>
       </nav>
-      <Image src={overview} alt="Research OS 日程与任务，右侧助手列出新建的实验、批次和任务" widths={[480, 840, 1440]} sizes="(max-width: 960px) 94vw, 960px" loading="eager" />
+      <Image src={overview} alt="Research OS 中的随访评分原表、分析结果与右侧助手的复算入口" widths={[480, 840, 1440]} sizes="(max-width: 960px) 94vw, 960px" loading="eager" />
     </section>
     <section data-scroll-reveal>
-      <h2>Milo 记得上次的约定</h2>
-      <p>换个会话，照样可以问「评分字典还在等谁？」Milo 会核对任务和最近的沟通记录，把下次联系与预计交付分开。改期沿用原任务，材料收齐就结束跟进。</p>
+      <h2>用 Milo 接着上次的讨论</h2>
+      <p>上周核对到哪一行？打开项目足迹，从对话回到原记录。资料还没收齐时，单独记下下次联系时间和对方答应的交付日期。</p>
       <p>回看近 7 天或 30 天的项目足迹，再安排接下来两周、一个月或三个月的工作。计划里的建议可以逐项采用、跳过或恢复。</p>
-      <img src="/images/researchos/milo-113.png" width="2160" height="1350" loading="lazy" alt="Milo 近况与一个月的随访复核计划" />
+      <img src="/images/researchos/chronicle-114.png" width="740" height="680" loading="lazy" alt="Milo 近七天的讨论和关联任务" />
     </section>
     <section data-scroll-reveal>
       <h2>项目管理与实验记录</h2>
