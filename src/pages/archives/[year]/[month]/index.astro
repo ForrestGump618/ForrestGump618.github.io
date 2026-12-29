@@ -70,6 +70,7 @@ const nextMonth = monthsInYear[monthIndex + 1];
 <Layout
   pageTitle={`${year} 年 ${month} 月归档`}
   eyebrow="归档"
+  pageCount={sortedPosts.length}
   description={`${year} 年 ${month} 月共 ${sortedPosts.length} 篇文章。`}
 >
   <div class="wrap archive-page">

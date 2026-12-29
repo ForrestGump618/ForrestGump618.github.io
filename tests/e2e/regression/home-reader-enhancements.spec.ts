@@ -36,7 +36,7 @@ test("@regression 收藏页即时检索、计数与空态恢复", async ({ page 
   const items = page.locator("[data-stars-item]");
   const total = await items.count();
   expect(total).toBeGreaterThan(0);
-  await expect(count).toHaveText(`共 ${total} 项精选`);
+  await expect(count).toHaveText(`共 ${total} 项工具`);
 
   await page.locator('select[data-field="use"]').selectOption({ label: "查数据" });
   await expect(page.locator("[data-stars-item]:visible").first()).toHaveAttribute(
@@ -56,7 +56,7 @@ test("@regression 收藏页即时检索、计数与空态恢复", async ({ page 
 
   await page.locator("[data-stars-reset]").click();
   await expect(page.locator("[data-stars-empty]")).toBeHidden();
-  await expect(count).toHaveText(`共 ${total} 项精选`);
+  await expect(count).toHaveText(`共 ${total} 项工具`);
   await expect(input).toBeFocused();
 });
 

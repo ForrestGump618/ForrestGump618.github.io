@@ -210,13 +210,18 @@
   </section>
 </div>
 <style>
-  .trend,.charts-grid section{border-top:2px solid var(--text-color);padding-top:1.2rem;min-width:0}
+  .trend,.charts-grid section{margin-top:var(--section-gap);min-width:0}
   h2{font:750 1.3rem/1.4 var(--font-sans);margin:0 0 1rem}
   header,.dates,.ranges{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
   header h2{margin:0 auto 0 0}
   header button,.bar{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0}
   header button{color:var(--primary-color);font-weight:600}
-  header button:disabled{color:var(--text-color-muted);cursor:default}
+  header button:disabled{visibility:hidden;cursor:default}
+  @media (max-width:40rem){
+    header {display:grid;grid-template-columns:1fr auto;gap:.55rem}
+    header button{grid-column:2;grid-row:1;font-size:.92rem}
+    output{grid-column:1/-1;font-size:.95rem}
+  }
   output,.bar b{font-variant-numeric:tabular-nums;color:var(--data-color);font-weight:700}
   .plot{position:relative;height:clamp(10rem,22vw,15rem);margin:1.75rem .5rem .5rem 2rem;border-block:var(--hairline);touch-action:pan-y;cursor:crosshair}
   .plot svg{display:block;width:100%;height:100%;overflow:visible}
@@ -232,7 +237,7 @@
   input{flex:1;min-width:0;cursor:pointer}
   summary{cursor:pointer;width:fit-content}
   .month-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.65rem;margin-top:1rem}
-  .charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:clamp(2rem,5vw,4rem);margin-top:2rem}
+  .charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:0 clamp(2rem,5vw,4rem);margin-top:0}
   .bar{display:grid;grid-template-columns:7.5rem minmax(0,1fr) 2rem;gap:.7rem;align-items:center;min-height:2.5rem;width:100%;text-align:left;font-size:.93rem;text-decoration:none}
   .bar b{text-align:right}
   .bar i{height:.7rem;background:var(--signal);transform-origin:left}

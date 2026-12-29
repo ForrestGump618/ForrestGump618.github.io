@@ -121,7 +121,7 @@ const totalPosts = publishedPosts.length;
                   <span class="cat-card__name">{entry.name}</span>
                   <span class="cat-card__meta">
                     <span class="cat-card__count">{entry.count}</span>
-                    <span class="cat-card__unit">篇文章</span>
+                    <span class="cat-card__unit">篇</span>
                   </span>
                 </span>
               </a>
@@ -148,8 +148,9 @@ const totalPosts = publishedPosts.length;
 </Layout>
 
 <style>
-  .categories-page {
-    padding-top: clamp(1rem, 3vw, 2rem);
+  .categories-page nav {
+    margin-bottom: 1.8rem;
+    row-gap: .85rem;
   }
 
   .cat-grid {
@@ -233,9 +234,8 @@ const totalPosts = publishedPosts.length;
 
   .cat-card__posts {
     margin: 1rem 0 0;
-    padding: 0.85rem 0 0;
+    padding: 0;
     list-style: none;
-    border-top: var(--hairline);
   }
 
   .cat-card__posts li + li {

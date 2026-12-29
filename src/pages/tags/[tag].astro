@@ -39,6 +39,7 @@ const postsWithTag = (legacy ? publishedPosts.filter((post) => post.data.legacyT
 <Layout
   pageTitle={tag}
   eyebrow={legacy ? "历史标签" : "关键词"}
+  pageCount={postsWithTag.length}
   description={`带有「${tag}」标签的 ${postsWithTag.length} 篇文章。`}
 >
   <div class="wrap taxonomy-page">

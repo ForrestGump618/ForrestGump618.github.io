@@ -8,7 +8,7 @@ export const projects = [
   {
     name: "Research OS",
     brief: `智能科研工作台 ${researchOS.version}`,
-    text: `${researchOS.version} 正式版。${researchOS.description}`,
+    text: `在同一课题中管理实验、文献和稿件。当前版本 ${researchOS.version}。`,
     href: "/projects/researchos/",
     action: { label: "随访数据复算", href: "/projects/researchos/tutorial/" },
     article: "researchos",
@@ -18,7 +18,7 @@ export const projects = [
   {
     name: "AI4S Medicine",
     brief: "追踪医学 AI 论文与预印本",
-    text: "按研究方向追踪预印本、期刊论文和试验注册，回到原文核对每一条记录。",
+    text: "按研究方向跟踪医学 AI 论文、预印本和试验登记。",
     href: "https://forrestgump618.github.io/ai4s-medicine-hot/",
     action: { label: "研究追踪", href: "#/watch" },
     article: "ai4s-medicine-医学-ai-研究雷达",
@@ -28,7 +28,7 @@ export const projects = [
   {
     name: "临床证据雷达",
     brief: "临床试验与指南追踪",
-    text: "从临床问题出发，查找试验、指南、会议和新药的近期动态。",
+    text: "查找临床试验、指南、会议报告和新药动态。",
     href: "https://forrestgump618.github.io/clinical-evidence-radar/",
     action: { label: "方法与信源", href: "#/about" },
     article: "",

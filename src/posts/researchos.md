@@ -1,5 +1,5 @@
 ---
-title: "Research OS：我为什么要为自己开发一个科研工作台"
+title: "Research OS：让科研All in ai"
 date: 2026-12-28
 tags:
   - ResearchOS

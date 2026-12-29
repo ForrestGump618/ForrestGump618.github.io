@@ -13,16 +13,7 @@ const description = "欢迎交流生物信息学、临床医学、深度学习�
 
 <Layout pageTitle={pageTitle} description={description}>
   <div class="wrap guestbook">
-    <div class="guestbook__intro glass">
-      <ul class="guestbook__tips">
-        <li>填写昵称与邮箱可在收到回复时获得邮件提醒，无需注册即可留言。</li>
-        <li>支持 Markdown 语法与代码块；如发现文章勘误或失效链接，欢迎直接指出。</li>
-        <li>交流科研工具（如 Research OS）或合作探讨，也可直接发邮件至 <a href="mailto:qingyuanzhuang2025@gmail.com">qingyuanzhuang2025@gmail.com</a>。</li>
-      </ul>
-    </div>
-
-    <section class="guestbook__comments" aria-labelledby="guestbook-comments-title">
-      <h2 class="guestbook__title" id="guestbook-comments-title">留言交流</h2>
+    <section class="guestbook__comments" aria-label="留言交流">
       <div id="comments" class="comment">
         <WalineComments
           client:visible
@@ -34,6 +25,7 @@ const description = "欢迎交流生物信息学、临床医学、深度学习�
         />
       </div>
     </section>
+    <a class="mail" href="mailto:qingyuanzhuang2025@gmail.com"><span class="i-ri-mail-line" aria-hidden="true"></span> 邮件联系</a>
   </div>
 </Layout>
 
@@ -42,47 +34,5 @@ const description = "欢迎交流生物信息学、临床医学、深度学习�
     max-width: min(56rem, calc(100% - 2 * var(--gutter, 1.5rem)));
   }
 
-  .guestbook__intro {
-    margin-bottom: 2rem;
-    padding: 1rem 1.25rem;
-    border-radius: var(--radius-lg, 14px);
-  }
-
-  .guestbook__tips {
-    margin: 0;
-    padding-left: 1.25rem;
-    list-style: disc;
-  }
-
-  .guestbook__tips li {
-    margin: 0.35rem 0;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.88rem;
-    line-height: 1.75;
-    color: var(--text-color-muted);
-  }
-
-  .guestbook__tips li::marker {
-    color: var(--primary-color);
-  }
-
-  .guestbook__tips a {
-    color: var(--primary-color);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  .guestbook__comments {
-    margin-top: 2rem;
-  }
-
-  .guestbook__title {
-    margin: 0 0 1rem;
-    padding-bottom: 0.55rem;
-    border-bottom: var(--hairline);
-    font-family: var(--font-serif, serif);
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--text-color);
-  }
+  .mail {display:inline-flex;align-items:center;gap:.55rem;margin-top:1.75rem;font-weight:600;color:var(--primary-color)}
 </style>

@@ -136,12 +136,11 @@ const modules = [
  .hero-image{padding:clamp(.8rem,2.1vw,2rem);background:linear-gradient(126deg,#dae5ed,#f4f3f0 70%,#e5ded6);border-radius:12px}
  .hero-image img{box-shadow:0 0 0 1px #465d7414,0 8px 24px #253d5424}
  .intro figcaption{justify-content:space-between;font-size:.8rem;margin-top:.75rem;color:var(--grey-6)}
- section{border-top:2px solid currentColor;padding-top:calc(var(--space)*.65)}
  section+section{margin-top:var(--space)}
  h2{font-size:clamp(1.65rem,3vw,2.5rem);font-weight:750;letter-spacing:-.035em;line-height:1.35;text-wrap:balance}
  research-workspace{display:grid;grid-template-columns:minmax(17rem,30%) minmax(0,1fr);align-items:start;gap:clamp(1.5rem,5vw,5rem);margin-top:2.25rem}
  research-workspace [hidden]{display:none}
- research-workspace nav{display:grid;border-top:1px solid var(--border-color)}
+ research-workspace nav{display:grid}
  research-workspace nav[hidden]+.panels{grid-column:1/-1}
  nav[hidden]+.panels figure+figure{margin-top:3rem}
  button{display:flex;align-items:center;text-align:left;gap:1.2rem;line-height:1.4;color:var(--grey-6);font-size:clamp(1rem,1.4vw,1.2rem);font-weight:600;background:transparent;cursor:pointer;border:0;border-bottom:1px solid var(--border-color);padding:1.25rem .65rem}
@@ -155,7 +154,7 @@ const modules = [
  .pair,.platforms{align-items:start}
  .pair h2{font-size:clamp(1.45rem,2.3vw,2rem)}
  .pair a{margin-top:1rem}
- .platforms{margin-top:1.7rem;padding-block:1.7rem;border-block:1px solid var(--border-color)}
+ .platforms{margin-top:1.7rem;padding:clamp(1.2rem,2vw,1.7rem);background:var(--surface-quiet)}
  .platforms .links{margin-top:1rem}
  h3{font-size:1.4rem;font-weight:700;letter-spacing:-.025em}
  small,h2 span{margin-left:.65rem;color:var(--grey-5);font-size:.86rem;font-weight:500;white-space:nowrap}

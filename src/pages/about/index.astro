@@ -1,6 +1,7 @@
 ---
 import "@/styles/mdx-components.css";
 import Layout from "@/layouts/Layout.astro";
+import ProjectMark from "@/components/ProjectMark.astro";
 import Breadcrumb from "@/components/post/Breadcrumb.astro";
 import WalineComments from "@/components/post/WalineComments.svelte";
 import { Image } from "astro:assets";
@@ -30,17 +31,15 @@ const walineConfig = commentsConfig.waline || {};
 const projects = [
   {
     name: "Research OS",
-    tag: "Windows · macOS",
-    desc: "以课题为中心的个人科研工作台，管理实验、文献、数据和稿件，用 Milo 跟进项目进展。",
+    mark: 0,
+    desc: "按课题整理实验、文献、数据和稿件。",
     href: "/projects/researchos/",
-    cta: "查看工作台 →",
   },
   {
     name: "celltogwas",
-    tag: "Bioinformatics · GWAS",
-    desc: "从基因组注释提取基因区间、结合单细胞类型生成基因组范围并注释 GWAS 数据的工具包。",
+    mark: 3,
+    desc: "把单细胞类型标记映射到基因组，注释 GWAS 数据。",
     href: "/posts/celltogwas细胞类型注释到基因组的工具包/",
-    cta: "查看笔记 →",
   },
 ];
 ---
@@ -49,50 +48,36 @@ const projects = [
   <div class="about-shell wrap">
     <Breadcrumb current={title} />
 
-    <section class="about-hero glass">
-      <div class="about-hero__top">
-        <Image
-          src={avatar}
-          alt={author}
-          width={88}
-          height={88}
-          class="about-hero__avatar"
-          loading="eager"
-          decoding="async"
-        />
-        <div class="about-hero__info">
-          <p class="about-hero__eyebrow">ABOUT · 临床医学 × 生物信息学 × AI 工具</p>
-          <h1 class="about-hero__title">{author}</h1>
-          <p class="about-hero__sub">
-            临床医学专业在读，关注单细胞多组学、GWAS、肿瘤分型与深度学习方法，也喜欢自己写能真正用在科研里的开源工具。
-          </p>
-        </div>
+    <header class="about-hero">
+      <div class="identity">
+        <Image src={avatar} alt="" width={88} height={88} loading="eager" decoding="async" />
+        <h1>{author}</h1>
       </div>
+      <nav aria-label="个人链接">
+        <a href="https://github.com/ForrestGump618" target="_blank" rel="noopener noreferrer">
+          <span class="i-ri-github-fill" aria-hidden="true"></span>GitHub
+        </a>
+        <a href="mailto:qingyuanzhuang2025@gmail.com">
+          <span class="i-ri-mail-line" aria-hidden="true"></span>邮箱
+        </a>
+        <a href="/archives/"><span class="i-ri-book-open-line" aria-hidden="true"></span>全部笔记</a>
+      </nav>
+    </header>
 
-      <div class="about-hero__links">
-        <a class="action-link action-link--primary glass glass--primary glass--interactive" href="https://github.com/forrestgump618" target="_blank" rel="noopener noreferrer">
-          <span class="i-ri-github-fill" aria-hidden="true"></span> GitHub
-        </a>
-        <a class="action-link glass glass--interactive" href="mailto:qingyuanzhuang2025@gmail.com">
-          <span class="i-ri-mail-line" aria-hidden="true"></span> 邮箱联系
-        </a>
-        <a class="action-link glass glass--interactive" href="/archives/">
-          <span class="i-ri-book-open-line" aria-hidden="true"></span> 浏览全部笔记
-        </a>
+    <section aria-labelledby="projects-heading">
+      <div class="section-row">
+        <h2 id="projects-heading">开源项目</h2>
+        <a href="/projects/">全部项目 <span aria-hidden="true">→</span></a>
       </div>
-    </section>
-
-    <section class="about-projects" aria-labelledby="projects-heading">
-      <h2 class="about-section-title" id="projects-heading">开源项目与代表工作</h2>
       <div class="projects-grid">
         {projects.map((item) => (
-          <a class="project-card glass glass--interactive" href={item.href}>
+          <a class="project-card" href={item.href}>
             <div class="project-card__head">
-              <span class="project-card__name">{item.name}</span>
-              <span class="project-card__tag">{item.tag}</span>
+              <ProjectMark index={item.mark} />
+              <h3>{item.name}</h3>
+              <span aria-hidden="true">→</span>
             </div>
-            <p class="project-card__desc">{item.desc}</p>
-            <span class="project-card__cta">{item.cta}</span>
+            <p>{item.desc}</p>
           </a>
         ))}
       </div>
@@ -104,7 +89,7 @@ const projects = [
 
     {commentsConfig.enable !== false && (
       <section id="comments" class="about-comments" aria-labelledby="about-comments-heading">
-        <h2 class="about-section-title" id="about-comments-heading">留言交流</h2>
+        <h2 id="about-comments-heading">留言交流</h2>
         <WalineComments
           client:visible
           serverURL={walineConfig.serverURL}
@@ -119,152 +104,52 @@ const projects = [
 </Layout>
 
 <style>
-  /* 统一 56rem 居中容器：彻底消除此前正文 768px 靠左、下方评论突然撑满 1140px 的视觉割裂 */
   .about-shell {
-    max-width: min(56rem, calc(100% - 2 * var(--gutter, 1.5rem)));
+    max-width: 56rem;
+    padding-top: var(--path-inset);
+    --about-space: clamp(2.35rem, 4.5vw, 3.5rem);
   }
-
-  .about-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border-radius: var(--radius-lg, 16px);
-    margin-bottom: 2.25rem;
-  }
-
-  .about-hero__top {
+  .about-shell > * + :is(section, article) {margin-top: var(--about-space)}
+  .about-hero, .identity, .about-hero nav, .about-hero a, .section-row, .project-card__head {
     display: flex;
     align-items: center;
-    gap: clamp(1rem, 2.5vw, 1.5rem);
-    flex-wrap: wrap;
+    gap: .85rem;
   }
-
-  .about-hero__avatar {
-    width: 4.75rem;
-    height: 4.75rem;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid var(--surface-raised);
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-    flex: none;
+  .about-hero, .section-row {justify-content: space-between; flex-wrap: wrap}
+  .identity img {width: clamp(3.5rem, 7vw, 5.5rem);height: auto; border-radius: 50%}
+  .identity h1 {margin: 0; font: 850 clamp(1.75rem, 5.5vw, 3rem)/1.15 var(--font-sans);letter-spacing: -.045em}
+  .identity h1::after {content: ""; display: inline-block; width:.13em; height:.13em; margin-left:.08em; background:var(--signal)}
+  .about-hero nav {gap: clamp(1rem, 2.3vw, 1.7rem);flex-wrap:wrap}
+  .about-hero a, .section-row a, .project-card {color: inherit; text-decoration: none}
+  .about-hero a, .section-row a {gap:.45rem;font-size:.94rem;font-weight:600;line-height:2.6}
+  .about-hero a span {font-size:1.16rem}
+  .about-hero a:is(:hover,:focus-visible), .section-row a:is(:hover,:focus-visible) {color: var(--primary-color)}
+  h2 {font: 800 clamp(1.35rem, 2.6vw, 1.65rem)/1.4 var(--font-sans); letter-spacing: -.025em; margin: 0}
+  .section-row {margin-bottom: 1rem}
+  .section-row span {display:inline-block;margin-left:.3rem}
+  .projects-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(21rem, 100%),1fr));gap:1rem}
+  .project-card {display:block; padding:clamp(1.2rem,2.2vw,1.6rem);background:var(--surface-quiet)}
+  .project-card__head :global(svg) {width:1.7rem;height:1.7rem}
+  .project-card h3 {color:inherit; margin:0; font:750 1.3rem/1.3 var(--font-sans); letter-spacing:-.025em}
+  .project-card__head span {margin-left:auto; font-size:1.4rem;line-height:1}
+  .project-card p {margin:.85rem 0 0; color:var(--text-color-muted); font-size:.96rem;line-height:1.75;text-wrap:pretty}
+  .project-card:is(:hover,:focus-visible) {background:var(--text-color);color:var(--surface-page)}
+  .project-card:is(:hover,:focus-visible) p {color:inherit}
+  .about-body {max-width:var(--reading-width); text-wrap:pretty}
+  .about-comments h2 {margin-bottom:1.25rem}
+  @media (prefers-reduced-motion:no-preference) {
+    .identity img, .about-hero span, .section-row span, .project-card__head span {transition:transform var(--dur-3) var(--ease-spring)}
+    .identity:hover img {transform:rotate(-7deg)}
+    .about-hero a:hover span {transform:translateY(-2px)}
+    .project-card {transition:transform var(--dur-2) var(--ease-out), background-color .18s, color .18s}
+    .project-card:is(:hover,:focus-visible) {transform:translateY(-3px)}
+    .project-card:is(:hover,:focus-visible) span, .section-row a:hover span {transform:translateX(4px)}
+    .identity h1 {animation:arrive .35s var(--ease-out) both}
+    @keyframes arrive {from {transform:translateY(.45rem)}}
   }
-
-  .about-hero__info {
-    flex: 1 1 18rem;
-    min-width: 0;
-  }
-
-  .about-hero__eyebrow {
-    margin: 0 0 0.35rem;
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    color: var(--primary-color);
-  }
-
-  .about-hero__title {
-    margin: 0;
-    font-family: var(--font-serif, serif);
-    font-size: clamp(1.6rem, 3vw, 2.25rem);
-    line-height: 1.2;
-    color: var(--text-color);
-  }
-
-  .about-hero__sub {
-    margin: 0.55rem 0 0;
-    font-size: 0.92rem;
-    line-height: 1.75;
-    color: var(--text-color-muted);
-  }
-
-  .about-hero__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding-top: 1rem;
-    border-top: var(--hairline);
-  }
-
-  .about-section-title {
-    margin: 0 0 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: var(--hairline);
-    font-family: var(--font-serif, serif);
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--text-color);
-  }
-
-  .about-projects {
-    margin-bottom: 2.25rem;
-  }
-
-  .projects-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: 1rem;
-  }
-
-  .project-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    padding: 1.15rem 1.25rem;
-    border-radius: var(--radius-md, 12px);
-    text-decoration: none;
-    color: inherit;
-    transition: border-color 0.2s ease, transform 0.2s ease;
-  }
-
-  .project-card:hover {
-    border-color: color-mix(in oklab, var(--primary-color) 42%, var(--glass-edge));
-    transform: translateY(-2px);
-  }
-
-  .project-card__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .project-card__name {
-    font-family: var(--font-serif, serif);
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: var(--text-color);
-  }
-
-  .project-card__tag {
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.7rem;
-    padding: 0.15rem 0.5rem;
-    border-radius: var(--radius-full);
-    background: var(--surface-tinted);
-    color: var(--primary-color);
-  }
-
-  .project-card__desc {
-    margin: 0;
-    font-size: 0.86rem;
-    line-height: 1.7;
-    color: var(--text-color-muted);
-  }
-
-  .project-card__cta {
-    margin-top: auto;
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--primary-color);
-  }
-
-  .about-body {
-    margin-bottom: 2.5rem;
-  }
-
-  .about-comments {
-    margin-top: 2.5rem;
+  @media (max-width: 44rem) {
+    .about-hero {flex-direction:column;align-items:flex-start;gap:.75rem}
+    .about-hero nav {gap:1.25rem}
+    .about-hero a {font-size:.9rem}
   }
 </style>

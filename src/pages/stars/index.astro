@@ -15,7 +15,7 @@ const getHost = (url: string) => {
 };
 ---
 
-<Layout pageTitle="科研工具箱" eyebrow="Toolbox" description={description}>
+<Layout pageTitle="科研工具箱" description={description}>
   <div class="wrap">
     <div class="stars-controls" data-stars-toolbar>
       <div class="stars-toolbar">
@@ -24,7 +24,7 @@ const getHost = (url: string) => {
           <input
             type="search"
             class="stars-search__input"
-            placeholder="搜索工具名称、用途或域名…"
+            placeholder="搜索工具、用途或域名"
             aria-label="搜索工具箱"
             autocomplete="off"
             data-stars-input
@@ -34,12 +34,12 @@ const getHost = (url: string) => {
           </button>
         </label>
         <p class="stars-count" role="status" aria-live="polite" data-stars-count>
-          共 {totalCount} 项精选
+          共 {totalCount} 项工具
         </p>
       </div>
 
       <div class="tool-filters">{(["use","status","access"] as const).map((key,i)=>
-<label>{["使用场景","收录状态","链接检查"][i]} <select data-field={key}><option value="">全部</option>{[...new Set(all.map(t=>t[key]))].map(v=><option>{v}</option>)}</select></label>)}</div>
+<label>{["使用场景","收录状态","链接检查（2026.12.27）"][i]} <select data-field={key}><option value="">全部</option>{[...new Set(all.map(t=>t[key]))].map(v=><option>{v}</option>)}</select></label>)}</div>
       <div class="stars-pills" role="group" aria-label="按分类筛选">
         <button type="button" class="stars-pill is-active" data-stars-cat="all">
           全部 <span>{totalCount}</span>
@@ -72,13 +72,14 @@ const getHost = (url: string) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   class="star-card glass glass--interactive"
+                  title={[item.use, item.status, host].filter(Boolean).join(" · ")}
                 >
                   <span class="star-card__head">
                     <span class="star-card__name">{item.nickname}</span>
                     <span class="star-card__arrow i-ri-arrow-right-up-line" aria-hidden="true"></span>
                   </span>
                   <span class="star-card__desc">{item.content}</span>
-                  <small>{item.use} · {item.status} {item.access==="待复核"?" · 链接待复核":""}</small>{host && <span class="star-card__host">{host}</span>}
+                  {item.access==="待复核" && <small>链接待复核</small>}
                 </a>
               </li>
             );
@@ -139,7 +140,7 @@ const getHost = (url: string) => {
       }
 
       count.textContent =
-        query || activeCat !== "all" || fields.some(f=>f.value) ? `匹配 ${matched} / ${total} 项` : `共 ${total} 项精选`;
+        query || activeCat !== "all" || fields.some(f=>f.value) ? `匹配 ${matched} / ${total} 项` : `共 ${total} 项工具`;
       empty.hidden = matched > 0;
       if (clearButton) clearButton.hidden = !query;
     };
@@ -409,14 +410,6 @@ const getHost = (url: string) => {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;
-  }
-
-  .star-card__host {
-    margin-top: auto;
-    padding-top: 0.35rem;
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.68rem;
-    color: var(--text-color-subtle);
   }
 
   .stars-empty {

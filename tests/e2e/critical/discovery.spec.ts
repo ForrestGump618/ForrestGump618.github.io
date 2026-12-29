@@ -161,3 +161,27 @@ test("@critical 项目页直接到达文献追踪、方法和证据链", async (
     /BioLib\/#\/graph$/,
   );
 });
+
+test("@critical @responsive 个人链接与开源项目分组，路径与导航留出间距", async ({ page }) => {
+  await page.goto("/about/");
+  await expect(page.locator("main h1")).toHaveText("Forrest Gump");
+  await expect(page.locator(".about-hero p")).toHaveCount(0);
+  await expect(page.locator("#projects-heading")).toHaveText("开源项目");
+  await expect(page.locator(".about-hero a")).toHaveCount(3);
+  await expect(page.locator(".project-card")).toHaveCount(2);
+  await expect(page.locator(".project-card").first()).toHaveAttribute(
+    "href",
+    "/projects/researchos/",
+  );
+  const spacing = await page.locator("body").evaluate((root) => {
+    const rect = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
+    return {
+      inset: rect(".breadcrumb").top - rect(".site-header").bottom,
+      gap: rect(".projects-grid").top - rect("#projects-heading").bottom,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  expect(spacing.inset).toBeGreaterThanOrEqual(30);
+  expect(spacing.gap).toBeGreaterThanOrEqual(14);
+  expect(spacing.overflow).toBeLessThanOrEqual(0);
+});

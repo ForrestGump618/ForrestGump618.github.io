@@ -7,11 +7,8 @@
    ============================================================ */
 
 /* ---------- 文章容器 ---------- */
-body:has(.site-main > .article) .site-header {
-  border-bottom: var(--hairline);
-}
 .article.wrap {
-  padding-top: clamp(2rem, 3.5vw, 3.25rem);
+  padding-top: var(--path-inset);
 }
 
 .article {
@@ -33,7 +30,7 @@ body:has(.site-main > .article) .site-header {
 
 /* ---------- 面包屑 ---------- */
 .breadcrumb {
-  margin: 0 0 clamp(2rem, 3.4vw, 3rem);
+  margin: 0 0 var(--path-inset);
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 0.9rem;
   line-height: 1.65;
@@ -384,8 +381,8 @@ html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E3620
 .body.md h2 {
   margin: 2.5em 0 0.85em;
   font-size: clamp(1.35rem, 2.2vw, 1.6rem);
-  padding-bottom: 0.5em;
-  border-bottom: var(--hairline);
+  line-height: 1.42;
+  text-wrap: pretty;
 }
 
 .body.md h3 {
@@ -646,7 +643,8 @@ html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E3620
 /* 分割线 */
 .body.md hr {
   height: 0;
-  margin: 3em 0;
+  width: 3.25rem;
+  margin: 2.75em auto;
   border: 0;
   border-top: var(--hairline);
 }
@@ -908,8 +906,7 @@ html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E3620
 .related {
   max-width: var(--reading-width, 43rem);
   margin: clamp(2.5rem, 5vw, 3.5rem) 0 0;
-  padding-top: 1.6rem;
-  border-top: var(--hairline);
+  padding-top: 0;
 }
 
 .related__title {
@@ -931,11 +928,7 @@ html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E3620
 }
 
 .related__list li {
-  border-bottom: var(--hairline);
-}
-
-.related__list li:first-child {
-  border-top: var(--hairline);
+  border-bottom: var(--separator);
 }
 
 .related__list a {
@@ -973,9 +966,8 @@ html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E3620
   max-width: var(--reading-width, 43rem);
   margin: clamp(2rem, 4vw, 2.75rem) 0 0;
   padding: 1.35rem 1.5rem;
-  border: var(--hairline);
-  border-radius: var(--radius-sm, 4px);
-  background: var(--surface-subtle, #f7f5f1);
+  border: 0;
+  background: var(--surface-quiet);
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 0.78rem;
   line-height: 1.85;
@@ -1044,9 +1036,9 @@ html:not([data-theme="dark"]) .post-content code-block span[style*="color:#E3620
   gap: 0.35rem;
   height: 100%;
   padding: 1.05rem 1.2rem;
-  border: var(--hairline);
-  border-radius: 0.85rem;
-  background: var(--surface-raised);
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: var(--surface-quiet);
   box-shadow:
     0 0 0 0.5px rgba(15, 23, 42, 0.04),
     0 2px 10px -6px rgba(15, 23, 42, 0.1);

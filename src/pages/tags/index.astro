@@ -46,7 +46,7 @@ const totalTags = tags.length;
 >
   <div class="wrap tags-page">
     <div class="tag-tools">
-      <input type="search" placeholder="查找关键词，如 GWAS、心电图" aria-label="查找关键词" />
+      <input type="search" placeholder="查找关键词" aria-label="查找关键词" />
       <span role="status">{totalTags} 个关键词</span>
       <a href="/categories/">学科分类</a><a href="/archives/">组合筛选 →</a>
     </div>
@@ -56,12 +56,9 @@ const totalTags = tags.length;
         <ul class="tag-list">
           {coreTags.map((tag) => (
             <li class="tag-list__item" data-keyword={tag.name}>
-              <a class="tag-list__link glass glass--interactive" href={toTagHref(tag.name)}>
+              <a class="tag-list__link glass glass--interactive" title={tag.latestTitle} href={toTagHref(tag.name)}>
                 <span class="tag-list__name">{tag.name}</span>
                 <span class="tag-list__count">{tag.count} 篇</span>
-                {tag.latestTitle && (
-                  <span class="tag-list__latest">{tag.latestTitle}</span>
-                )}
               </a>
             </li>
           ))}
@@ -110,14 +107,10 @@ const totalTags = tags.length;
 </script>
 <style>
   .tag-tools{display:flex;align-items:center;gap:.8rem 1.3rem;flex-wrap:wrap;margin-bottom:2rem}
-  .tag-tools input{padding:.75rem 1rem;border:1px solid var(--text-color);flex:1 1 19rem;min-width:0;background:var(--surface-page);color:inherit;font:inherit}
+  .tag-tools input{padding:.75rem 1rem;border:var(--hairline);flex:1 1 19rem;min-width:0;background:var(--surface-page);color:inherit;font:inherit}
   .tag-tools span{color:var(--data-color);font-variant-numeric:tabular-nums}
   .tag-tools a{font-weight:700}
   .tags-page [hidden]{display:none}
-
-  .tags-page {
-    padding-top: clamp(0.75rem, 2.5vw, 1.5rem);
-  }
 
   .tags-section + .tags-section {
     margin-top: clamp(2.25rem, 5vw, 3.25rem);
@@ -135,7 +128,7 @@ const totalTags = tags.length;
 
   .tag-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
     gap: 0.85rem;
     margin: 0;
     padding: 0;
@@ -174,20 +167,6 @@ const totalTags = tags.length;
     font-size: 0.74rem;
     font-variant-numeric: tabular-nums;
     color: var(--primary-color);
-  }
-
-  .tag-list__latest {
-    grid-column: 1 / -1;
-    margin-top: 0.3rem;
-    overflow: hidden;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.76rem;
-    line-height: 1.55;
-    color: var(--text-color-muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    -webkit-box-orient: vertical;
   }
 
   .tag-cloud {

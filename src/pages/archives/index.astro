@@ -61,7 +61,7 @@ const archiveYears = years.map((year) => {
     const { post, month, monthPostCount } = item;
     const postDate = post.data.date;
     const monthEntry = months.get(month) ?? {
-      label: `${year} 年 ${month} 月`,
+      label: `${month} 月`,
       count: monthPostCount,
       posts: [],
     };
@@ -128,7 +128,7 @@ const archiveYears = years.map((year) => {
           </button>
         ))}
       </div>
-      <div class="filter-status"><strong id="matches" role="status">共 {totalPosts} 篇</strong>
+      <div class="filter-status" hidden><strong id="matches" role="status">共 {totalPosts} 篇</strong>
         <button class="reset" id="copy-archive" type="button" hidden>复制筛选链接</button>
       </div>
     </div>
@@ -203,6 +203,7 @@ const archiveYears = years.map((year) => {
     saved.querySelector("span")!.textContent=String(items.filter(el=>list.has(el.dataset.id!)).length);
     reset.hidden=!Object.values(filter).some(Boolean);
     copy.hidden=reset.hidden || onlySaved;
+    document.querySelector<HTMLElement>(".filter-status")!.hidden=reset.hidden;
     kind.value=filter.kind;
     tag.value=filter.tag;
     flipGridReflow(animate ? items : [], () => {
@@ -276,14 +277,13 @@ const archiveYears = years.map((year) => {
 <style>
   .archive-page {
     max-width: var(--container);
-    padding-top: clamp(1rem, 3vw, 2rem);
   }
 
   .timeline-controls {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin: 0 0 1.4rem;
+    gap: 1.1rem;
+    margin: 0 0 2rem;
   }
 
   .archive-years-nav {
@@ -396,8 +396,7 @@ const archiveYears = years.map((year) => {
     display: flex;
     align-items: baseline;
     gap: 0.85rem;
-    padding-bottom: 0.85rem;
-    border-bottom: 1px solid var(--line-color, rgb(0 0 0 / 14%));
+    padding-bottom: 0;
   }
 
   .archive-year__head h2 {
@@ -431,9 +430,9 @@ const archiveYears = years.map((year) => {
   .archive-month__title {
     margin: 0 0 0.65rem;
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.16em;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0;
     text-transform: uppercase;
     color: var(--text-color-subtle, #8a857c);
   }
@@ -497,6 +496,7 @@ const archiveYears = years.map((year) => {
     line-height: 1.55;
     color: var(--text-color, #23211d);
     overflow-wrap: break-word;
+    text-wrap: pretty;
     transition: color 0.18s ease;
   }
 
@@ -513,7 +513,8 @@ const archiveYears = years.map((year) => {
 
   @media (max-width: 560px) {
     .archive-item {
-      grid-template-columns: 3rem minmax(0, 1fr);
+      grid-template-columns: 2.4rem minmax(0, 1fr);
+      gap: .5rem;
     }
 
     .archive-item__cat {
@@ -525,10 +526,10 @@ const archiveYears = years.map((year) => {
 .filters,.filter-status{display:flex;gap:.6rem 1.25rem;align-items:center;flex-wrap:wrap}
 .filters label{display:flex;align-items:center;gap:.5rem;font-size:.9rem;font-weight:600}
 .filters button,.filters select{min-height:2.5rem}
-.filter-status{border-top:var(--hairline);padding-top:.8rem;color:var(--data-color);font-size:.95rem}
+.filter-status{padding-top:.4rem;color:var(--data-color);font-size:.95rem}
 .reset{background:none;border:none;color:var(--primary-color);font:inherit;font-weight:600;cursor:pointer}
 .reset:hover{text-decoration:underline;text-underline-offset:.25rem}
-[data-tl-item]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:var(--hairline)}
+[data-tl-item]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:var(--separator)}
 [data-tl-item] .archive-item{border-bottom:none}
 @media(max-width:600px){
   .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:.6rem}
@@ -539,5 +540,22 @@ const archiveYears = years.map((year) => {
 }
 .filters select{background:var(--surface-raised);border:var(--hairline);padding:.3rem .65rem;border-radius:0;color:inherit}
 .timeline-controls{flex-wrap:wrap}
+@media(min-width:62rem){
+  .timeline-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .timeline-controls > :not(.filters,.archive-years-nav){grid-column:1/-1}
+}
+@media(max-width:600px){
+  .timeline-controls{gap:.95rem}
+  .archive-years-nav {gap:1.35rem}
+  .archive-years-nav a.archive-year-pill {background:none!important;border:0;padding:0;min-height:2rem;font-size:.9rem}
+  .archive-years-nav a.archive-year-pill:hover {color:var(--primary-color)}
+  .archive-year-pill__count {display:none}
+  .timeline-cats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .timeline-cats .timeline-pill {justify-content:center;padding-inline:.15rem;gap:.3rem;min-height:2.5rem}
+  .archive-item__title {text-wrap:balance; font-size:1rem}
+}
+@media(max-width:345px){
+  .timeline-cats {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .archive-page [hidden]{display:none!important}
 </style>

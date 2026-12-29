@@ -1,126 +1,34 @@
 ---
-/**
- * 内页页头：统一的编辑式标题区（分类 / 标签 / 归档 / 关于 / 留言板等）。
- * 文章页使用自己的 PostHeader，不复用本组件。
- */
 interface Props {
   title: string;
   eyebrow?: string;
-  description?: string;
-  meta?: string[];
-  /** 右侧对齐的辅助信息（如统计数字） */
-  aside?: string;
+  count?: number;
 }
-
-const { title, eyebrow, description, meta = [], aside } = Astro.props;
+const { title, eyebrow, count } = Astro.props;
 ---
 
 <header class="page-header">
-  <div class="page-header__row">
-    <div class="page-header__main">
-      {eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>}
-      <h1 class="page-header__title">{title}</h1>
-      {description && <p class="page-header__description">{description}</p>}
-      {meta.length > 0 && (
-        <p class="page-header__meta">
-          {meta.map((item, index) => (
-            <span>
-              {index > 0 && <span class="page-header__dot" aria-hidden="true">·</span>}
-              {item}
-            </span>
-          ))}
-        </p>
-      )}
-    </div>
-    {aside && <p class="page-header__aside">{aside}</p>}
-  </div>
+  {eyebrow && <p>{eyebrow}</p>}
+  <h1 class="page-header__title">{title}</h1>
+  {count != null && <span>{count} 篇</span>}
 </header>
 
 <style>
   .page-header {
-    position: relative;
-    padding: var(--rhythm-block) 0 var(--space-md);
-    border-bottom: var(--hairline);
-  }
-
-  .page-header::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -1px;
-    width: 2.75rem;
-    height: 2px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--primary-color), var(--accent-teal, #06b6d4));
-  }
-
-  .page-header__row {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    gap: .65rem 1rem;
+    align-items: baseline;
+    padding-block: clamp(2.3rem, 4.5vw, 4rem) var(--section-gap);
   }
-
-  .page-header__main {
-    max-width: 46rem;
-  }
-
-  .page-header__eyebrow {
-    margin: 0 0 0.75rem;
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--primary-color);
-  }
-
+  p {margin:0;flex-basis:100%;font-weight:600;color:var(--primary-color);font-size:.95rem}
   .page-header__title {
-    margin: 0;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: clamp(1.85rem, 3.6vw, 2.75rem);
-    font-weight: 600;
-    line-height: 1.22;
-    letter-spacing: -0.025em;
-    text-wrap: balance;
-    color: var(--text-color, #23211d);
+    margin:0;
+    font: 850 clamp(2rem, 4vw, 3.2rem)/1.2 var(--font-sans);
+    color:var(--text-color);
+    letter-spacing:-.035em;
+    text-wrap:balance;
+    overflow-wrap:anywhere;
   }
-
-  .page-header__description {
-    margin: 0.9rem 0 0;
-    max-width: 38rem;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.95rem;
-    line-height: 1.8;
-    color: var(--text-color-muted, #55524c);
-  }
-
-  .page-header__meta {
-    margin: 1.1rem 0 0;
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 0.78rem;
-    letter-spacing: 0.02em;
-    color: var(--text-color-subtle, #8a857c);
-  }
-
-  .page-header__dot {
-    margin: 0 0.5rem;
-  }
-
-  .page-header__aside {
-    margin: 0;
-    flex-shrink: 0;
-    font-family: var(--font-serif, Georgia, "Noto Serif SC", serif);
-    font-size: 0.95rem;
-    color: var(--text-color-subtle, #8a857c);
-    font-variant-numeric: tabular-nums;
-  }
-
-  @media (max-width: 640px) {
-    .page-header__row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.75rem;
-    }
-  }
+  span {color:var(--text-color-muted);font-size:1rem;font-variant-numeric:tabular-nums}
 </style>

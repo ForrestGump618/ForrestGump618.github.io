@@ -40,6 +40,7 @@ const parentCategories = legacy ? [] : path.slice(0, path.indexOf(category));
 <Layout
   pageTitle={category}
   eyebrow={legacy ? "历史分类" : "学科分类"}
+  pageCount={postsInCategory.length}
   description={`${category} 分类下的 ${postsInCategory.length} 篇文章。`}
 >
   <div class="wrap taxonomy-page">

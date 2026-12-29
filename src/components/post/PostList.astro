@@ -79,11 +79,11 @@ const items = posts.map((post) => {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: var(--hairline);
+
   }
 
-  .post-list__item {
-    border-bottom: var(--hairline);
+  .post-list__item + .post-list__item {
+    border-top: var(--separator);
   }
 
   .post-list__link {
@@ -156,7 +156,7 @@ const items = posts.map((post) => {
   .post-list__empty {
     margin: 0;
     padding: 3rem 0;
-    border-top: var(--hairline);
+
     font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 0.9rem;
     color: var(--text-color-subtle, #8a857c);

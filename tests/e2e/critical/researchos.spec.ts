@@ -4,6 +4,8 @@ import { researchOS } from "../../../src/data/projects";
 
 test("@critical @responsive Research OS 从首页进入产品介绍并查看下载入口", async ({ page }) => {
   await page.goto("/");
+  const postTitle = "Research OS：让科研All in ai";
+  await expect(page.locator("main .note strong").first()).toHaveText(postTitle);
   const project = page.locator("main .project").first();
   await expect(project).toContainText("Research OS");
   await expect(project).toContainText(`智能科研工作台 ${researchOS.version}`);
@@ -16,9 +18,7 @@ test("@critical @responsive Research OS 从首页进入产品介绍并查看下�
   await expect(page.locator("main")).not.toContainText("下载练习表");
   await page.getByRole("link", { name: /阅读开发手记/ }).click();
   await expect(page).toHaveURL("/posts/researchos/");
-  await expect(page.locator("h1").first()).toContainText(
-    "Research OS：我为什么要为自己开发一个科研工作台",
-  );
+  await expect(page.locator("h1").first()).toHaveText(postTitle);
   // 封面入场时短暂放大，等缩放结束再量可见边缘。
   await expect(page.locator("html")).toHaveClass(/fonts-ready/);
   await page.locator(".post-cover").evaluate(async (cover) => {

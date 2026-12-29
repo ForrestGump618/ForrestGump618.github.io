@@ -60,7 +60,8 @@ interface Props {
   tags?: string[];
   /** SEO：附加的结构化数据节点（会与站点级 WebSite / Person 一起放进 @graph） */
   jsonLd?: Record<string, unknown>[];
-  /** 标题区的栏目名（不传时按路径推断） */
+  pageCount?: number;
+  /** 标题区的栏目名 */
   eyebrow?: string;
 }
 
@@ -77,6 +78,7 @@ const {
   tags,
   jsonLd,
   eyebrow,
+  pageCount,
 } = Astro.props;
 
 // 旧布局参数（toc/relatedPosts/currentSlug/navigation/postMeta）仍然允许传入，
@@ -409,7 +411,7 @@ const structuredData: Record<string, unknown>[] = [
             <PageHeader
               title={pageTitle}
               eyebrow={eyebrow}
-              description={description}
+              count={pageCount}
             />
           </div>
         )}
