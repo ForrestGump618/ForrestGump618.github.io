@@ -1,0 +1,54 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import {researchOS} from "@/data/projects";
+---
+<Layout hidePageHeader pageTitle="Research OS 教程 · 按人和按次复算随访评分" description="导入四行模拟随访记录，核对缺失值和重复测量对平均评分的影响，保存结果并从批次回查原表。">
+ <article class="wrap tutorial">
+  <a href="/projects/researchos/">← Research OS</a>
+  <h1>按人和按次，<span>复算一张随访表</span></h1>
+  <p>用四行模拟记录试一次从导入到复算的过程。练习的重点是确认每个人在平均数里占多大分量。</p>
+  <a class="file" href="/examples/researchos/follow-up-114.csv" download>下载随访示例 CSV ↓</a>
+  <h2>1. 把表放进实验批次</h2>
+  <p>在练习项目中新建实验「随访一致性复核」和批次「首次质控」。在「数据」中导入 CSV，关联到该批次。确认编号按文本读取，评分按数值读取，B 的空白保留为缺失。</p>
+  <table>
+   <caption>一行代表一次随访</caption>
+   <thead><tr><th scope="col">编号 <code>code</code></th><th scope="col">第几次 <code>visit</code></th><th scope="col">评分 <code>score</code></th></tr></thead>
+   <tbody>
+    <tr><td>A</td><td>1</td><td>6</td></tr>
+    <tr><td>A</td><td>2</td><td>10</td></tr>
+    <tr><td>B</td><td>1</td><td>空白</td></tr>
+    <tr><td>C</td><td>1</td><td>10</td></tr>
+   </tbody>
+  </table>
+  <h2>2. 先按人计算</h2>
+  <p>配置好模型后，在助手中引用刚导入的表，发送下面这段要求。</p>
+  <blockquote>按 code 分组，先算每个人非空 score 的平均值，再对有评分的人等权取平均。列出每人的结果、有效人数和缺失情况，保存到「首次质控」，关联原表。</blockquote>
+  <p>A 的两次评分先取平均，得到 8 分。C 得 10 分。B 没有有效评分，保留原记录，这次不计入分母。两个人各占一半，得到 <strong>（8 + 10）÷ 2 = 9 分</strong>。</p>
+  <h2>3. 再按随访次数计算</h2>
+  <blockquote>用同一张表，直接对所有非空 score 求平均，报告有效随访次数。另存结果，保留上一次按人计算的记录。</blockquote>
+  <p>现在有三次有效评分，得到 <strong>（6 + 10 + 10）÷ 3 ≈ 8.67 分</strong>。A 有两次随访，占了三分之二的权重。原表没变，变化的是每次计算的分母。</p>
+  <h2>4. 回到原表核对</h2>
+  <p>打开「首次质控」中按人计算的结果，查看关联原表，确认四行都还在，B 的评分仍为空。按保存的条件复算一次，应得到两人、9 分。如果看到三次、8.67 分，先检查打开的是哪一次分析。</p>
+  <p>写进组会纪要时，连同计算单位一起记下。</p>
+  <blockquote>3 人共随访 4 次，其中 2 人有有效评分。先对每人取平均，再按人等权汇总，均值为 9 分。B 的评分待核对。</blockquote>
+  <footer><a href="/posts/researchos/">阅读开发手记 →</a><a href={`https://github.com/ForrestGump618/ResearchOS/releases/tag/${researchOS.version}`}>下载 Research OS ↗</a></footer>
+ </article>
+</Layout>
+<style>
+ .tutorial{max-width:45rem;margin:clamp(2rem,5vw,4rem) auto 0;color:var(--grey-7);font-size:1.05rem;line-height:1.88}
+ h1,h2{letter-spacing:-.035em;line-height:1.42;text-wrap:balance}
+ h1{font-size:clamp(2rem,4.5vw,3rem);margin:1.25rem 0}
+ h2{font-size:clamp(1.38rem,3vw,1.7rem);margin:2.6rem 0 .75rem;padding-top:1.6rem;border-top:1px solid var(--border-color)}
+ p,blockquote{margin:1rem 0}
+ blockquote{background:var(--grey-2);padding:1rem 1.4rem;border-left:3px solid var(--signal)}
+ a{color:var(--primary-color);font-size:.95rem;font-weight:600}
+ a:hover{text-decoration:underline;text-underline-offset:4px}
+ .file{display:inline-block;padding:.65rem 1.1rem;background:var(--grey-7);color:var(--grey-1);border-radius:6px}
+ table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+ td,th{padding:.5rem .8rem;border-bottom:1px solid var(--border-color)}
+ th{background:var(--grey-2)}
+ code,caption{font-size:.88rem;color:var(--grey-5);font-weight:400}
+ caption{text-align:left;margin-block:.4rem}
+ footer{margin-top:2.5rem;display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between}
+ @media(max-width:520px){h1 span{display:block}code{display:block}}
+</style>

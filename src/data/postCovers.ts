@@ -52,9 +52,9 @@ export const postCovers: Record<string, CoverSpec> = {
   },
   researchos: {
     kind: "scientific",
-    image: "assets/images/researchos-project-114.png",
-    alt: "Research OS 中的随访评分原表、分析结果与右侧助手的复算入口",
-    caption: "人均评分核算 · 从结果回到随访原表",
+    image: "assets/images/researchos-overview-114.png",
+    alt: "Research OS 课题总览中的研究目标、近期实验、待办和里程碑",
+    caption: "乳腺癌影像与病理反应 · 模拟课题总览",
     credit: "Research OS v0.11.4",
     mode: "fit",
     band: true,

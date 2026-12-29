@@ -11,7 +11,7 @@ const posts=await getCollection('posts',p=>!p.data.draft&&!p.data.encrypted)
 {projects.map((p,index)=>{
  const post=p.article&&posts.find(x=>x.data.title.startsWith(p.article))
  return <section data-scroll-reveal><h2><span style={`color:${p.color}`}><ProjectMark index={index}/></span>{p.name}</h2>
- <p>{p.text}</p><nav class="research-links"><a href={p.href}>{index?'访问站点 ↗':'项目概览'}</a>{post&&<a href={toPostHref(post.id)}>{index?'项目笔记':'功能介绍'}</a>}
+ <p>{p.text}</p><nav class="research-links"><a href={p.href}>{index?'访问站点 ↗':'项目概览'}</a>{post&&<a href={toPostHref(post.id)}>{index?'项目笔记':'开发手记'}</a>}
  {p.repo&&<a href={`https://github.com/ForrestGump618/${p.repo}`}>GitHub ↗</a>}</nav></section>
 })}
 </div></Layout>

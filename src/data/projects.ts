@@ -1,13 +1,13 @@
 export const researchOS = {
   version: "v0.11.4",
   description:
-    "从一张随访表到一份组会记录，保留每次核算的原表、批次和结果。与助手直接对话，用 Milo 回看讨论、跟进任务。",
+    "在一个工作空间中管理课题、实验、文献、数据与论文，让 AI 在理解研究背景的基础上，持续参与科研工作。",
 };
 
 export const projects = [
   {
     name: "Research OS",
-    brief: `智能科研工作空间 ${researchOS.version}`,
+    brief: `智能科研工作台 ${researchOS.version}`,
     text: `${researchOS.version} 正式版。${researchOS.description}`,
     href: "/projects/researchos/",
     article: "Research OS：",

@@ -6,7 +6,7 @@ test("@critical @responsive Research OS 从首页进入产品介绍并查看下�
   await page.goto("/");
   const project = page.locator("main .project").first();
   await expect(project).toContainText("Research OS");
-  await expect(project).toContainText(`智能科研工作空间 ${researchOS.version}`);
+  await expect(project).toContainText(`智能科研工作台 ${researchOS.version}`);
   await project.click();
   await expect(page).toHaveURL("/projects/researchos/");
   await expect(page.getByRole("link", { name: `下载 ${researchOS.version}` })).toHaveAttribute(
@@ -14,9 +14,11 @@ test("@critical @responsive Research OS 从首页进入产品介绍并查看下�
     `https://github.com/ForrestGump618/ResearchOS/releases/tag/${researchOS.version}`,
   );
   await expect(page.locator("main")).not.toContainText("下载练习表");
-  await page.getByRole("link", { name: /查看功能介绍/ }).click();
+  await page.getByRole("link", { name: /阅读开发手记/ }).click();
   await expect(page).toHaveURL("/posts/researchos/");
-  await expect(page.locator("h1").first()).toContainText("Research OS：个人科研工作台");
+  await expect(page.locator("h1").first()).toContainText(
+    "Research OS：我为什么要为自己开发一个科研工作台",
+  );
   // 封面入场时短暂放大，等缩放结束再量可见边缘。
   await expect(page.locator("html")).toHaveClass(/fonts-ready/);
   await page.locator(".post-cover").evaluate(async (cover) => {
@@ -34,7 +36,15 @@ test("@critical @responsive Research OS 从首页进入产品介绍并查看下�
   expect(spacing.belowPath).toBeGreaterThanOrEqual(30);
   expect(spacing.aboveCover).toBeGreaterThanOrEqual(22);
   const body = page.locator(".post-content");
-  const sections = ["课题管理", "AI 研究助手", "文献检索与阅读", "数据分析与复算", "下载与使用"];
+  const sections = [
+    "课题管理",
+    "Milo 怎样帮我接着做",
+    "实验记录与批次管理",
+    "论文写作与审阅",
+    "文献检索与阅读",
+    "数据分析与复算",
+    "下载与使用",
+  ];
   await Promise.all(
     sections.map((name) => expect(body.getByRole("heading", { name })).toBeVisible()),
   );
@@ -64,4 +74,73 @@ test("@regression 旧 Eve 地址跳到新项目及文章，搜索索引没有重
     .parse(await meta.json());
   expect(posts.filter((p) => p.href === "/posts/researchos/")).toHaveLength(1);
   expect(posts.filter((p) => p.href === "/posts/eve/")).toHaveLength(0);
+});
+
+test("@critical @responsive Research OS 六个模块的原图、分平台下载与复算教程", async ({ page }) => {
+  await page.goto("/projects/researchos/");
+  const product = page.locator("main");
+  await expect(product.getByRole("heading", { level: 1 })).toHaveText("Research OS");
+  const modules = product.getByRole("navigation", { name: "查看模块界面" });
+  const buttons = modules.getByRole("button");
+  await expect(buttons).toHaveCount(6);
+  const labels = [
+    "课题与任务管理",
+    "实验记录与批次管理",
+    "文献管理与阅读",
+    "数据分析与可复现性",
+    "论文写作与审阅",
+    "Milo 智能科研助手",
+  ];
+  // 每次切换都会替换当前可见面板，需要按顺序检查。
+  /* oxlint-disable no-await-in-loop */
+  for (const label of labels) {
+    const trigger = modules.getByRole("button", { name: label });
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-pressed", "true");
+    const panel = product.locator("research-workspace figure:visible");
+    await expect(panel).toHaveCount(1);
+    await expect(panel.locator("figcaption")).toContainText(label);
+    const img = panel.getByRole("img");
+    await img.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => img.evaluate((el) => (el instanceof HTMLImageElement ? el.naturalWidth : 0)))
+      .toBeGreaterThan(1000);
+    await expect(panel.getByRole("link")).toHaveAttribute("href", (await img.getAttribute("src"))!);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBeTruthy();
+  }
+  /* oxlint-enable no-await-in-loop */
+  await buttons.last().press("ArrowDown");
+  await expect(buttons.first()).toBeFocused();
+  await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+  const binaries = product.locator("#downloads .platforms a");
+  await expect(binaries).toHaveCount(3);
+  await Promise.all(
+    ["Windows-x64-Setup.exe", "Windows-x64-Portable.zip", "macOS-Universal.zip"].map(
+      async (filename, i) => {
+        await expect(binaries.nth(i)).toHaveAttribute(
+          "href",
+          `https://github.com/ForrestGump618/ResearchOS/releases/download/${researchOS.version}/Research-OS-${researchOS.version.slice(1)}-${filename}`,
+        );
+      },
+    ),
+  );
+  await product.getByRole("link", { name: "跟着示例做一次复算" }).click();
+  await expect(page).toHaveURL("/projects/researchos/tutorial/");
+  await expect(product).toContainText("8.67 分");
+  await expect(product).toContainText("9 分");
+  const file = product.getByRole("link", { name: /下载随访示例/ });
+  const response = await page.request.get((await file.getAttribute("href"))!);
+  expect(response.ok()).toBeTruthy();
+  expect((await response.text()).trim().split(/\r?\n/)).toEqual([
+    "code,visit,score",
+    "A,1,6",
+    "A,2,10",
+    "B,1,",
+    "C,1,10",
+  ]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
 });
