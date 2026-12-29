@@ -1,14 +1,15 @@
 export const researchOS = {
-  version: "v0.11.4",
+  version: "v1.0.0",
+  downloadVersion: "v0.11.4",
   description:
-    "在一个工作空间中管理课题、实验、文献、数据与论文，让 AI 在理解研究背景的基础上，持续参与科研工作。",
+    "从已有的课题目录开始。让 AI 助手整理文件、分析数据、审阅稿件，把每次分析用的原表、程序和结果保存在一起。",
 };
 
 export const projects = [
   {
     name: "Research OS",
     brief: `智能科研工作台 ${researchOS.version}`,
-    text: `在同一课题中管理实验、文献和稿件。当前版本 ${researchOS.version}。`,
+    text: `从已有目录建项目，让 AI 助手整理资料、分析数据、记录过程和结果。${researchOS.version}`,
     href: "/projects/researchos/",
     action: { label: "随访数据复算", href: "/projects/researchos/tutorial/" },
     article: "researchos",

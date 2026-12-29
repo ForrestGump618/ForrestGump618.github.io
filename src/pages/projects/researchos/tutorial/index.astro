@@ -6,10 +6,10 @@ import {researchOS} from "@/data/projects";
  <article class="wrap tutorial">
   <a href="/projects/researchos/">← Research OS</a>
   <h1>按人和按次，<span>复算一张随访表</span></h1>
-  <p>用四行模拟记录试一次从导入到复算的过程。练习的重点是确认每个人在平均数里占多大分量。</p>
+  <p>同一张表，按人算和按随访次数算，平均分会有差别。下面两次计算都可以在本机完成。</p>
   <a class="file" href="/examples/researchos/follow-up-114.csv" download>下载随访示例 CSV ↓</a>
   <h2>1. 把表放进实验批次</h2>
-  <p>在练习项目中新建实验「随访一致性复核」和批次「首次质控」。在「数据」中导入 CSV，关联到该批次。确认编号按文本读取，评分按数值读取，B 的空白保留为缺失。</p>
+  <p>在练习项目中新建实验「随访一致性复核」和批次「首次质控」。在「数据」中导入这张表，关联到该批次。若已从目录建项目，点原表旁的「保存副本并分析」。确认编号按文本读取，评分按数值读取，B 的空白保留为缺失。</p>
   <table>
    <caption>一行代表一次随访</caption>
    <thead><tr><th scope="col">编号 <code>code</code></th><th scope="col">第几次 <code>visit</code></th><th scope="col">评分 <code>score</code></th></tr></thead>
@@ -21,17 +21,20 @@ import {researchOS} from "@/data/projects";
    </tbody>
   </table>
   <h2>2. 先按人计算</h2>
-  <p>配置好模型后，在助手中引用刚导入的表，发送下面这段要求。</p>
-  <blockquote>按 code 分组，先算每个人非空 score 的平均值，再对有评分的人等权取平均。列出每人的结果、有效人数和缺失情况，保存到「首次质控」，关联原表。</blockquote>
+  <p>在「数据与分析」打开这张表。「数值列」选评分（score），「分组」选「合并描述」，「独立单位 ID」选编号（code）。点「运行并冻结」，留下这次计算的条件和结果。</p>
   <p>A 的两次评分先取平均，得到 8 分。C 得 10 分。B 没有有效评分，保留原记录，这次不计入分母。两个人各占一半，得到 <strong>（8 + 10）÷ 2 = 9 分</strong>。</p>
   <h2>3. 再按随访次数计算</h2>
-  <blockquote>用同一张表，直接对所有非空 score 求平均，报告有效随访次数。另存结果，保留上一次按人计算的记录。</blockquote>
+  <p>仍用这张表，只把「独立单位 ID」切到「按行描述」。再次点「运行并冻结」，这次每条有效评分各算一次。</p>
   <p>现在有三次有效评分，得到 <strong>（6 + 10 + 10）÷ 3 ≈ 8.67 分</strong>。A 有两次随访，占了三分之二的权重。原表没变，变化的是每次计算的分母。</p>
   <h2>4. 回到原表核对</h2>
-  <p>打开「首次质控」中按人计算的结果，查看关联原表，确认四行都还在，B 的评分仍为空。按保存的条件复算一次，应得到两人、9 分。如果看到三次、8.67 分，先检查打开的是哪一次分析。</p>
+  <p>在「分析结果」里打开第一次冻结的记录，查看原表，确认四行都在，B 的评分仍为空。点「本机复算」，用同一版数据核对结果，应得到两人、9 分。第二次记录按随访次数统计，应得到三次、8.67 分。</p>
   <p>写进组会纪要时，连同计算单位一起记下。</p>
   <blockquote>3 人共随访 4 次，其中 2 人有有效评分。先对每人取平均，再按人等权汇总，均值为 9 分。B 的评分待核对。</blockquote>
-  <footer><a href="/posts/researchos/">阅读开发手记 →</a><a href={`https://github.com/ForrestGump618/ResearchOS/releases/tag/${researchOS.version}`}>下载 Research OS ↗</a></footer>
+  <h2>交给 AI 助手复算</h2>
+  <p>接入支持工具调用的模型后，也可以在助手里引用项目中的这张示例表，把两种算法一起交给它。</p>
+  <blockquote>先对每个人的有效评分取平均，再对有评分的人等权取平均。另算一次全部有效评分的平均值。分别列出分母、均值和缺失情况，保存为两份分析笔记，关联原表和「首次质控」批次。</blockquote>
+  <p>回到批次，确认两份分析笔记都已保存。打开笔记，点「复算」重做查询。原表更新过时，先核对输入版本。</p>
+  <footer><a href="/posts/researchos/">阅读开发手记 →</a><a href={`https://github.com/ForrestGump618/ResearchOS/releases/tag/${researchOS.downloadVersion}`}>下载 Research OS {researchOS.downloadVersion} ↗</a></footer>
  </article>
 </Layout>
 <style>

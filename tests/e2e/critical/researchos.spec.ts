@@ -4,17 +4,16 @@ import { researchOS } from "../../../src/data/projects";
 
 test("@critical @responsive Research OS 从首页进入产品介绍并查看下载入口", async ({ page }) => {
   await page.goto("/");
-  const postTitle = "Research OS：让科研All in ai";
+  const postTitle = "Research OS：让科研All in AI";
   await expect(page.locator("main .note strong").first()).toHaveText(postTitle);
   const project = page.locator("main .project").first();
   await expect(project).toContainText("Research OS");
   await expect(project).toContainText(`智能科研工作台 ${researchOS.version}`);
   await project.click();
   await expect(page).toHaveURL("/projects/researchos/");
-  await expect(page.getByRole("link", { name: `下载 ${researchOS.version}` })).toHaveAttribute(
-    "href",
-    "#downloads",
-  );
+  await expect(
+    page.getByRole("link", { name: `下载 ${researchOS.downloadVersion}` }),
+  ).toHaveAttribute("href", "#downloads");
   await expect(page.locator("main")).not.toContainText("下载练习表");
   await page.getByRole("link", { name: /阅读开发手记/ }).click();
   await expect(page).toHaveURL("/posts/researchos/");
@@ -38,7 +37,9 @@ test("@critical @responsive Research OS 从首页进入产品介绍并查看下�
   const body = page.locator(".post-content");
   const sections = [
     "课题管理",
-    "Milo 怎样帮我接着做",
+    "从目录建项目",
+    "AI 研究助手",
+    "Milo 的项目记忆",
     "实验记录与批次管理",
     "论文写作与审阅",
     "文献检索与阅读",
@@ -53,6 +54,13 @@ test("@critical @responsive Research OS 从首页进入产品介绍并查看下�
     "https://github.com/ForrestGump618/ResearchOS/releases/latest",
   );
   await expect(page.locator(".post-content .md-figure img")).toHaveCount(3);
+  await expect(body).toContainText("接收外部结果");
+  await expect(body).toContainText("项目是核心，智能体是底座");
+  await expect(body).not.toContainText("乳腺癌");
+  await expect(body.getByRole("link", { name: "1.0.0 使用手册" })).toHaveAttribute(
+    "href",
+    "https://github.com/ForrestGump618/ResearchOS/blob/main/docs/1.0.0.md",
+  );
   const table = await page.request.get("/examples/researchos/TNBC_QA.csv");
   expect(table.ok()).toBeTruthy();
   const rows = (await table.text()).trim().split(/\r?\n/);
@@ -114,6 +122,12 @@ test("@critical @responsive Research OS 六个模块的原图、分平台下载�
   await buttons.last().press("ArrowDown");
   await expect(buttons.first()).toBeFocused();
   await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(product.locator(".subtitle")).toContainText(researchOS.version);
+  await expect(product.locator("#downloads h2")).toContainText(researchOS.downloadVersion);
+  await expect(product.locator("#view-data img")).toHaveAttribute(
+    "src",
+    "/images/researchos/project-files-100.png",
+  );
   const binaries = product.locator("#downloads .platforms a");
   await expect(binaries).toHaveCount(3);
   await Promise.all(
@@ -121,7 +135,7 @@ test("@critical @responsive Research OS 六个模块的原图、分平台下载�
       async (filename, i) => {
         await expect(binaries.nth(i)).toHaveAttribute(
           "href",
-          `https://github.com/ForrestGump618/ResearchOS/releases/download/${researchOS.version}/Research-OS-${researchOS.version.slice(1)}-${filename}`,
+          `https://github.com/ForrestGump618/ResearchOS/releases/download/${researchOS.downloadVersion}/Research-OS-${researchOS.downloadVersion.slice(1)}-${filename}`,
         );
       },
     ),
@@ -130,6 +144,13 @@ test("@critical @responsive Research OS 六个模块的原图、分平台下载�
   await expect(page).toHaveURL("/projects/researchos/tutorial/");
   await expect(product).toContainText("8.67 分");
   await expect(product).toContainText("9 分");
+  await expect(product).toContainText("运行并冻结");
+  await expect(product).toContainText("本机复算");
+  await expect(product).toContainText("两份分析笔记");
+  await expect(product.locator("footer a").last()).toHaveAttribute(
+    "href",
+    `https://github.com/ForrestGump618/ResearchOS/releases/tag/${researchOS.downloadVersion}`,
+  );
   const file = product.getByRole("link", { name: /下载随访示例/ });
   const response = await page.request.get((await file.getAttribute("href"))!);
   expect(response.ok()).toBeTruthy();
