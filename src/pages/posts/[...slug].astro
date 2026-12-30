@@ -426,6 +426,13 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
       </header>
 
       {aiSummary && <AiSummaryCard summary={aiSummary}/>}
+      {source && !aiSummary && post.data.summaryFromDescription && post.data.description && (
+        <aside class="ai-summary-card" aria-label="导读" data-pagefind-ignore
+          style="max-width:var(--reading-width);margin:1.5rem 0 2.25rem;padding:1rem 1.5rem;border-left:5px solid var(--mint);background:var(--surface-subtle)">
+          <strong>导读</strong>
+          <p class="ai-summary-card__content" style="margin:.6rem 0 0;line-height:1.8">{post.data.description}</p>
+        </aside>
+      )}
       {post.data.doi && <p class="research-links"><a href={"https://doi.org/"+post.data.doi}>原始论文 · DOI {post.data.doi} ↗</a></p>}
       {post.data.kind==="项目日志" && <p class="research-links"><a href="/projects/">全部项目</a></p>}
       {hasHeroImage && !post.data.series && (
