@@ -266,7 +266,8 @@ const hasToc = post.data.kind!=="随笔" && !isEncrypted && toc.filter((item) =>
 const stats = getReadingStats(post.body ?? "");
 
 const siteConfig = themeConfig.sidebar ?? {};
-const author = siteConfig.author ?? "";
+const reprintAuthor = post.data.reprintAuthor;
+const author = reprintAuthor ?? siteConfig.author ?? "";
 const siteName = themeConfig.siteName ?? "Echo";
 const commentsConfig = themeConfig.comments ?? {};
 const walineConfig = commentsConfig.waline ?? {};
@@ -336,7 +337,7 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
         image: [articleImage],
         datePublished: new Date(post.data.date).toISOString(),
         dateModified: new Date(post.data.updated ?? post.data.date).toISOString(),
-        author: { "@id": personId },
+        author: reprintAuthor ? { "@type": "Person", name: author } : { "@id": personId },
         publisher: { "@id": personId },
         inLanguage: currentLocale,
         articleSection: post.data.categories?.[0],
@@ -382,9 +383,9 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
       <link itemprop="mainEntityOfPage" href={permalink} />
 
       <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-        <meta itemprop="image" content={avatar.src} />
+        {!reprintAuthor && <meta itemprop="image" content={avatar.src} />}
         <meta itemprop="name" content={author} />
-        <meta itemprop="description" content={siteName} />
+        {!reprintAuthor && <meta itemprop="description" content={siteName} />}
       </span>
 
       <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
@@ -561,7 +562,7 @@ const articleJsonLd: Record<string, unknown>[] = isEncrypted
           title={post.data.title}
           author={author}
           siteName={siteName}
-          showCopyright={true}
+          showCopyright={!reprintAuthor}
           showReward={false}
           license={post.data.license}
         />

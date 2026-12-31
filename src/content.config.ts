@@ -16,6 +16,7 @@ const posts = defineCollection({
   schema: ({ image }) =>
     z.object({
       title: z.string(),
+      reprintAuthor: z.string().trim().min(1).optional(),
       topic: z.string().optional(),
       kind: z.string().optional(),
       series: z.string().optional(),
