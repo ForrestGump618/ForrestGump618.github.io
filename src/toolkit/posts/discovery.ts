@@ -24,7 +24,7 @@ export function parseReadingList(value: string | null): Set<string> {
     const data: unknown = JSON.parse(value ?? "[]");
     if (Array.isArray(data))
       return new Set(
-        data.filter((item): item is string => typeof item === "string" && item.length > 0),
+        data.filter((item): item is string => typeof item === "string" && item.trim().length > 0),
       );
   } catch {
     // 旧版本或损坏的缓存不应阻塞文章和筛选。
@@ -41,11 +41,12 @@ export function getReadingList() {
 }
 
 export function toggleSaved(id: string) {
-  const list = getReadingList();
+  const list = parseReadingList(localStorage.getItem(readingListKey));
   if (list.has(id)) list.delete(id);
   else list.add(id);
   localStorage.setItem(readingListKey, JSON.stringify([...list]));
-  window.dispatchEvent(new Event("echo:reading-list"));
+  window.dispatchEvent(new CustomEvent("echo:reading-list", { detail: id }));
+  return list.has(id);
 }
 
 export const filterKeys = ["topic", "kind", "tag", "saved"] as const;

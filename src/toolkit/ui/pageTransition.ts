@@ -70,7 +70,7 @@ export const runExitSequence = (host: ExitHost, navigate: () => void, reduced: b
  * pageshow（含 bfcache 恢复）时清理退出状态，避免回退后内容停留在淡出态。
  */
 export const initPageTransition = (doc: Document, win: Window): void => {
-  let exiting = false;
+  let exitingHref: string | undefined;
   let restoreId: number | undefined;
 
   const clearRestore = () => {
@@ -81,16 +81,12 @@ export const initPageTransition = (doc: Document, win: Window): void => {
   };
 
   const reset = () => {
-    exiting = false;
+    exitingHref = undefined;
     clearRestore();
     doc.documentElement.classList.remove(PAGE_EXIT_CLASS);
   };
 
   const onClick = (event: MouseEvent) => {
-    if (exiting) {
-      event.preventDefault();
-      return;
-    }
     if (!isPlainPrimaryClick(event)) return;
 
     const target = event.target instanceof Element ? event.target : null;
@@ -101,13 +97,19 @@ export const initPageTransition = (doc: Document, win: Window): void => {
     if (anchor.dataset.noTransition !== undefined) return;
 
     const href = resolvePostNavigation(anchor.href, win.location.href);
-    if (!href) return;
+    if (!href) {
+      if (exitingHref) reset();
+      return;
+    }
 
     event.preventDefault();
+    // 慢导航期间只去重同一篇，允许用户重新选择目的地。
+    if (exitingHref === href) return;
+    clearRestore();
 
     const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const container = doc.querySelector("#container");
-    exiting = true;
+    exitingHref = href;
     runExitSequence(
       doc,
       () => {

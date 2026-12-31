@@ -93,23 +93,29 @@
       const target = event.target instanceof Element ? event.target : null;
       const anchor = target?.closest<HTMLAnchorElement>('a[href^="/posts/"]');
       if (!anchor || anchor.closest("dialog") || anchor.dataset.noPreview === "true") return;
-      if (anchor === currentAnchor && visible) return;
+      if (anchor === currentAnchor && (visible || showTimer !== undefined)) {
+        clearTimeout(hideTimer);
+        return;
+      }
 
       clearTimeout(hideTimer);
       clearTimeout(showTimer);
       currentAnchor = anchor;
 
-      void ensureMeta().then(() => {
-        if (currentAnchor !== anchor) return;
-        const post = resolvePostFromAnchor(anchor);
-        if (!post) return;
-        showTimer = setTimeout(() => {
-          if (currentAnchor !== anchor) return;
+      visible = false;
+      // 真正停留后才下载索引，异步完成时再次确认指针还在原链接上。
+      showTimer = setTimeout(() => {
+        showTimer = undefined;
+        if (document.hidden || currentAnchor !== anchor || !anchor.matches(":hover")) return;
+        void ensureMeta().then(() => {
+          if (document.hidden || currentAnchor !== anchor || !anchor.matches(":hover")) return;
+          const post = resolvePostFromAnchor(anchor);
+          if (!post) return;
           activePost = post;
           positionCard(anchor);
           visible = true;
-        }, 240);
-      });
+        });
+      }, 240);
     }
 
     function onPointerOut(event: PointerEvent) {
@@ -117,7 +123,8 @@
       const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
       if (related?.closest(".hover-preview-card")) return;
       if (related && currentAnchor.contains(related)) return;
-      scheduleHide();
+      if (visible) scheduleHide();
+      else hideImmediate();
     }
 
     function onKeydown(event: KeyboardEvent) {
@@ -126,12 +133,15 @@
 
     document.addEventListener("pointerover", onPointerOver, { passive: true });
     document.addEventListener("pointerout", onPointerOut, { passive: true });
+    document.addEventListener("visibilitychange", hideImmediate);
+    document.addEventListener("pointerdown", hideImmediate, { passive: true });
     window.addEventListener("scroll", hideImmediate, { passive: true });
     window.addEventListener("keydown", onKeydown);
 
     return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
+      hideImmediate();
+      document.removeEventListener("visibilitychange", hideImmediate);
+      document.removeEventListener("pointerdown", hideImmediate);
       document.removeEventListener("pointerover", onPointerOver);
       document.removeEventListener("pointerout", onPointerOut);
       window.removeEventListener("scroll", hideImmediate);

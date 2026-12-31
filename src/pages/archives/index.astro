@@ -181,7 +181,7 @@ const archiveYears = years.map((year) => {
 <script>
   import { flipGridReflow } from "@/toolkit/ui/flipLayout";
 
-  import { archiveUrl, getReadingList, type ArchiveFilter } from "@/toolkit/posts/discovery";
+  import { archiveUrl, getReadingList, readingListKey, type ArchiveFilter } from "@/toolkit/posts/discovery";
   import { showToast } from "@/toolkit/ui/toast";
   const pills = [...document.querySelectorAll<HTMLButtonElement>("[data-tl-cat]")];
   const items = [...document.querySelectorAll<HTMLElement>("[data-tl-item]")];
@@ -200,7 +200,8 @@ const archiveYears = years.map((year) => {
     const onlySaved = !!filter.saved;
     saved.setAttribute("aria-pressed",String(onlySaved));
     saved.classList.toggle("is-active",onlySaved);
-    saved.querySelector("span")!.textContent=String(items.filter(el=>list.has(el.dataset.id!)).length);
+    const savedCount = items.filter(el=>list.has(el.dataset.id!)).length;
+    saved.querySelector("span")!.textContent=String(savedCount);
     reset.hidden=!Object.values(filter).some(Boolean);
     copy.hidden=reset.hidden || onlySaved;
     document.querySelector<HTMLElement>(".filter-status")!.hidden=reset.hidden;
@@ -226,7 +227,7 @@ const archiveYears = years.map((year) => {
         pill.querySelector("span")!.textContent=String(counts.get(name)??0);
       }
       document.querySelector("#matches")!.textContent=n ? "共 "+n+" 篇"
-        : onlySaved && !list.size ? "待读清单还是空的。点笔记旁的书签即可加入。" : "没有匹配的笔记，请调整筛选。";
+        : onlySaved && !savedCount ? "待读清单还是空的。点笔记旁的书签即可加入。" : "没有匹配的笔记，请调整筛选。";
       for (const section of [...months,...years]) {
         const count=section.querySelectorAll("[data-tl-item]:not([hidden])").length;
         section.hidden=!count;
@@ -269,8 +270,24 @@ const archiveYears = years.map((year) => {
   });
   window.addEventListener("popstate",restore);
   window.addEventListener("pageshow",event=>{ if(event.persisted)restore(); });
-  window.addEventListener("storage",()=>render(false));
-  window.addEventListener("echo:reading-list",()=>render(true));
+  function syncSaved(event: Event) {
+    if (event instanceof StorageEvent && event.key !== null && event.key !== readingListKey) return;
+    if (!filter.saved) {
+      const list=getReadingList();
+      saved.querySelector("span")!.textContent=String(items.filter(el=>list.has(el.dataset.id!)).length);
+      return;
+    }
+    const active = document.activeElement?.closest<HTMLElement>("[data-tl-item]");
+    const previous = active ? items.filter(el=>!el.hidden).indexOf(active) : -1;
+    render(event.type === "echo:reading-list");
+    if (active?.hidden && previous >= 0) {
+      const remaining = items.filter(el=>!el.hidden);
+      const next = remaining[Math.min(previous,remaining.length-1)]?.querySelector<HTMLButtonElement>("[data-save-id]");
+      (next ?? saved).focus({preventScroll:true});
+    }
+  }
+  window.addEventListener("storage",syncSaved);
+  window.addEventListener("echo:reading-list",syncSaved);
   restore();
 </script>
 

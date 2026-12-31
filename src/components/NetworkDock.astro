@@ -372,6 +372,7 @@
     const menu = root.querySelector<HTMLElement>(".network-dock__menu");
     if (!btn || !menu) return;
     let closeTimer: number | null = null;
+    let openFrame = 0;
     let focusRequest = 0;
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finish = () => {
@@ -379,24 +380,24 @@
     };
     const setOpen = (open: boolean) => {
       focusRequest += 1;
+      cancelAnimationFrame(openFrame);
+      btn.setAttribute("aria-expanded", String(open));
+      menu.inert = !open;
       if (open) {
         if (closeTimer !== null) window.clearTimeout(closeTimer);
         menu.hidden = false;
-        requestAnimationFrame(() => {
+        openFrame = requestAnimationFrame(() => {
           root.dataset.open = "true";
-          btn.setAttribute("aria-expanded", "true");
         });
       } else {
         root.dataset.open = "false";
-        btn.setAttribute("aria-expanded", "false");
         if (closeTimer !== null) window.clearTimeout(closeTimer);
         closeTimer = window.setTimeout(finish, reduce ? 0 : 190);
       }
     };
     btn.addEventListener("click", (event) => {
       event.stopPropagation();
-      if (root.dataset.open === "true") setOpen(false);
-      else setOpen(true);
+      setOpen(btn.getAttribute("aria-expanded") !== "true");
     });
     btn.addEventListener("keydown", (event) => {
       if (event.key === "ArrowDown") {
@@ -427,10 +428,10 @@
       else if (event.key === "End") { event.preventDefault(); items[items.length - 1].focus(); }
     });
     document.addEventListener("click", (event) => {
-      if (!(event.target instanceof Node) || !root.contains(event.target)) setOpen(false);
+      if (btn.getAttribute("aria-expanded") === "true" && event.target instanceof Node && !root.contains(event.target)) setOpen(false);
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && root.dataset.open === "true") {
+      if (event.key === "Escape" && btn.getAttribute("aria-expanded") === "true") {
         setOpen(false);
         btn.focus();
       }
@@ -446,12 +447,31 @@
       link.href = href;
       document.head.appendChild(link);
     };
+    let timer: number | undefined;
+    const cancel = () => window.clearTimeout(timer);
+    document.addEventListener("visibilitychange", cancel);
+    // 首页、项目目录、顶栏与页尾共享一次预取，快速扫过不发送请求。
+    document.querySelectorAll<HTMLAnchorElement>('a[href^="https://forrestgump618.github.io/"]').forEach((link) => {
+      if (!["/ai4s-medicine-hot/", "/clinical-evidence-radar/", "/BioLib/"].includes(link.pathname)) return;
+      const schedule = () => {
+        cancel();
+        timer = window.setTimeout(() => {
+          if (!document.hidden && link.isConnected && link.matches(":hover, :focus-visible") && !link.closest("[inert]")) prefetch(link.href);
+        }, 160);
+      };
+      link.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") schedule(); });
+      link.addEventListener("focus", () => { if (link.matches(":focus-visible")) schedule(); });
+      link.addEventListener("pointerleave", cancel);
+      link.addEventListener("blur", cancel);
+      link.addEventListener("click", cancel);
+    });
     root.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("pointerenter", () => prefetch((link as HTMLAnchorElement).href));
-      link.addEventListener("focus", () => prefetch((link as HTMLAnchorElement).href));
       link.addEventListener("click", () => setOpen(false));
     });
     window.addEventListener("pageshow", () => {
+      cancel();
+      cancelAnimationFrame(openFrame);
+      if (closeTimer !== null) window.clearTimeout(closeTimer);
       focusRequest += 1;
       closeTimer = null;
       root.dataset.open = "false";

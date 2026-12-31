@@ -3,6 +3,30 @@ import { ROUTES } from "../support/routes";
 
 const BIOLIB_URL = "https://forrestgump618.github.io/BioLib/";
 
+test("@regression @responsive 站点菜单快速开关不会延迟重开", async ({ page }) => {
+  await page.goto(ROUTES.home);
+  const button = page.locator("[data-network-dock-toggle]");
+  await button.evaluate((node: HTMLButtonElement) => {
+    node.click();
+    node.click();
+  });
+  await page.waitForTimeout(250);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#network-dock-menu")).toBeHidden();
+});
+
+test("@regression 取消最后一条待读后键盘焦点回到筛选按钮", async ({ page }) => {
+  await page.goto("/archives/");
+  await page.locator("[data-save-id]").first().click();
+  await page.locator("#saved").click();
+  const entry = page.locator("[data-save-id]:visible");
+  await expect(entry).toHaveCount(1);
+  await entry.press("Enter");
+  await expect(entry).toHaveCount(0);
+  await expect(page.locator("#saved")).toBeFocused();
+  await expect(page.locator("#matches")).toContainText("还是空的");
+});
+
 async function readDesktopLayout(page: Page) {
   return page.evaluate(() => {
     const wordmark = document.querySelector(".wordmark")!.getBoundingClientRect();

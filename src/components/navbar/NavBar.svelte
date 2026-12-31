@@ -43,15 +43,17 @@
   }
 
   let isDark = $state<ThemeMode>(readBootTheme());
-  let ready = $state(false);
+  let ready = $state(typeof document !== "undefined");
   let scrolled = $state(false);
   // 水合前由 Layout 的内联 boot 脚本接管开关，这里直接采纳 DOM 现状，避免水合瞬间回弹
   let menuOpen = $state(readBootMenu());
-  let dropdown = $state<string>();
+  const bootDropdown = typeof document === "undefined" ? undefined : document.querySelector<HTMLElement>(".site-header")?.dataset.dropdown;
+  let dropdown = $state<string | undefined>(bootDropdown || undefined);
   let mobileExpanded = $state<string | undefined>(
     typeof document === "undefined" ? undefined : document.querySelector<HTMLElement>(".site-header")?.dataset.mobileExpanded,
   );
-  let pinned = false;
+  let pinned = Boolean(bootDropdown);
+  let closeTimer: number | undefined;
   let drawer = $state<HTMLElement>();
   let menuToggle = $state<HTMLButtonElement>();
   let desktopNav = $state<HTMLElement>();
@@ -85,17 +87,26 @@
   };
 
   function closeDropdown() {
+    window.clearTimeout(closeTimer);
     dropdown = undefined;
     pinned = false;
   }
 
+  function leaveGroup(item: string, event: PointerEvent) {
+    if (pinned || event.pointerType !== "mouse" || dropdown !== item) return;
+    window.clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(closeDropdown, 160);
+  }
+
   function showDropdown(item: string, pointerType: string) {
+    window.clearTimeout(closeTimer);
     if (pointerType !== "mouse" || dropdown === item) return;
     pinned = false;
     dropdown = item;
   }
 
   function toggleDropdown(item: string) {
+    window.clearTimeout(closeTimer);
     if (dropdown === item && pinned) {
       closeDropdown();
       return;
@@ -132,7 +143,6 @@
 
   onMount(() => {
     isDark = initTheme(document, window);
-    ready = true;
     if (/Mac|iPhone|iPad/i.test(navigator.platform)) {
       shortcutHint = "⌘K";
     }
@@ -167,6 +177,7 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     desktop.addEventListener("change", onResize);
     return () => {
+      window.clearTimeout(closeTimer);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       desktop.removeEventListener("change", onResize);
@@ -213,8 +224,11 @@
               showDropdown(item.text, event.pointerType);
               if (event.pointerType === "mouse") movePill(event.currentTarget);
             }}
-            onpointerleave={() => { if (!pinned) closeDropdown(); }}
-            onfocusin={(event) => movePill(event.currentTarget)}
+            onpointerleave={(event) => leaveGroup(item.text, event)}
+            onfocusin={(event) => {
+              window.clearTimeout(closeTimer);
+              movePill(event.currentTarget);
+            }}
             onfocusout={(event) => {
               if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
                 closeDropdown();

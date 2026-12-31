@@ -30,7 +30,8 @@ test("@critical @responsive 学科、关键词与体裁的组合在刷新和历�
   await page.goBack();
   await expect(current).toHaveCount(1);
   await page.goForward();
-  await expect(current).toHaveCount(50);
+  // 发布新笔记后，全量数随内容变化。前进后应恢复全部归档。
+  await expect(current).toHaveCount(await page.locator("[data-tl-item]").count());
 });
 
 test("@critical @responsive 待读清单在文章和归档间同步，可移除", async ({ page }) => {

@@ -33,7 +33,7 @@ describe("笔记导航", () => {
     expect(archiveUrl(url.href, { topic: "", kind: "", tag: "", saved: "" }).search).toBe("?ref=a");
   });
   test("待读记录去重并容忍缺失、损坏或非数组缓存", () => {
-    expect([...parseReadingList('["文章",null,"文章","",2,"b"]')]).toEqual(["文章", "b"]);
+    expect([...parseReadingList('["文章",null,"文章","",2,"  ","b"]')]).toEqual(["文章", "b"]);
     for (const raw of [null, "{}", "oops"]) expect(parseReadingList(raw).size).toBe(0);
   });
 });

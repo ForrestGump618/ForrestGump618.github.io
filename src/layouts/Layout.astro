@@ -297,6 +297,32 @@ const structuredData: Record<string, unknown>[] = [
         [menuBtn, themeBtn, searchBtn].forEach(function (btn) {
           if (btn) btn.disabled = false;
         });
+        // 慢网时桌面项目入口与移动端一样，在组件就绪前也能点击。
+        var groups = header.querySelectorAll('button[aria-controls^="nav-dropdown-"]');
+        function setDropdown(active) {
+          groups.forEach(function (button) {
+            var expanded = button === active;
+            var panel = document.getElementById(button.getAttribute("aria-controls"));
+            button.setAttribute("aria-expanded", String(expanded));
+            panel.classList.toggle("is-visible", expanded);
+            panel.inert = !expanded;
+          });
+          header.dataset.dropdown = active ? active.closest(".site-nav__group").querySelector(".site-nav__link").textContent.trim() : "";
+        }
+        groups.forEach(function (button) {
+          button.disabled = false;
+          button.addEventListener("click", function () {
+            if (!hydrated()) setDropdown(button.getAttribute("aria-expanded") === "true" ? null : button);
+          });
+        });
+        document.addEventListener("pointerdown", function (event) {
+          if (!hydrated() && header.dataset.dropdown && !event.target.closest(".site-nav__group")) setDropdown(null);
+        });
+        document.addEventListener("keydown", function (event) {
+          if (hydrated() || !header.dataset.dropdown || event.key !== "Escape") return;
+          header.querySelector('button[aria-controls^="nav-dropdown-"][aria-expanded="true"]')?.focus({preventScroll:true});
+          setDropdown(null);
+        });
         if (themeBtn) {
           themeBtn.addEventListener("click", function () {
             if (hydrated()) return;

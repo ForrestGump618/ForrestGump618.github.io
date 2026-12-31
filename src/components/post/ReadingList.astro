@@ -7,13 +7,15 @@ const { id, title, compact = false } = Astro.props;
   {!compact && <span>加入待读</span>}
 </button>
 <script>
-  import { getReadingList, toggleSaved } from "@/toolkit/posts/discovery";
+  import { getReadingList, readingListKey, toggleSaved } from "@/toolkit/posts/discovery";
   import { showToast } from "@/toolkit/ui/toast";
   const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-save-id]")];
-  const update = () => {
+  const update = (event?: Event) => {
+    if (event instanceof StorageEvent && event.key !== null && event.key !== readingListKey) return;
     const saved = getReadingList();
     for (const button of buttons) {
       const on = saved.has(button.dataset.saveId!);
+      if (!button.hidden && button.getAttribute("aria-pressed") === String(on)) continue;
       button.hidden = false;
       button.setAttribute("aria-pressed",String(on));
       button.title = on ? "移出待读" : "加入待读";
@@ -23,8 +25,8 @@ const { id, title, compact = false } = Astro.props;
   };
   for(const button of buttons) button.addEventListener("click",() => {
     try {
-      toggleSaved(button.dataset.saveId!);
-      showToast(button.getAttribute("aria-pressed")==="true" ? "已加入本机待读清单" : "已移出待读","success");
+      const added = toggleSaved(button.dataset.saveId!);
+      showToast(added ? "已加入本机待读清单" : "已移出待读","success");
     } catch {
       showToast("浏览器未允许本地存储，未保存这次更改。","error");
     }
