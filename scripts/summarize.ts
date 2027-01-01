@@ -1,10 +1,19 @@
+import { createFlash } from "../src/toolkit/build/flash";
+import { translatePapers } from "./translate-papers";
 import { z } from "astro/zod";
 import { summarySource } from "../src/toolkit/posts/summary";
 import { rename } from "node:fs/promises";
 const file = "src/data/summaries.json";
-const token = process.env.DEEPSEEK_API_KEY?.trim();
-if (!token) throw new Error("Missing DEEPSEEK_API_KEY");
-const previous: Record<string, string> = await Bun.file(file).json();
+const chat = createFlash(
+  process.env.DEEPSEEK_API_KEY?.trim() ?? "",
+  process.env.CIYUAN_API_KEY?.trim() ?? "",
+);
+const cache = ".cache/static-ai/summaries.json";
+const saved = Bun.file(cache);
+const previous: Record<string, string> = {
+  ...((await saved.exists()) ? await saved.json() : {}),
+  ...(await Bun.file(file).json()),
+};
 const output: Record<string, string> = {};
 const queue: NonNullable<ReturnType<typeof summarySource>>[] = [];
 const metadata = z.object({
@@ -18,12 +27,6 @@ const metadata = z.object({
   atlas: z.boolean().optional(),
   summaryFromDescription: z.boolean().optional(),
 });
-const response = z.object({
-  choices: z.array(
-    z.object({ finish_reason: z.string(), message: z.object({ content: z.string() }) }),
-  ),
-});
-
 for await (const path of new Bun.Glob("src/posts/**/*.{md,mdx}").scan(".")) {
   const raw = (await Bun.file(path).text()).replace(/\r\n/g, "\n");
   const match = /^---\n([\s\S]+?)\n---\s*\n/.exec(raw);
@@ -42,44 +45,18 @@ const prompt =
 async function generate(text: string) {
   for (let i = 0; i < 3; i++) {
     try {
-      const res = await fetch("https://api.deepseek.com/chat/completions", {
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(60000),
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "deepseek-flash",
-          thinking: { type: "disabled" },
-          temperature: 0.15,
-          max_tokens: 420,
-          messages: [
-            { role: "system", content: prompt },
-            { role: "user", content: text },
-          ],
-        }),
-      });
-      if ([401, 403, 402].includes(res.status))
-        throw new Error("Authentication or balance: " + res.status);
-      if (!res.ok) {
-        console.warn("DeepSeek HTTP", res.status);
-      } else {
-        const json = response.parse(await res.json());
-        const first = json.choices?.[0];
-        const value = first?.message.content?.replace(/\s+/g, " ").trim();
-        if (
-          first?.finish_reason === "stop" &&
-          value &&
-          value.length >= 15 &&
-          value.length <= 220 &&
-          !/https?:|[<>#`]|sk-|ghp_|\*\*|@/i.test(value) &&
-          !value.includes(token!)
-        )
-          return value;
-      }
-    } catch (e) {
-      if (e instanceof Error && e.message.startsWith("Authentication")) throw e;
+      if (!chat.available) return null;
+      const value = (await chat.complete(prompt, text, 420)).replace(/\s+/g, " ");
+      if (
+        value.length >= 15 &&
+        value.length <= 220 &&
+        !/https?:|[<>#\x60]|sk-|ghp_|\*\*|@/i.test(value)
+      )
+        return value;
+    } catch {
+      if (!chat.available) return null;
     }
-    await Bun.sleep(1200 * 2 ** i);
+    if (i < 2) await Bun.sleep(1200 * 2 ** i);
   }
   return null;
 }
@@ -104,7 +81,9 @@ await Promise.all(
 );
 /* eslint-enable no-await-in-loop */
 const content = JSON.stringify(output, Object.keys(output).toSorted(), 2) + "\n";
-if (failed || (queue.length && generated === 0)) throw new Error("Summary generation incomplete");
+if (failed) throw new Error("Summary generation incomplete");
 await Bun.write(file + ".tmp", content);
 await rename(file + ".tmp", file);
+if (process.env.GITHUB_ACTIONS) await Bun.write(cache, content);
 console.log({ generated, reused, failed, total: Object.keys(output).length });
+if (process.argv.includes("--biolib")) await translatePapers(chat);

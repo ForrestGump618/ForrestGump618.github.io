@@ -32,10 +32,18 @@ jobs:
           # 上游 onnxruntime CUDA 二进制包已 404；静态构建只需 CPU EP
           ONNXRUNTIME_NODE_INSTALL_CUDA: skip
 
+      - name: Restore content-addressed summaries and public paper titles
+        uses: actions/cache@v4
+        with:
+          path: .cache/static-ai
+          key: static-ai-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: static-ai-v1-
+
       - name: Generate static DeepSeek abstracts
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-        run: bun scripts/summarize.ts
+          CIYUAN_API_KEY: ${{ secrets.CIYUAN_API_KEY }}
+        run: bun scripts/summarize.ts --missing --biolib
 
       - name: Build
         run: bun run build

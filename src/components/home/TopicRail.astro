@@ -45,8 +45,8 @@ const { topics } = Astro.props;
     display:flex;
     margin-bottom:clamp(2.75rem,4.5vw,4rem);
     color:white;
-    background:#090909;
-    border-block:1px solid var(--text-color);
+    background:var(--rail-ink);
+    border-block:1px solid #ffffff17;
     font:700 .875rem/1.5 var(--font-sans);
   }
   .window {flex:1;min-width:0;container-type:inline-size;overflow-x:auto}
@@ -61,14 +61,14 @@ const { topics } = Astro.props;
     border:none;
   }
   .group span {font-size:.78rem;color:var(--mint)}
-  .group a::after {content:"";width:1rem;height:2px;margin-left:2.35rem;background:var(--coral)}
+  .group a::after {content:"";width:.39rem;height:.39rem;border-radius:50%;margin-left:2.35rem;background:var(--coral)}
   .group a:hover,.group a:focus-visible {color:var(--sun)}
   .topic-rail :focus-visible {outline:2px solid var(--sun);outline-offset:-4px}
   button {
     place-items:center;
     width:3.5rem;
     border:0;
-    border-left:1px solid #565656;
+    border-left:1px solid #ffffff34;
     color:inherit;
     background:none;
     cursor:pointer;
@@ -81,7 +81,7 @@ const { topics } = Astro.props;
     [data-running] .window:not(:has(a:focus-visible)) {overflow:clip}
     [data-running] .window:not(:has(a:focus-visible)) .group[aria-hidden] {display:flex}
     [data-running] .window:not(:has(a:focus-visible)) .track {animation:topics 32s linear infinite}
-    [data-running=false] .window:not(:has(a:focus-visible)) .track {animation-play-state:paused}
+    [data-resting] .window:not(:has(a:focus-visible)) .track, [data-running=false] .window:not(:has(a:focus-visible)) .track {animation-play-state:paused}
     @media(hover:hover) and (pointer:fine) {
       [data-running] .window:hover:not(:has(a:focus-visible)) .track {animation-play-state:paused}
     }

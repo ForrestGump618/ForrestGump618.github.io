@@ -49,7 +49,8 @@ test("@critical 无脚本时自嘲熊显示原图", async ({ browser }) => {
   await page.goto("/");
   const bear = page.locator(".intro .bear");
   await expect(bear).toBeDisabled();
-  await expect(bear.locator("svg")).toBeHidden();
+  await expect(bear.locator("svg.expression")).toBeHidden();
+  await expect(bear.locator("svg.orbit")).toHaveAttribute("aria-hidden", "true");
   await expect(bear.locator("img")).toBeVisible();
   await page.close();
 });

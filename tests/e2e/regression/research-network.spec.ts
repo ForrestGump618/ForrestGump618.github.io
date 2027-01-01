@@ -148,3 +148,41 @@ test("@regression @responsive BioLib 站点入口在窄桌面与移动端不造�
     await menu.evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBeLessThanOrEqual(1);
 });
+
+test("@regression @responsive 小熊只下载一张，搜索按需加载并接续早期输入", async ({
+  page,
+}, info) => {
+  const requests: string[] = [];
+  page.on("request", (req) => requests.push(req.url()));
+  const hydration = Promise.withResolvers<void>();
+  await page.route(/\/_astro\/SearchPage\.[^/]+\.js$/, async (route) => {
+    await hydration.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("/");
+    await expect(page.locator(".site-header")).toHaveAttribute("data-hydrated", "true");
+    expect(requests.filter((url) => url.includes("/_astro/bear-line."))).toHaveLength(1);
+    expect(requests.some((url) => url.includes("/_astro/SearchPage."))).toBe(false);
+    const marks = page.locator(".intro .social span");
+    for (const mask of await marks.evaluateAll((nodes) =>
+      nodes.map((node) => getComputedStyle(node).maskImage),
+    )) {
+      expect(mask).toContain("data:image/svg+xml");
+    }
+    const stars = page.locator(".orbit .star").first();
+    const reduced = info.project.use.contextOptions?.reducedMotion === "reduce";
+    if (reduced) await expect(stars).toHaveCSS("animation-name", "none");
+    else await expect(stars).not.toHaveCSS("animation-name", "none");
+    await page.locator("#search").click();
+    await page.locator("#site-search .sp__input").fill("BioLib");
+  } finally {
+    hydration.resolve();
+  }
+  await expect(page.locator("#site-search")).toHaveAttribute("data-hydrated", "true");
+  await expect(page.locator(".sp__input")).toHaveValue("BioLib");
+  await expect(page.locator(".sp__row-title").first()).toHaveText("BioLib");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#search")).toBeFocused();
+  expect(requests.some((url) => /ciyuanweb\.cn|api\.deepseek\.com/.test(url))).toBe(false);
+});

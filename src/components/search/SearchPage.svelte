@@ -7,7 +7,9 @@
   import { fireworksEnabled, toggleFireworks } from "@/stores/fireworksStore";
   import { showToast } from "@/toolkit/ui/toast";
 
-  let { onOpen }: { onOpen?: () => void } = $props();
+  // 快速输入可能早于组件加载。接管时沿用原生输入框的内容。
+  const initialQuery = typeof document === "undefined" ? "" :
+    document.querySelector<HTMLInputElement>("#site-search[open] .sp__input")?.value ?? "";
 
   const isDev = import.meta.env.DEV;
   const pagefindInstanceName = "global-search";
@@ -343,13 +345,13 @@
     }
   }
 
-  export function openSearch(trigger?: HTMLElement) {
+  function openSearch(trigger?: HTMLElement) {
     if (!panelElement) return;
     if (panelElement.open) {
       panelElement.removeAttribute("data-closing");
       return;
     }
-    onOpen?.();
+    document.dispatchEvent(new Event("echo-search-open"));
     returnFocus = trigger;
     scope = "all";
     query = "";
@@ -416,6 +418,10 @@
   }
 
   onMount(() => {
+    const trigger = document.getElementById("search");
+    const open = () => openSearch(trigger ?? undefined);
+    trigger?.addEventListener("click", open);
+    if (panelElement) panelElement.dataset.hydrated = "true";
     const root = document.documentElement;
     const syncTheme = () => {
       pagefindTheme = root.dataset.theme === "dark" ? "dark" : "light";
@@ -424,7 +430,8 @@
     const observer = new MutationObserver(syncTheme);
     observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     if (panelElement?.open) {
-      returnFocus = document.getElementById("search") ?? undefined;
+      query = initialQuery;
+      returnFocus = trigger ?? undefined;
       unlock = lockBodyScroll(document, {
         innerWidth: window.innerWidth,
         getComputedPaddingInlineEnd: () => window.getComputedStyle(document.body).paddingInlineEnd,
@@ -440,6 +447,7 @@
     return () => {
       unlock?.();
       observer.disconnect();
+      trigger?.removeEventListener("click", open);
     };
   });
 </script>

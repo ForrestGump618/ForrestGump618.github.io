@@ -79,288 +79,60 @@
 
 <style>
   .network-dock {
-    position: fixed;
-    left: max(1.15rem, env(safe-area-inset-left));
-    bottom: max(1.15rem, env(safe-area-inset-bottom));
-    z-index: 45;
-    font-family: var(--font-sans, system-ui, -apple-system, "PingFang SC", sans-serif);
-    color: var(--text-color, #1e293b);
-    -webkit-font-smoothing: antialiased;
+    position:relative;
+    z-index:3;
+    margin:0 auto 1.5rem;
+    width:min(var(--container),100% - 2 * var(--gutter));
+    font-family:var(--font-sans);
+    color:var(--text-color);
   }
-
-  .network-dock__toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.46rem;
-    height: 2.5rem;
-    padding: 0 0.66rem 0 0.46rem;
-    border: 1px solid var(--border-color, rgba(100, 116, 139, 0.22));
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--surface-raised, #ffffff) 86%, transparent);
-    color: var(--text-color, #1e293b);
-    box-shadow: 0 12px 28px -16px rgba(15, 35, 70, 0.28), inset 0 1px 0 color-mix(in oklab, #ffffff 55%, transparent);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
-    backdrop-filter: blur(22px) saturate(160%);
-    cursor: pointer;
-    transition: transform 0.22s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)), border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  .network-dock__toggle, .network-dock__menu {
+    background:var(--surface-raised);
+    border:1px solid var(--border-color);
+    border-radius:var(--radius-md);
   }
-
-  .network-dock__toggle:hover,
-  .network-dock[data-open="true"] .network-dock__toggle {
-    transform: translateY(-1px);
-    border-color: color-mix(in oklab, var(--primary-color, #3057c9) 34%, var(--border-color));
-    background: color-mix(in oklab, var(--surface-raised, #ffffff) 94%, transparent);
-    box-shadow: 0 16px 34px -16px rgba(15, 35, 70, 0.35), inset 0 1px 0 color-mix(in oklab, #ffffff 60%, transparent);
-  }
-
-  .network-dock__mark {
-    width: 1.6rem;
-    height: 1.6rem;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    color: #fff;
-    background: conic-gradient(from 215deg, #2f62d8, #1aa6a6, #6a57d9, #2f62d8);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  }
-
-  .network-dock__label {
-    font-size: 0.76rem;
-    font-weight: 650;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-
-  .network-dock__live {
-    width: 0.38rem;
-    height: 0.38rem;
-    flex: none;
-    border-radius: 50%;
-    background: #1d9a72;
-    box-shadow: 0 0 0 3px rgba(29, 154, 114, 0.13);
-  }
-
-  .network-dock__chevron {
-    opacity: 0.55;
-    transition: transform 0.22s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1));
-  }
-
-  .network-dock[data-open="true"] .network-dock__chevron {
-    transform: rotate(180deg);
-  }
-
+  .network-dock__toggle, .network-dock__link, .network-dock__foot {display:flex;align-items:center;gap:.6rem}
+  .network-dock__toggle {min-height:2.75rem;padding:0 .8rem;cursor:pointer;font:650 .84rem/1.4 var(--font-sans);color:inherit}
+  .network-dock__toggle:is(:hover,[aria-expanded=true]) {color:var(--primary-color);background:var(--surface-tinted)}
+  .network-dock__mark, .network-dock__icon {display:grid;place-items:center}
+  .network-dock__mark {color:var(--primary-color)}
+  .network-dock__live {width:.42rem;height:.42rem;border-radius:50%;background:var(--data-color)}
+  .network-dock__chevron {opacity:.65}
+  [data-open=true] .network-dock__chevron {transform:rotate(180deg)}
   .network-dock__menu {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 0.75rem);
-    width: min(340px, calc(100vw - 24px));
-    max-height: calc(100dvh - 88px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0.8rem;
-    border: 1px solid var(--border-color, rgba(100, 116, 139, 0.22));
-    border-radius: 1.1rem;
-    background: var(--surface-raised, #ffffff);
-    box-shadow: 0 28px 60px -24px rgba(15, 35, 70, 0.38), 0 4px 14px rgba(15, 35, 70, 0.06);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(4px);
-    transform-origin: bottom left;
-    transition: opacity 0.14s ease, transform 0.16s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)), visibility 0.16s;
+    position:absolute;
+    bottom:calc(100% + .6rem);
+    left:0;
+    width:min(21rem,100%);
+    max-height:calc(100dvh - 88px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding:.75rem;
+    border-radius:var(--radius-lg);
+    box-shadow:0 18px 60px #10182220;
+    opacity:0;
+    visibility:hidden;
+    transform:translateY(6px) scale(.98);
+    transform-origin:bottom left;
   }
-
-  .network-dock__menu[hidden] {
-    display: none;
-  }
-
-  .network-dock[data-open="true"] .network-dock__menu {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0);
-  }
-
-  .network-dock__head {
-    display: flex;
-    flex-direction: column;
-    gap: 0.08rem;
-    padding: 0.12rem 0.32rem 0.6rem;
-  }
-
-  .network-dock__eyebrow {
-    color: var(--text-color-subtle, #64748b);
-    font-size: 0.52rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-  }
-
-  .network-dock__head strong {
-    color: var(--text-color, #1e293b);
-    font-family: var(--font-serif, Georgia, serif);
-    font-size: 1rem;
-    font-weight: 650;
-    line-height: 1.4;
-    letter-spacing: -0.01em;
-  }
-
-  .network-dock__links {
-    display: flex;
-    flex-direction: column;
-    gap: 0.19rem;
-  }
-
-  .network-dock__link {
-    display: flex;
-    align-items: center;
-    gap: 0.62rem;
-    min-height: 3.1rem;
-    padding: 0.42rem 0.55rem;
-    border-radius: 0.75rem;
-    color: var(--text-color, #1e293b);
-    text-decoration: none;
-    transition: background 0.16s, transform 0.18s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1));
-  }
-
-  a.network-dock__link:hover,
-  a.network-dock__link:focus-visible {
-    background: var(--surface-subtle, #eef2f8);
-    transform: translateX(2px);
-  }
-
-  .network-dock__link.is-current {
-    background: color-mix(in oklab, var(--primary-color, #3057c9) 8%, var(--surface-raised, #ffffff));
-  }
-
-  .network-dock__icon {
-    width: 2.1rem;
-    height: 2.1rem;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: 0.62rem;
-    color: #ffffff;
-    font-family: var(--font-serif, Georgia, serif);
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  .network-dock__icon.blog { background: #3f5bd8; }
-  .network-dock__icon.ai4s { background: #1f6feb; }
-  .network-dock__icon.clinical { background: #0f766e; }
-  .network-dock__icon.biolib { background: #6d4fc4; }
-
-  .network-dock__copy {
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.04rem;
-  }
-
-  .network-dock__copy strong {
-    color: var(--text-color, #1e293b);
-    font-size: 0.79rem;
-    font-weight: 680;
-    line-height: 1.45;
-  }
-
-  .network-dock__copy small {
-    color: var(--text-color-muted, #64748b);
-    font-size: 0.65rem;
-    line-height: 1.5;
-  }
-
-  .network-dock__arrow {
-    flex: none;
-    color: var(--text-color-muted, #64748b);
-    font-size: 0.82rem;
-    line-height: 1;
-    transition: transform 0.18s var(--ease-spring, cubic-bezier(0.22, 0.82, 0.26, 1)), color 0.18s;
-  }
-
-  a.network-dock__link:hover .network-dock__arrow {
-    color: var(--primary-color, #3057c9);
-    transform: translate(2px, -2px);
-  }
-
-  .network-dock__current {
-    flex: none;
-    padding: 0.12rem 0.44rem;
-    border: 1px solid color-mix(in oklab, var(--primary-color, #3057c9) 22%, transparent);
-    border-radius: 99px;
-    background: var(--surface-raised, #ffffff);
-    color: var(--primary-color, #3057c9);
-    font-size: 0.58rem;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .network-dock__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-    padding: 0.5rem 0.32rem 0.05rem;
-    border-top: 1px solid var(--border-color, rgba(100, 116, 139, 0.22));
-    color: var(--text-color-subtle, #64748b);
-    font-size: 0.53rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-  }
-
-  .network-dock__foot span:last-child {
-    white-space: nowrap;
-  }
-
-  :global(html[data-theme="dark"]) .network-dock__toggle {
-    box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  }
-
-  @media (max-width: 640px) {
-    .network-dock {
-      left: max(0.75rem, env(safe-area-inset-left));
-      bottom: max(0.9rem, env(safe-area-inset-bottom));
-    }
-
-    .network-dock__toggle {
-      width: 2.55rem;
-      height: 2.55rem;
-      padding: 0;
-      justify-content: center;
-    }
-
-    .network-dock__label,
-    .network-dock__chevron {
-      display: none;
-    }
-
-    .network-dock__live {
-      position: absolute;
-      right: 0.5rem;
-      top: 0.5rem;
-      width: 0.32rem;
-      height: 0.32rem;
-      box-shadow: none;
-    }
-
-    .network-dock__menu {
-      position: fixed;
-      left: 0.75rem;
-      bottom: calc(3.6rem + env(safe-area-inset-bottom));
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .network-dock__menu { transition: none; }
-    .network-dock__toggle,
-    .network-dock__chevron,
-    .network-dock__arrow,
-    .network-dock__link { transition: none; }
+  [data-open=true] .network-dock__menu {opacity:1;visibility:visible;transform:none}
+  .network-dock__head {padding:0 .4rem .4rem}
+  .network-dock__eyebrow {font-size:.65rem;font-weight:700;letter-spacing:.1em;color:var(--text-color-muted)}
+  .network-dock__links {display:grid;gap:.2rem}
+  .network-dock__link {padding:.45rem .55rem;min-height:3.3rem;color:inherit;text-decoration:none;border-radius:var(--radius-md)}
+  a.network-dock__link:is(:hover,:focus-visible) {color:var(--primary-color);background:var(--surface-quiet);transform:translateX(2px)}
+  .is-current {background:var(--surface-tinted)}
+  .network-dock__icon {width:2.1rem;height:2.1rem;flex:none;border-radius:var(--radius-sm);font-weight:800;color:var(--surface-page);background:var(--text-color)}
+  .network-dock__icon.blog {background:var(--primary-color)}
+  .network-dock__copy {display:grid;flex:1;min-width:0;line-height:1.5}
+  .network-dock__copy strong {font-size:.85rem;font-weight:700}
+  .network-dock__copy small {font-size:.73rem;color:var(--text-color-muted)}
+  .network-dock__current {color:var(--primary-color);font-weight:700;font-size:.72rem}
+  .network-dock__foot {margin-top:.5rem;padding:.6rem .25rem .1rem;border-top:var(--separator);color:var(--text-color-muted);font-size:.57rem;justify-content:space-between;flex-wrap:wrap}
+  @media(prefers-reduced-motion:no-preference) {
+    .network-dock__menu {transition:opacity .14s, transform .18s var(--ease-out), visibility .18s}
+    .network-dock__link, .network-dock__chevron, .network-dock__arrow {transition:transform .2s var(--ease-out),background-color .15s}
+    .network-dock__link:hover .network-dock__arrow {transform:translate(2px,-2px)}
   }
 </style>
 
@@ -483,15 +255,3 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initNetworkDock, { once: true });
   else initNetworkDock();
 </script>
-
-<style>
-div.network-dock{position:relative;inset:auto;margin:0 auto 1.5rem;width:min(var(--container),100% - 2 * var(--gutter));z-index:3}
-div.network-dock .network-dock__menu{position:absolute;bottom:calc(100% + .6rem);left:0;width:min(21rem,100%);border-radius:0}
-div.network-dock :is(.network-dock__toggle,.network-dock__menu,.network-dock__link,.network-dock__icon,.network-dock__mark){
- border-radius:0;box-shadow:none;backdrop-filter:none
-}
-div.network-dock :is(.network-dock__toggle,.network-dock__menu){border:2px solid var(--text-color);background:var(--surface-raised)}
-div.network-dock .network-dock__mark{background:var(--primary-color);color:var(--surface-page)}
-div.network-dock .network-dock__live{background:var(--mint)}
-div.network-dock .network-dock__link:is(:hover,:focus-visible){background:var(--surface-tinted);color:var(--primary-color)}
-</style>

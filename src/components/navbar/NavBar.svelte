@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import SearchPage from "@/components/search/SearchPage.svelte";
   import { initTheme, toggleThemeWithTransition, type ThemeMode } from "@/toolkit/ui/theme";
   import { computeScrollProgress } from "@/toolkit/ui/scrollProgress";
   import { createScrollHeightCache } from "@/toolkit/ui/scrollHeightCache";
@@ -58,7 +57,6 @@
   let menuToggle = $state<HTMLButtonElement>();
   let desktopNav = $state<HTMLElement>();
   let progressEl = $state<HTMLElement>();
-  let searchPanel = $state<ReturnType<typeof SearchPage>>();
   let shortcutHint = $state("Ctrl K");
   // 滑动悬停胶囊：跟随当前悬停/聚焦的导航项
   let pillX = $state(0);
@@ -141,7 +139,14 @@
     }
   }
 
+  function onSearchOpen() {
+    closeMenu();
+    closeDropdown();
+    hidePill();
+  }
+
   onMount(() => {
+    document.addEventListener("echo-search-open", onSearchOpen);
     isDark = initTheme(document, window);
     if (/Mac|iPhone|iPad/i.test(navigator.platform)) {
       shortcutHint = "⌘K";
@@ -181,6 +186,7 @@
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       desktop.removeEventListener("change", onResize);
+      document.removeEventListener("echo-search-open", onSearchOpen);
       heightCache.destroy();
     };
   });
@@ -209,7 +215,7 @@
       <span
         class="site-nav__pill"
         class:is-visible={pillVisible}
-        style={`--pill-x:${pillX}px;--pill-w:${pillW}px`}
+        style={`transform:translate3d(${pillX}px,-50%,0) scaleX(${pillW/100})`}
         aria-hidden="true"
       ></span>
       {#each navLinks as item, index (item.text)}
@@ -305,9 +311,6 @@
         aria-keyshortcuts="Control+K Meta+K"
         title={`搜索与命令面板（${shortcutHint}）`}
         disabled={!ready}
-        onclick={(event) => {
-          searchPanel?.openSearch(event.currentTarget);
-        }}
       >
         <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="8.8" cy="8.8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -425,8 +428,6 @@
 
   <span class="site-header__progress" bind:this={progressEl} aria-hidden="true"></span>
 </header>
-
-<SearchPage bind:this={searchPanel} onOpen={() => { closeMenu(); closeDropdown(); }} />
 
 <style>
   .mobile-nav__group{display:grid;grid-template-columns:1fr auto}

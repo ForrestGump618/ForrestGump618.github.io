@@ -1,4 +1,6 @@
 ---
+import { getImage } from "astro:assets";
+import bear from "@/assets/bear-line.png";
 import Layout from "@/layouts/Layout.astro";
 import BearAvatar from "@/components/home/BearAvatar.astro";
 import TopicRail from "@/components/home/TopicRail.astro";
@@ -6,6 +8,10 @@ import ProjectMark from "@/components/ProjectMark.astro";
 import { projects } from "@/data/projects";
 import { getCollection } from "astro:content";
 import { toPostHref } from "@/toolkit/posts/url";
+// 预加载和展示共用一个响应式候选集，避免高分屏或窄屏重复下载。
+const sizes = "(max-width: 740px) 33vw, (max-width: 1300px) 32vw, 416px";
+const image = await getImage({ src: bear, width:416, height:416,
+  widths:[128,160,240,320,416,640,832], sizes, format:"webp", quality:88 });
 const posts = (await getCollection("posts", (post) => !post.data.draft && !post.data.encrypted))
   .toSorted((a, b) => +b.data.date - +a.data.date);
 const counts = new Map<string, number>();
@@ -16,13 +22,14 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
   .toSorted((a, b) => b.count - a.count);
 ---
 <Layout pageTitle="Echo · Stay hungry. Stay foolish." indexPage={true} seoTitle="Echo · Stay hungry. Stay foolish." description="Forrest Gump 的研究笔记与开源项目，关注肿瘤学、生物信息学和医学人工智能。">
+ <link slot="head" rel="preload" as="image" imagesrcset={image.srcSet.attribute} imagesizes={sizes} fetchpriority="high" />
  <div class="home">
   <section class="wrap intro">
-    <BearAvatar />
+    <BearAvatar image={image} sizes={sizes} />
     <h1 lang="en"><span>Stay hungry.</span> <span>Stay foolish.</span></h1>
     <nav aria-label="个人链接">
       <a class="action" href="/archives/">浏览笔记 <span class="i-ri-arrow-right-line" aria-hidden="true"></span></a>
-      <a class="action outline" href="/about/">关于我</a>
+      <a class="action secondary" href="/about/">关于我</a>
       <a class="social" href="https://github.com/ForrestGump618" aria-label="GitHub" title="GitHub"><span class="i-ri-github-fill"></span></a>
       <a class="social" href="/rss.xml" aria-label="RSS" title="RSS"><span class="i-ri-rss-line"></span></a>
     </nav>
@@ -40,7 +47,7 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
     {posts.slice(0,6).map(({id,data})=><a class="note post-row post-row__link" href={toPostHref(id)}><time datetime={data.date.toISOString()}>{data.date.toISOString().slice(0,10).replaceAll('-','.')}</time><strong>{data.title}</strong><small>{data.kind}</small></a>)}
    </section>
    <section data-scroll-reveal style="--reveal-i:1"><header><h2>研究与知识专题</h2></header>
-    {topics.map(t=><a class="topic" href={`/archives/?topic=${encodeURIComponent(t.name)}`}>{t.name}<small>{t.count} 篇</small></a>)}
+    {topics.map(t=><a class="topic" href={`/archives/?topic=${encodeURIComponent(t.name)}`}>{t.name}<span class="volume" aria-hidden="true"><i style={`--portion:${t.count/topics[0].count}`}></i></span><small>{t.count} 篇</small></a>)}
    </section>
   </div>
   <nav class="wrap library" aria-label="笔记索引" data-scroll-reveal>
@@ -68,7 +75,7 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
   grid-template-columns: 42% 1fr;
   grid-template-rows: 1fr auto 1fr;
   column-gap: 4%;
-  padding-block: clamp(3rem,5vw,5rem);
+  padding-block: clamp(2.65rem,4.1vw,4.5rem);
   align-items: center;
 }
 .intro h1 {
@@ -76,7 +83,7 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
   margin: 0;
   font: 900 clamp(2.6rem,7vw,5.95rem)/1.1 var(--font-sans);
   letter-spacing: -.042em;
-  transform: translateY(-.43em);
+  transform: translateY(-.34em);
 }
 .intro h1 span {display:block;white-space:nowrap}
 .intro h1 span:last-child {color:var(--signal)}
@@ -87,21 +94,23 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
 .intro nav {grid-row:3;align-self:start;gap:.75rem; flex-wrap:wrap}
 .intro a {justify-content: center; min-height: 3rem; gap: 1rem; font-weight: 700}
 .intro .action {
-  border: 2px solid var(--text-color);
+  border: 1px solid var(--border-color-muted);
+  border-radius: var(--radius-md);
   padding: .6rem clamp(1rem,1.8vw,1.6rem);
 }
-.intro .action:first-child, .intro .outline:hover, .intro .social:hover,
-.home .project:is(:hover,:focus-visible) {
+.intro .action:first-child, .intro .secondary:hover, .intro .social:hover {
   background: var(--text-color);
   color: var(--surface-page);
 }
-.intro .action:first-child:hover {background: var(--surface-page); color: var(--text-color)}
-.intro .social {width: 2.75rem; font-size: 1.45rem}
+.intro .action:first-child {border-color:var(--text-color)}
+.intro .action:first-child:is(:hover,:focus-visible) {background: var(--primary-color); border-color:var(--primary-color); color:var(--surface-page)}
+.intro .secondary:hover {border-color:var(--text-color)}
+.intro .social {border-radius:50%;width: 2.75rem;min-height:2.75rem; font-size: 1.45rem}
 .home .intro a:active, .home .projects a:active {background: var(--signal);color: black}
 header, .mark, .topic {justify-content: space-between}
-header {margin-bottom: 1.5rem}
+header {margin-bottom: 1.3rem}
 header a {font-size: .94rem; font-weight: 700}
-header a span {margin-left: .55rem}
+header a span {margin-left: .4rem;color:var(--primary-color)}
 .home header a:hover, .home .topic:hover, .home .note:hover strong {color: var(--primary-color)}
 .library{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;margin-top:2rem}
 .library a{display:flex;align-items:center;gap:.5rem;padding:.4rem 0;font-weight:700;font-size:.95rem}
@@ -112,8 +121,32 @@ h2 {font: 850 clamp(1.6rem,2.45vw,2.25rem)/1.25 var(--font-sans); letter-spacing
 .projects {display: grid;grid-template-columns: repeat(4,minmax(0,1fr));gap:clamp(.65rem,1.1vw,1rem)}
 .projects .project {
   padding: clamp(1.25rem,2.1vw,2rem);
-  background: var(--surface-quiet);
+  border-radius:var(--radius-lg);
+  background:var(--surface-quiet);
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  --mark-ink:var(--primary-color);
 }
+.projects .project:nth-child(2),.projects .project:nth-child(3){--mark-ink:var(--data-color)}
+.project::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:color-mix(in srgb, var(--mark-ink) 5%, var(--surface-page));
+  pointer-events:none;
+  z-index:-1;
+}
+.project:is(:hover,:focus-visible)::before {opacity:0}
+.home .project:is(:hover,:focus-visible) {background:#090909;color:#fff}
+:global([data-theme="dark"]) .home .project:is(:hover,:focus-visible) {background:#fafafa;color:#111}
+.project .mark {color:var(--mark-ink)}
+.project .mark span {color:var(--text-color-muted)}
+.project:is(:hover,:focus-visible) .mark span {color:inherit}
+.volume {margin-left:auto;width:clamp(2rem,5.5vw,5rem);background:var(--surface-quiet);height:5px;border-radius:8px}
+.volume i {display:block;height:100%;background:var(--data-color);transform-origin:left;transform:scaleX(var(--portion));border-radius:inherit}
+.topic small {min-width:3rem;text-align:right}
+.topic:is(:hover,:focus-visible) .volume i {background:var(--signal)}
 .mark {align-items: flex-start}
 .mark span {font-size: 1.5rem;line-height: 1}
 .project h3 {color:inherit;font: 750 clamp(1.15rem,1.65vw,1.45rem)/1.3 var(--font-sans);margin: 1.25rem 0 .4rem;letter-spacing: -.02em}
@@ -121,8 +154,8 @@ h2 {font: 850 clamp(1.6rem,2.45vw,2.25rem)/1.25 var(--font-sans); letter-spacing
 .project[href="/projects/researchos/"] p {word-break:keep-all;overflow-wrap:anywhere}
 .project:is(:hover,:focus-visible) p {color: inherit}
 .project:is(:hover,:focus-visible) .mark {color: var(--mint)}
-.project:nth-child(even):is(:hover,:focus-visible) .mark {color: var(--sun)}
-:global([data-theme="dark"]) .project:is(:hover,:focus-visible) .mark {color:#006856}
+.project:is(:first-child,:last-child):is(:hover,:focus-visible) .mark {color:#ff92a4}
+:global([data-theme="dark"]) .project:is(:hover,:focus-visible) .mark {color:#006f66}
 .reading {display:grid;grid-template-columns:minmax(0,2fr) minmax(14rem,1fr);gap:6%;margin-top:var(--section-space)}
 .reading header {margin:0 0 .75rem}
 .reading .topic,.reading .note {padding:1.15rem 0;gap:1.15rem;line-height:1.6;border-bottom:var(--separator)}
@@ -134,6 +167,7 @@ small,time {font-size:.875rem;white-space:nowrap;font-variant-numeric:tabular-nu
   .projects {grid-template-columns:repeat(2,1fr)}
   .note small{display:none}
   .intro nav{gap:.4rem}
+  .volume{width:2.35rem}
   .intro .action{padding-inline:.85rem}
   .intro .social{width:2.4rem}
   .reading{gap:5%}
@@ -170,10 +204,18 @@ small,time {font-size:.875rem;white-space:nowrap;font-variant-numeric:tabular-nu
       transition: transform var(--dur-2) var(--ease-out), color .15s, background-color .15s;
     }
     .intro a:active {transform:scale(.96)}
+    .projects .project {transition:transform .32s var(--ease-out), background-color .2s, color .15s}
+    .project::before {transition:opacity .23s var(--ease-out)}
+    .project p {transition:color .15s}
+    .topic .volume i {transition:background-color var(--dur-2)}
+    :global(.scroll-reveal-in) .volume i {animation:measure .7s var(--ease-out) backwards}
+    @keyframes measure {from{transform:scaleX(0)}}
     .mark span, header a span {display:inline-block}
     .project:active .mark :global(svg) {transform:scale(.9)}
     @media (hover:hover) and (pointer:fine) {
       .action:hover span, header a:hover span {transform:translateX(4px)}
+      .projects .project:hover {transform:translateY(-5px)}
+      .projects .project:active {transform:translateY(-1px) scale(.987)}
       .project:hover .mark span {transform:translate(3px,-3px)}
       .project:first-child:hover .mark span {transform:translateX(4px)}
       .project:hover .mark :global(svg) {transform:translateY(-3px)}

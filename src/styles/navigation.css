@@ -60,29 +60,20 @@
   margin-left: auto;
 }
 
-/* 滑动悬停胶囊：位置与宽度由组件写入 CSS 变量。
-   材质为液态玻璃——指针经过时像一枚被光打亮的透镜，跟着指针走 */
+/* 以固定宽度为基准平移和缩放，指针跨栏目移动无需逐帧重排。 */
 .site-nav__pill {
   position: absolute;
-  top: 50%;
-  left: 0;
+  inset: 50% auto auto 0;
   z-index: 0;
-  width: var(--pill-w, 0);
-  height: 2.1rem;
-  border-radius: var(--radius-full);
-  background: var(--glass-fill);
-  border: 1px solid var(--glass-edge);
-  box-shadow:
-    inset 0 1px 0 0 var(--glass-rim),
-    inset 0 -1px 0 0 var(--glass-rim-bottom);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  width: 100px;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-tinted);
   opacity: 0;
-  translate: var(--pill-x, 0) -50%;
+  transform-origin: left center;
   pointer-events: none;
   transition:
-    translate var(--dur-spring) var(--ease-spring),
-    width var(--dur-spring) var(--ease-spring),
+    transform var(--dur-spring) var(--ease-spring),
     opacity var(--dur-2) var(--ease-out);
 }
 

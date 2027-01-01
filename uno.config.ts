@@ -45,42 +45,19 @@ function collectConfigIcons() {
 
 // 动态插值（如 class={icon}）无法被提取器发现，统一在此声明；
 // 不再依赖渲染隐藏 span 的 Icons 组件，避免污染 DOM。
-const iconSafeList = [
-  ...collectConfigIcons(),
-  "flag-line",
-  "file-line",
-  "external-link-line",
-  "close-line",
-  "search-line",
-  "calendar-line",
-  "time-line",
-  "pencil-line",
-  "dice-line",
-  "shuffle-line",
-  "layout-right-2-line",
-  "line-chart-fill",
-  "cup-fill",
-  "megaphone-line",
-  "arrow-right-line",
-  "arrow-right-s-line",
-  "arrow-up-line",
-  "arrow-down-line",
-  "arrow-down-s-line",
-  "arrow-drop-down-fill",
-  "price-tag-3-line",
-  "refresh-line",
-  "pause-line",
-  "play-line",
-  "magic-line",
-];
+// 静态类由 Astro / Svelte 提取器收集。只补充运行时拼接和正文转换生成的图标。
+const iconSafeList = [...collectConfigIcons(), "external-link-line"];
 
 export default defineConfig({
   presets: [
     presetWind4(),
     presetIcons({
-      extraProperties: {
-        display: "inline-block",
-        "vertical-align": "middle",
+      // Remix 图标只输出各自的 SVG，遮罩和默认尺寸统一在 style.css 声明。
+      processor(css, { mode, collection }) {
+        if (mode !== "mask" || collection !== "ri") return;
+        for (const key of Object.keys(css)) {
+          if (key !== "--un-icon") delete css[key];
+        }
       },
     }),
     presetAttributify(),

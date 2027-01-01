@@ -11,6 +11,7 @@ import Footer from "@/components/footer/Footer.astro";
 import NetworkDock from "@/components/NetworkDock.astro";
 import NavBar from "@/components/navbar/NavBar.svelte";
 import PointerCraft from "@/components/shell/PointerCraft.svelte";
+import SearchPage from "@/components/search/SearchPage.svelte";
 import HoverPreviewCard from "@/components/shell/HoverPreviewCard.svelte";
 import SEO from "@/components/SEO.astro";
 import PageHeader from "@/components/shell/PageHeader.astro";
@@ -279,6 +280,8 @@ const structuredData: Record<string, unknown>[] = [
     <a class="skip-link" href="#main">跳转到主要内容</a>
 
     <NavBar client:idle name={siteName} navLinks={navLinks} path={Astro.url.pathname} />
+    <!-- 保留原生对话框和快捷键，第一次打开才加载搜索逻辑。 -->
+    <SearchPage client:visible />
 
     <script is:inline>
       // 头部开关在解析期即可用：水合前由本脚本接管主题/菜单/搜索，
@@ -342,6 +345,7 @@ const structuredData: Record<string, unknown>[] = [
             }
           });
         }
+        var setMenu;
         if (menuBtn && drawer) {
           // 低速设备上，子菜单可在导航组件下载前使用，水合后沿用展开项。
           var expanders = drawer.querySelectorAll(".mobile-nav__expand");
@@ -357,7 +361,7 @@ const structuredData: Record<string, unknown>[] = [
               });
             });
           });
-          var setMenu = function (open) {
+          setMenu = function (open) {
             header.classList.toggle("is-open", open);
             drawer.inert = !open;
             menuBtn.setAttribute("aria-expanded", String(open));
@@ -384,8 +388,11 @@ const structuredData: Record<string, unknown>[] = [
           });
         }
         if (searchBtn && dialog) {
+          var searchReady = function () { return dialog.dataset.hydrated === "true"; };
           var openPanel = function () {
-            if (hydrated() || dialog.open) return;
+            if (searchReady() || dialog.open) return;
+            if (!hydrated()) { setDropdown(null); if (menuBtn && drawer) setMenu(false); }
+            document.dispatchEvent(new Event("echo-search-open"));
             dialog.showModal();
             var input = dialog.querySelector('input[type="search"]');
             if (input) input.focus({ preventScroll: true });
@@ -393,25 +400,29 @@ const structuredData: Record<string, unknown>[] = [
           searchBtn.addEventListener("click", openPanel);
           // 记录脚本加载期间的最后一次检索范围选择，交给组件接续。
           dialog.addEventListener("click", function (event) {
-            if (hydrated() || !(event.target instanceof Element)) return;
+            if (searchReady() || !(event.target instanceof Element)) return;
             var tab = event.target.closest('[role="tab"]');
             if (tab) dialog.dataset.pendingTab = String(Array.from(dialog.querySelectorAll('[role="tab"]')).indexOf(tab));
           });
           dialog.addEventListener("close", function () {
-            if (!dialog.open) delete dialog.dataset.pendingTab;
+            if (!dialog.open && !searchReady()) {
+              delete dialog.dataset.pendingTab;
+              var input = dialog.querySelector('input[type="search"]');
+              if (input) input.value = "";
+            }
           });
           // 水合前关闭按钮也得可用：boot 能开面板，就必须能关面板
           var closeBtn = dialog.querySelector("[data-search-close]");
           if (closeBtn) {
             closeBtn.addEventListener("click", function () {
-              if (hydrated() || !dialog.open) return;
+              if (searchReady() || !dialog.open) return;
               dialog.close();
               searchBtn.focus({ preventScroll: true });
             });
           }
           // 与 SearchPage 一致：Ctrl/⌘+K 开面板，但输入框聚焦时不抢占
           document.addEventListener("keydown", function (event) {
-            if (hydrated()) return;
+            if (searchReady() || event.defaultPrevented || event.altKey || event.shiftKey || event.repeat) return;
             if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
             var active = document.activeElement;
             if (

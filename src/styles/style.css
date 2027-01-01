@@ -10,6 +10,17 @@
   box-sizing: border-box;
 }
 
+/* 和 UnoCSS 的 Remix 图标生成器配套，避免每个图标重复携带同一组规则。 */
+:where([class^="i-ri-"], [class*=" i-ri-"]) {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: middle;
+  -webkit-mask: var(--un-icon) no-repeat center / 100% 100%;
+  mask: var(--un-icon) no-repeat center / 100% 100%;
+  background-color: currentColor;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

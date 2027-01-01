@@ -1,25 +1,38 @@
 ---
-import { Image } from "astro:assets";
-import bear from "@/assets/bear-line.png";
+import type { GetImageResult } from "astro";
+interface Props { image: GetImageResult; sizes: string }
+const { image, sizes } = Astro.props;
 ---
 
 <button class="bear" type="button" aria-label="和自嘲熊打招呼" disabled>
-  <Image
+  <svg class="orbit" viewBox="0 0 416 416" aria-hidden="true" fill="none">
+    <circle cx="207" cy="207" r="169" fill="var(--bear-sky)" />
+    <g stroke="var(--data-color)" stroke-width="1.3" transform="rotate(-24 208 208)">
+      <ellipse cx="208" cy="208" rx="234" ry="93" opacity=".38" />
+      <ellipse cx="208" cy="208" rx="237" ry="78" stroke-dasharray="1 7" stroke-linecap="round" opacity=".45"/>
+      <circle cx="9" cy="257" r="6.5" fill="var(--mint)" stroke="none"/>
+      <circle cx="406" cy="159" r="4" fill="var(--data-color)" stroke="none"/>
+    </g>
+    <path class="star" d="M47 80Q49 96 65 98Q49 100 47 116Q45 100 29 98Q45 96 47 80" fill="var(--signal)"/>
+    <path class="star" d="M383 262Q385 277 400 279Q385 281 383 296Q381 281 366 279Q381 277 383 262" fill="var(--sun)"/>
+    <path d="M80 69v16m-8-8h16M359 308v11m-5.5-5.5h11" stroke="var(--data-color)" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="102" cy="356" r="5" fill="var(--signal)" />
+    <circle cx="284" cy="42" r="5" fill="var(--sun)" />
+  </svg>
+  <img
     class="profile__avatar"
-    src={bear}
-    width={416}
-    height={416}
-    widths={[160, 240, 320, 416, 640, 832]}
-    sizes="(max-width: 600px) 34vw, (max-width: 1280px) 32vw, 416px"
-    format="webp"
-    quality={92}
+    src={image.src}
+    srcset={image.srcSet.attribute}
+    sizes={sizes}
+    width="416" height="416"
+    decoding="async"
     loading="eager"
     fetchpriority="high"
     alt="握着拉环的自嘲熊线稿"
     draggable="false"
   />
   <!-- 与原图共用坐标系，只覆盖眼睛所在的小块白色区域。 -->
-  <svg viewBox="0 0 1254 1254" aria-hidden="true" fill="#090807">
+  <svg class="expression" viewBox="0 0 1254 1254" aria-hidden="true" fill="#090807">
     <g fill="#fdfdfd">
       <ellipse cx="530" cy="429" rx="46" ry="37" />
       <ellipse cx="677" cy="422" rx="46" ry="37" />
@@ -49,6 +62,16 @@ import bear from "@/assets/bear-line.png";
   const gaze = bear?.querySelector<SVGGElement>(".gaze");
   if (bear && gaze) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const stage = bear.closest<HTMLElement>(".intro");
+    const rail = document.querySelector<HTMLElement>(".topic-rail");
+    // 离开首屏后冻结轨道、眨眼及专题带，不覆盖读者的手动暂停选择。
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) entry.target.toggleAttribute("data-resting", !entry.isIntersecting);
+      }, {rootMargin: "64px"});
+      if (stage) observer.observe(stage);
+      if (rail) observer.observe(rail);
+    }
     let frame = 0;
     let pointerX = 0;
     let pointerY = 0;
@@ -64,12 +87,12 @@ import bear from "@/assets/bear-line.png";
       pointerY = event.clientY;
       if (frame) return;
       frame = requestAnimationFrame(() => {
-      frame = 0;
-      const rect = bear.getBoundingClientRect();
-      const dx = (pointerX - rect.left) / rect.width - 0.48;
-      const dy = (pointerY - rect.top) / rect.height - 0.34;
-      const distance = Math.max(0.32, Math.hypot(dx, dy));
-      gaze.setAttribute("transform", `translate(${12 * dx / distance} ${10 * dy / distance})`);
+        frame = 0;
+        const rect = bear.getBoundingClientRect();
+        const dx = (pointerX - rect.left) / rect.width - 0.48;
+        const dy = (pointerY - rect.top) / rect.height - 0.34;
+        const distance = Math.max(0.32, Math.hypot(dx, dy));
+        gaze.setAttribute("transform", `translate(${12 * dx / distance} ${10 * dy / distance})`);
       });
     };
     bear.addEventListener("pointerenter", look);
@@ -93,6 +116,8 @@ import bear from "@/assets/bear-line.png";
     justify-self: center;
     width: min(100%, 32vw, 416px);
     aspect-ratio: 1;
+    isolation: isolate;
+    --bear-sky: #e7f7f3;
     padding: 0;
     position: relative;
     border: 0;
@@ -105,7 +130,9 @@ import bear from "@/assets/bear-line.png";
   .bear:disabled {cursor: default; opacity: 1}
   .profile__avatar {width: 100%; height: auto; background: transparent}
   svg {position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
-  .bear:disabled svg {display: none}
+  :global([data-theme="dark"]) .bear {--bear-sky:#193338}
+  .orbit {z-index:-1;overflow:visible}
+  .bear:disabled .expression {display: none}
   .cheeks, .hello, .smile, .happy .gaze {opacity: 0}
   .happy :is(.cheeks,.hello,.smile), .bear:focus-visible .cheeks {opacity: 1}
   @media (hover: hover) and (pointer: fine) {
@@ -115,6 +142,16 @@ import bear from "@/assets/bear-line.png";
     .bear {grid-row: 1; width: 100%}
   }
   @media (prefers-reduced-motion: no-preference) {
+    .orbit {animation:arrive .88s var(--ease-out) backwards}
+    .star {transform-box:fill-box;transform-origin:center;animation:twinkle 5.6s ease-in-out infinite}
+    .star:nth-of-type(2) {animation-delay:-2.2s}
+    .happy .star {animation:burst 900ms var(--ease-out)}
+    .happy .profile__avatar, .happy .expression {transform-origin:50% 93%;animation:nod 680ms var(--ease-out)}
+    :global(.intro[data-resting]) .bear * {animation-play-state:paused}
+    @keyframes arrive {from{opacity:.25;transform:rotate(12deg) scale(.86)}}
+    @keyframes twinkle {0%,65%,100%{transform:rotate(0) scale(1)} 78%{transform:rotate(15deg) scale(.78)} 88%{transform:rotate(-8deg) scale(1.15)}}
+    @keyframes burst {35%{transform:rotate(32deg) scale(1.42)}}
+    @keyframes nod {22%{transform:rotate(-3deg) translateY(-1.6%)} 54%{transform:rotate(1.8deg)} 77%{transform:rotate(-.8deg)}}
     .eyes {
       transform-box: fill-box;
       transform-origin: center;

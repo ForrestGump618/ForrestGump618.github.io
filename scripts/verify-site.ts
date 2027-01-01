@@ -26,10 +26,15 @@ for (const post of posts) {
   if (summary < 0 || summary > html.indexOf('id="article-body"') || !post.summary)
     errors.add("缺少静态摘要 " + file);
 }
-for (const page of new Bun.Glob("**/*.html").scanSync("dist")) {
+for (const page of new Bun.Glob("**/*.{html,js,json,xml,css}").scanSync("dist")) {
   const html = read(page);
-  if (/sk-[A-Za-z0-9_-]{25,}|api\.deepseek\.com\/chat\/completions/.test(html))
+  if (
+    /sk-[A-Za-z0-9_-]{25,}|(?:api\.deepseek\.com|ciyuanweb\.cn)(?:\/v1)?\/chat\/completions|CIYUAN_API_KEY|DEEPSEEK_API_KEY/.test(
+      html,
+    )
+  )
     errors.add("页面中检测到凭据或接口地址 " + page);
+  if (!page.endsWith(".html")) continue;
   for (const match of html.matchAll(/\bhref="(\/(?!\/)[^"]*)"/g)) {
     const target = decodeURIComponent(match[1].split(/[?#]/)[0]);
     if (/^\/(BioLib|clinical-evidence-radar|ai4s-medicine-hot)\//.test(target)) continue;
