@@ -96,7 +96,7 @@
   .network-dock__toggle:is(:hover,[aria-expanded=true]) {color:var(--primary-color);background:var(--surface-tinted)}
   .network-dock__mark, .network-dock__icon {display:grid;place-items:center}
   .network-dock__mark {color:var(--primary-color)}
-  .network-dock__live {width:.42rem;height:.42rem;border-radius:50%;background:var(--data-color)}
+  .network-dock__live {width:.42rem;height:.42rem;border-radius:0;background:var(--data-color)}
   .network-dock__chevron {opacity:.65}
   [data-open=true] .network-dock__chevron {transform:rotate(180deg)}
   .network-dock__menu {
@@ -109,7 +109,7 @@
     overscroll-behavior:contain;
     padding:.75rem;
     border-radius:var(--radius-lg);
-    box-shadow:0 18px 60px #10182220;
+    box-shadow:4px 4px 0 var(--border-color);
     opacity:0;
     visibility:hidden;
     transform:translateY(6px) scale(.98);

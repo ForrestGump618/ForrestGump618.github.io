@@ -41,7 +41,10 @@ test("@critical @responsive 专题滚动可暂停，减少动态效果时保留�
   } else {
     await expect(track).not.toHaveCSS("animation-name", "none");
     await button.click();
-    await expect(button).toHaveAccessibleName("继续专题滚动");
+    await expect(button).toHaveAccessibleName("收起专题并继续滚动");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(await track.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(rail.locator('[aria-hidden="true"].group')).toBeHidden();
     await expect(track).toHaveCSS("animation-play-state", "paused");
     await button.click();
     await expect(track).toHaveCSS("animation-play-state", "running");

@@ -105,7 +105,7 @@ const topics = Array.from(counts, ([name, count]) => ({ name, count }))
 .intro .action:first-child {border-color:var(--text-color)}
 .intro .action:first-child:is(:hover,:focus-visible) {background: var(--primary-color); border-color:var(--primary-color); color:var(--surface-page)}
 .intro .secondary:hover {border-color:var(--text-color)}
-.intro .social {border-radius:50%;width: 2.75rem;min-height:2.75rem; font-size: 1.45rem}
+.intro .social {border-radius:0;width: 2.75rem;min-height:2.75rem; font-size: 1.45rem}
 .home .intro a:active, .home .projects a:active {background: var(--signal);color: black}
 header, .mark, .topic {justify-content: space-between}
 header {margin-bottom: 1.3rem}
@@ -143,7 +143,7 @@ h2 {font: 850 clamp(1.6rem,2.45vw,2.25rem)/1.25 var(--font-sans); letter-spacing
 .project .mark {color:var(--mark-ink)}
 .project .mark span {color:var(--text-color-muted)}
 .project:is(:hover,:focus-visible) .mark span {color:inherit}
-.volume {margin-left:auto;width:clamp(2rem,5.5vw,5rem);background:var(--surface-quiet);height:5px;border-radius:8px}
+.volume {margin-left:auto;width:clamp(2rem,5.5vw,5rem);background:var(--surface-quiet);height:6px;border-radius:0;mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
 .volume i {display:block;height:100%;background:var(--data-color);transform-origin:left;transform:scaleX(var(--portion));border-radius:inherit}
 .topic small {min-width:3rem;text-align:right}
 .topic:is(:hover,:focus-visible) .volume i {background:var(--signal)}

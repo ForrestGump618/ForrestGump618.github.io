@@ -31,7 +31,9 @@ export async function translatePapers(chat: ReturnType<typeof createFlash>) {
       .parse(await res.json());
     const names = [
       ...new Set(
-        data.papers.items.map((row) => row.title).filter((s) => title.safeParse(s).success),
+        data.papers.items
+          .map((row) => row.title.replace(/<\/?i>/gi, ""))
+          .filter((s) => title.safeParse(s).success),
       ),
     ];
     output = Object.fromEntries(

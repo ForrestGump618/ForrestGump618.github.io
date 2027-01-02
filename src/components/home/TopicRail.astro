@@ -5,7 +5,7 @@ interface Props {
 const { topics } = Astro.props;
 ---
 <nav class="topic-rail" aria-label="研究专题速览">
-  <div class="window">
+  <div class="window" id="topic-links">
     <div class="track">
       {[false, true].map(copy => (
         <div class="group" aria-hidden={copy ? "true" : undefined}>
@@ -18,11 +18,12 @@ const { topics } = Astro.props;
       ))}
     </div>
   </div>
-  <button type="button" aria-label="暂停专题滚动" title="暂停专题滚动">
+  <button type="button" aria-label="展开全部专题并暂停滚动" aria-expanded="false" aria-controls="topic-links" title="展开全部专题并暂停滚动">
     <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
       <path class="pause" d="M4 3h3v12H4zM11 3h3v12h-3z"/>
       <path class="play" d="M5 2l10 7-10 7z"/>
     </svg>
+    <span class="pause">全部专题</span><span class="play">收起专题</span>
   </button>
 </nav>
 
@@ -34,7 +35,8 @@ const { topics } = Astro.props;
     toggle.addEventListener("click", () => {
       const paused = rail.dataset.running === "true";
       rail.dataset.running = String(!paused);
-      toggle.title = paused ? "继续专题滚动" : "暂停专题滚动";
+      toggle.setAttribute("aria-expanded", String(paused));
+      toggle.title = paused ? "收起专题并继续滚动" : "展开全部专题并暂停滚动";
       toggle.setAttribute("aria-label", toggle.title);
     });
   }
@@ -49,7 +51,7 @@ const { topics } = Astro.props;
     border-block:1px solid #ffffff17;
     font:700 .875rem/1.5 var(--font-sans);
   }
-  .window {flex:1;min-width:0;container-type:inline-size;overflow-x:auto}
+  .window {flex:1;min-width:0;container-type:inline-size;overflow:visible}
   .track {display:flex;width:max-content;min-width:100%}
   .group {display:flex;justify-content:space-around;min-width:100cqi}
   .group[aria-hidden],button,.play,[data-running=false] .pause {display:none}
@@ -61,12 +63,12 @@ const { topics } = Astro.props;
     border:none;
   }
   .group span {font-size:.78rem;color:var(--mint)}
-  .group a::after {content:"";width:.39rem;height:.39rem;border-radius:50%;margin-left:2.35rem;background:var(--coral)}
+  .group a::after {content:"";width:.39rem;height:.39rem;margin-left:2.35rem;background:var(--coral)}
   .group a:hover,.group a:focus-visible {color:var(--sun)}
   .topic-rail :focus-visible {outline:2px solid var(--sun);outline-offset:-4px}
   button {
     place-items:center;
-    width:3.5rem;
+    grid-auto-flow:column;align-self:flex-start;gap:.35rem;min-height:3.3rem;padding-inline:1rem;font:inherit;
     border:0;
     border-left:1px solid #ffffff34;
     color:inherit;
@@ -74,12 +76,30 @@ const { topics } = Astro.props;
     cursor:pointer;
   }
   button:hover {background:var(--sun);color:#090909}
+  /* 暂停、键盘浏览和减少动态时，只展示一组完整可点击的专题。 */
+  .topic-rail:not([data-running=true]) .track, .window:has(a:focus-visible) .track {
+    width:100%; transform:none !important;
+  }
+  .topic-rail:not([data-running=true]) .group:not([aria-hidden]), .window:has(a:focus-visible) .group:not([aria-hidden]) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));width:100%;
+  }
+  .topic-rail:not([data-running=true]) .group a, .window:has(a:focus-visible) .group a {
+    padding:.75rem 1rem;white-space:normal;border:1px solid #ffffff1c;justify-content:space-between;
+  }
+  .group a span {white-space:nowrap}
+  .topic-rail:not([data-running=true]) .group a::after,.window:has(a:focus-visible) .group a::after {display:none}
+  @media(prefers-reduced-motion:reduce) {
+    .track {width:100%}
+    .group:not([aria-hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));width:100%}
+    .group a {white-space:normal;justify-content:space-between;border:1px solid #ffffff1c}
+    .group a::after {display:none}
+  }
   @media(prefers-reduced-motion:no-preference) {
     [data-running] button {display:grid}
     [data-running=false] .play {display:block}
     /* 键盘导航时使用单份静态链接，让焦点始终可见。 */
     [data-running] .window:not(:has(a:focus-visible)) {overflow:clip}
-    [data-running] .window:not(:has(a:focus-visible)) .group[aria-hidden] {display:flex}
+    [data-running=true] .window:not(:has(a:focus-visible)) .group[aria-hidden] {display:flex}
     [data-running] .window:not(:has(a:focus-visible)) .track {animation:topics 32s linear infinite}
     [data-resting] .window:not(:has(a:focus-visible)) .track, [data-running=false] .window:not(:has(a:focus-visible)) .track {animation-play-state:paused}
     @media(hover:hover) and (pointer:fine) {
@@ -90,6 +110,6 @@ const { topics } = Astro.props;
   @media(max-width:740px) {
     .group a {padding:.8rem 1rem}
     .group a::after {margin-left:1.35rem}
-    button {width:3rem}
+    button {min-height:2.9rem;padding-inline:.55rem;font-size:.78rem}
   }
 </style>
